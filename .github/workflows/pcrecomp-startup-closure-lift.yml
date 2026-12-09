@@ -301,7 +301,7 @@ jobs:
           print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
           PY
           missing_aliases=0
-          for va in 0x00542897 0x00542891 0x00544DA1 0x0054841C 0x0054841E 0x00540B38 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
+          for va in 0x00542897 0x00542891 0x00544DA1 0x0054841C 0x0054841E 0x00540B38 0x0053E9BC 0x0053EB00 0x0053EB12 0x0053EB22 0x0053EB41 0x0053EB44 0x0053EB4E 0x0053EB5A 0x0053EB5D 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
             if ! grep -qi "^$va " build/closure/catalog/funcs.txt 2>/dev/null; then
               missing_aliases=1
             fi
@@ -424,13 +424,13 @@ jobs:
           block_aliases = d.get("shared_block_alias_manifest", {})
           block_alias_vas = block_aliases.get("seed_vas", [])
           block_alias_kinds = block_aliases.get("entry_kinds", {})
-          expected_block_alias_vas = ["0x0054841C", "0x0054841E", "0x00540B38"]
-          if (block_aliases.get("seed_count") != 3 or
+          expected_block_alias_vas = ["0x0054841C", "0x0054841E", "0x00540B38", "0x0053E9BC", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D"]
+          if (block_aliases.get("seed_count") != 12 or
                   block_alias_vas != expected_block_alias_vas or
                   block_alias_kinds != {va: "alias" for va in expected_block_alias_vas} or
                   not set(expected_block_alias_vas).issubset(safe_vas)):
-              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all three PE32 CFG aliases must be zero-TODO lifted")
-          print("SHARED_BLOCK_CLOSURE_GATE_PASS branch_block=0x0054841C continuation=0x0054841E crt_cleanup_continuation=0x00540B38 zero_todo=3")
+              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all twelve PE32 CFG aliases must be zero-TODO lifted")
+          print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=12 includes=0x0054841C,0x0054841E,0x00540B38,0x0053E9BC..0x0053EB5D")
           runtime_indirect = d.get("runtime_indirect_seed_manifest", {})
           runtime_indirect_vas = runtime_indirect.get("seed_vas", [])
           runtime_indirect_kinds = runtime_indirect.get("entry_kinds", {})
