@@ -13,7 +13,9 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 TARGETS = (
-    "if start in (0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0):"
+    "if start in (0x00460D20, 0x00530960, 0x00536003, 0x0053ED90, "
+    "0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, "
+    "0x0053F3C9, 0x0053F3E0, 0x00542706, 0x00542A3C, 0x00543195):"
 )
 EIP_EMIT = 'out.append(f"    c->eip = 0x{ins.address:08X}u;")'
 
