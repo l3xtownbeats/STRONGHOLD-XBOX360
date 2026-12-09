@@ -1046,9 +1046,9 @@ static void log_full_closure_guest_context(
             }
         }
     }
-    if (cpu->dispatch_fault_depth != 0u) {
+    if (cpu->dispatch_fault_va != 0u || cpu->dispatch_fault_depth != 0u) {
         xsdk_log_write(
-            "FULL_CLOSURE_DISPATCH_DEPTH_FAULT target=0x%08X depth=%u",
+            "FULL_CLOSURE_DISPATCH_FAULT target=0x%08X depth=%u",
             (unsigned)cpu->dispatch_fault_va,
             (unsigned)cpu->dispatch_fault_depth);
         const uint32_t active_count =
