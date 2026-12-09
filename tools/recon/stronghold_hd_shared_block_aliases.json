@@ -38,7 +38,8 @@
           "op_str": "0x54841c",
           "target_va": "0x0054841C"
         }
-      ]
+      ],
+      "entry_kind": "alias"
     },
     {
       "va": "0x0054841E",
@@ -59,7 +60,8 @@
           "op_str": "0x53f3c9",
           "target_va": "0x0053F3C9"
         }
-      ]
+      ],
+      "entry_kind": "alias"
     },
     {
       "va": "0x00540B38",
@@ -88,7 +90,8 @@
           "op_str": "",
           "target_va": ""
         }
-      ]
+      ],
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053E9BC",
@@ -107,7 +110,8 @@
           "target_va": "0x0053E9BC"
         }
       ],
-      "evidence": "CFG branch 0x0053EB54 (JNE) re-enters the shared CRT callback region at this exact 7-byte alias."
+      "evidence": "CFG branch 0x0053EB54 (JNE) re-enters the shared CRT callback region at this exact 7-byte alias.",
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053EB00",
@@ -126,7 +130,8 @@
           "target_va": "0x0053EB00"
         }
       ],
-      "evidence": "CFG JUMP at 0x0053EB4C enters this 108-byte shared cleanup block. The full span is reconstructed from all overlapping CFG instruction rows and byte-checked against the PE."
+      "evidence": "CFG JUMP at 0x0053EB4C enters this 108-byte shared cleanup block. The full span is reconstructed from all overlapping CFG instruction rows and byte-checked against the PE.",
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053EB12",
@@ -145,7 +150,8 @@
           "target_va": "0x0053EB12"
         }
       ],
-      "evidence": "CFG JUMP at 0x0053EA67 targets this 90-byte shared callback block."
+      "evidence": "CFG JUMP at 0x0053EA67 targets this 90-byte shared callback block.",
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053EB22",
@@ -172,7 +178,8 @@
           "target_va": "0x0053EB22"
         }
       ],
-      "evidence": "Two conditional branches in the 0x0053E9CA callback body target this 34-byte shared block."
+      "evidence": "Two conditional branches in the 0x0053E9CA callback body target this 34-byte shared block.",
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053EB41",
@@ -192,7 +199,8 @@
         }
       ],
       "fallthrough_va": "0x0053EB44",
-      "evidence": "This is the exact Xenia unresolved-dispatch target after the 0x0053E9CA alias was registered. The branch at 0x0053EA43 targets the single MOV instruction; its fallthrough is 0x0053EB44."
+      "evidence": "This is the exact Xenia unresolved-dispatch target after the 0x0053E9CA alias was registered. The branch at 0x0053EA43 targets the single MOV instruction; its fallthrough is 0x0053EB44.",
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053EB44",
@@ -211,7 +219,8 @@
           "target_va": "0x0053EB44"
         }
       ],
-      "evidence": "The 0x0053EB22 cleanup path jumps here; the block clears the record and continues through the common cleanup/return tail."
+      "evidence": "The 0x0053EB22 cleanup path jumps here; the block clears the record and continues through the common cleanup/return tail.",
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053EB4E",
@@ -230,7 +239,8 @@
           "target_va": "0x0053EB4E"
         }
       ],
-      "evidence": "Conditional callback branch at 0x0053EA1F targets this 15-byte result/cleanup block."
+      "evidence": "Conditional callback branch at 0x0053EA1F targets this 15-byte result/cleanup block.",
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053EB5A",
@@ -266,7 +276,8 @@
         }
       ],
       "fallthrough_va": "0x0053EB5D",
-      "evidence": "Three CRT callback branches converge on the 3-byte failure-result alias, which falls through to the shared epilog at 0x0053EB5D."
+      "evidence": "Three CRT callback branches converge on the 3-byte failure-result alias, which falls through to the shared epilog at 0x0053EB5D.",
+      "entry_kind": "alias"
     },
     {
       "va": "0x0053EB5D",
@@ -285,7 +296,8 @@
           "target_va": "0x0053EB5D"
         }
       ],
-      "evidence": "The callback wrapper's unconditional jump at 0x0053E9C5 reaches this 15-byte common epilog."
+      "evidence": "The callback wrapper's unconditional jump at 0x0053E9C5 reaches this 15-byte common epilog.",
+      "entry_kind": "alias"
     }
   ]
 }
