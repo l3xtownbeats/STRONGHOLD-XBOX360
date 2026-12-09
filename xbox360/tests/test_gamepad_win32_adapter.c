@@ -80,7 +80,8 @@ static void test_right_stick_never_leaks_camera_motion_as_guest_arrows(void)
 
     const StrongholdGamepadSample sample = {
         .right_x = 20000,
-        .right_y = -20000
+        .right_y = -20000,
+        .buttons = STRONGHOLD_PAD_DPAD_UP
     };
     const StrongholdGamepadState state = {
         .cursor_x_fp = 100 * 65536,
