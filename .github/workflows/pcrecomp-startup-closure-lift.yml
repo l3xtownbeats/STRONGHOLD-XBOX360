@@ -362,21 +362,40 @@ jobs:
           print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
           PY
 
-          missing_aliases=0
-          for va in 0x00542897 0x00542891 0x00544DA1 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
-            if ! grep -qi "^$va " build/closure/catalog/funcs.txt 2>/dev/null; then
-              missing_aliases=1
-            fi
-          done
-          if [[ "$missing_aliases" -ne 0 ]]; then
+          if python3 - <<'PY'
+          import json
+          from pathlib import Path
+          catalog_path = Path("build/closure/catalog/functions.json")
+          aliases_path = Path("build/closure/eh3-alias-seeds.json")
+          if not catalog_path.is_file() or not aliases_path.is_file():
+              raise SystemExit(1)
+          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+          aliases = json.loads(aliases_path.read_text(encoding="utf-8"))
+          by_address = {
+              int(row["address"]): row
+              for row in catalog.get("functions", [])
+          }
+          missing = [
+              value for value in aliases
+              if by_address.get(int(value, 0) if isinstance(value, str) else int(value), {}).get("entry_kind") != "alias"
+          ]
+          if missing:
+              print("CFG_CATALOG_ALIAS_CACHE_MISS=" + ",".join(
+                  hex(int(value, 0) if isinstance(value, str) else int(value))
+                  for value in missing
+              ))
+              raise SystemExit(1)
+          print(f"CFG_CATALOG_ALIAS_CACHE_VALIDATED=PASS aliases={len(aliases)}")
+          PY
+          then
+            echo "CFG_CATALOG_SHARED_EPILOG_ALIAS_CACHE_HIT=PASS"
+          else
             echo "CFG_CATALOG_REBUILD_FOR_SHARED_EPILOG_ALIASES=PASS"
             rm -rf build/closure/catalog
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
               --out-dir build/closure/catalog --full \
               --seed-functions "build/closure/startup-function-seeds.json" \
               --seed-aliases "build/closure/eh3-alias-seeds.json"
-          else
-            echo "CFG_CATALOG_SHARED_EPILOG_ALIAS_CACHE_HIT=PASS"
           fi
 
       - name: Resolve statically provable indirect CALL targets
