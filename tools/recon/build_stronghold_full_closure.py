@@ -37,6 +37,8 @@ crt_seed_manifest = json.loads(Path(
 ).read_text(encoding="utf-8"))
 if crt_seed_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
     raise SystemExit("CRT_SEED_FAIL: source PE hash mismatch")
+# PE-hash-bound aliases include shared cleanup tails and memmove table targets
+# that are not reachable from direct CALL edges alone.
 shared_epilog_manifest = json.loads(Path(
     "tools/recon/stronghold_hd_shared_epilog_aliases.json"
 ).read_text(encoding="utf-8"))
