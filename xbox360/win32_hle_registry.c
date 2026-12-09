@@ -241,6 +241,8 @@ static const StrongholdWin32HleExport exports[] = {
     { "KERNEL32.dll", "FlsFree", stronghold_win32_hle_fls_free },
     { "KERNEL32.dll", "FlsGetValue", stronghold_win32_hle_fls_get_value },
     { "KERNEL32.dll", "FlsSetValue", stronghold_win32_hle_fls_set_value },
+    /* Append-only: the guest CRT resolves this API dynamically by name. */
+    { "KERNEL32.dll", "IsProcessorFeaturePresent", stronghold_win32_hle_is_processor_feature_present },
 };
 
 static const StrongholdWin32HleExport clock_exports[] = {
