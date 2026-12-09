@@ -44,10 +44,22 @@ shared_epilog_manifest = json.loads(Path(
 ).read_text(encoding="utf-8"))
 if shared_epilog_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
     raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: source PE hash mismatch")
+shared_block_manifest = json.loads(Path(
+    "tools/recon/stronghold_hd_shared_block_aliases.json"
+).read_text(encoding="utf-8"))
+if shared_block_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
+    raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: source PE hash mismatch")
 crt_seed_rows = crt_seed_manifest.get("seeds", [])
 crt_seed_vas = tuple(int(row["va"], 16) for row in crt_seed_rows)
 shared_epilog_rows = shared_epilog_manifest.get("seeds", [])
 shared_epilog_vas = tuple(int(row["va"], 16) for row in shared_epilog_rows)
+shared_block_rows = shared_block_manifest.get("seeds", [])
+shared_block_vas = tuple(int(row["va"], 16) for row in shared_block_rows)
+expected_shared_block_vas = (0x0054841C, 0x0054841E)
+if shared_block_vas != expected_shared_block_vas:
+    raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: unexpected block alias VA order")
+if len(set(shared_block_vas)) != len(shared_block_vas):
+    raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: duplicate block alias VA")
 expected_shared_epilog_vas = (
     0x00542891, 0x00544DA1,
     0x00536B14, 0x00536B1C, 0x00536B28, 0x00536B3C,
@@ -227,7 +239,8 @@ parallel_dispatch_targets = tuple(
     int(value, 16) for value in parallel_dispatch_report["dispatch"]["targets"]
 )
 seeds = (startup_seeds + seh_handler_seeds + eh3_funclet_seeds +
-         crt_seed_vas + shared_epilog_vas + static_indirect_targets + parallel_dispatch_targets)
+         crt_seed_vas + shared_epilog_vas + shared_block_vas +
+         static_indirect_targets + parallel_dispatch_targets)
 seeds = tuple(dict.fromkeys(seeds))
 missing = [va for va in seeds if va not in by_va]
 if missing:
@@ -248,6 +261,12 @@ shared_alias_entry_kinds = {
 }
 if any(kind != "alias" for kind in shared_alias_entry_kinds.values()):
     raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: alias seed catalog entry_kind mismatch")
+shared_block_entry_kinds = {
+    f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
+    for va in shared_block_vas
+}
+if any(kind != "alias" for kind in shared_block_entry_kinds.values()):
+    raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: block seed catalog entry_kind mismatch")
 
 def bounded_instructions(row):
     lo, hi = int(row["address"]), int(row["end"])
@@ -404,6 +423,15 @@ report = {
         "host_vas": [row.get("host_va") for row in shared_epilog_rows],
         "dispatch_table_vas": [row.get("dispatch_table_va") for row in shared_epilog_rows],
         "evidence": [row.get("evidence", "") for row in shared_epilog_rows]
+    },
+    "shared_block_alias_manifest": {
+        "schema": shared_block_manifest.get("schema"),
+        "seed_count": len(shared_block_vas),
+        "seed_vas": [f"0x{x:08X}" for x in shared_block_vas],
+        "entry_kinds": shared_block_entry_kinds,
+        "host_vas": [row.get("host_va") for row in shared_block_rows],
+        "fallthrough_vas": [row.get("fallthrough_va") for row in shared_block_rows],
+        "evidence": [row.get("evidence", "") for row in shared_block_rows]
     },
     "closure": {
         "reachable_start_rows": len(reachable),
