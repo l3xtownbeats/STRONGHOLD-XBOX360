@@ -161,7 +161,7 @@ The standard diagnostic XEX reads resources below `game:/GameData/`. Use the doc
 - No original game assets are bundled in the diagnostic ZIP.
 - Preserve the full original corpus for the eventual port; convert only for verified target compatibility.
 - Source/output hashes and reproducible manifests are required for converted content.
-- The port does not access or modify console NAND/flash.
+- **The port does not access NAND: neither reading nor writing. порт не обращается к NAND: ни чтение, ни запись.**
 - The release lock remains fail-closed until gameplay and hardware acceptance requirements pass.
 
 ## PROJECT LINKS
