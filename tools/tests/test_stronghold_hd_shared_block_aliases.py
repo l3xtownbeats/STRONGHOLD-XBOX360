@@ -196,12 +196,20 @@ def main():
             raw = read_va(pe, site_va, len(bytes.fromhex(evidence["bytes"])))
             if (host_ins is None or raw.hex() != evidence["bytes"] or
                     host_ins.get("bytes", "").lower() != evidence["bytes"] or
-                    host_ins.get("mnemonic", "").lower() != evidence["mnemonic"].lower() or
-                    host_ins.get("op_str", "").lower() != evidence["op_str"].lower()):
+                    host_ins.get("mnemonic", "").lower() != evidence["mnemonic"].lower()):
                 raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch provenance mismatch at 0x{site_va:08X}")
             target = evidence.get("target_va")
-            if target and host_ins.get("op_str", "").lower() != f"0x{int(target, 16):x}":
-                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch target mismatch at 0x{site_va:08X}")
+            if target:
+                try:
+                    actual_target = int(str(host_ins.get("op_str", "")).strip(), 0)
+                except (TypeError, ValueError):
+                    raise SystemExit(
+                        f"SHARED_BLOCK_ALIAS_FAIL: non-numeric branch target operand at 0x{site_va:08X}"
+                    )
+                if actual_target != int(target, 16):
+                    raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch target mismatch at 0x{site_va:08X}")
+            elif host_ins.get("op_str", "").strip().lower() != evidence["op_str"].strip().lower():
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch operand mismatch at 0x{site_va:08X}")
 
         for evidence in expected.get("call_return_evidence", []):
             host_va = int(evidence["host_va"], 16)
@@ -225,9 +233,15 @@ def main():
             actual_target = site_va + 5 + displacement
             expected_target = int(evidence["call_target_va"], 16)
             return_va = site_va + 5
+            try:
+                catalog_target = int(str(host_ins.get("op_str", "")).strip(), 0)
+            except (TypeError, ValueError):
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: non-numeric CALL target operand at 0x{site_va:08X}"
+                )
             if (actual_target != expected_target or return_va != va or
                     return_va != int(evidence["return_va"], 16) or
-                    host_ins.get("op_str", "").lower() != f"0x{expected_target:x}"):
+                    catalog_target != expected_target):
                 raise SystemExit(
                     f"SHARED_BLOCK_ALIAS_FAIL: CALL-return address/target mismatch at 0x{site_va:08X}"
                 )
