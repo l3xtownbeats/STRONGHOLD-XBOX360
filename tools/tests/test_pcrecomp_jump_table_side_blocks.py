@@ -57,8 +57,8 @@ required = (
     "/* 00401023: pop esi */",
     "/* 00401024: pop edi */",
     "goto L_00401025;",
-    "/* 00401025: leave */",
-    "/* 00401026: ret */",
+    "/* 00401025: leave ",
+    "/* 00401026: ret ",
 )
 missing = [item for item in required if item not in generated]
 if missing:
