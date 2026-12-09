@@ -22,7 +22,13 @@ EXPECTED_EXTENDED_SPANS = {
         "size_bytes": 47,
         "instruction_count": 15,
         "bytes": "566a00ff35401a6401ff157421550085c07516e80c9300008bf0ff158020550050e8c3920000890659e888af0000c3",
+    
+    "0x00548EA2": {
+        "size_bytes": 16,
+        "instruction_count": 4,
+        "bytes": "c745fcfeffffff8b45e4e81865ffffc3",
     },
+},
 }
 
 
