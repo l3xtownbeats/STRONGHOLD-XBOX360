@@ -29,7 +29,7 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 # 0x00458150. Direct-call closure does not follow JMP edges, so seed both starts.
 runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
-    0x00551784, 0x00458150,
+    0x00551784, 0x00458150, 0x00551770,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -339,6 +339,34 @@ runtime_dispatch_root_specs = {
             "target_va": 0x00458150,
         },
     },
+    # Run 48376216654: helper 0x0053EE07 returns EAX=0x00551770 at
+    # 0x005382D1; the caller invokes the returned callback at 0x005382D7.
+    # This thunk JMPs to 0x0045C4A0, already in the zero-TODO closure.
+    0x00551770: {
+        "instructions": [
+            (0x00551770, "b9b059d000", "mov"),
+            (0x00551775, "e926adf0ff", "jmp"),
+        ],
+        "bytes": "b9b059d000e926adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551770,
+            "site_va": 0x00551775,
+            "bytes": "e926adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -437,13 +465,15 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
                 callback_call.get("mnemonic", "").lower() != indirect_call["mnemonic"] or
                 callback_call.get("op_str", "").strip() != indirect_call["operand"] or
                 pointer_load.get("bytes", "").lower() != indirect_call["pointer_load_bytes"] or
-                pointer_load.get("mnemonic", "").lower() != indirect_call["pointer_load_mnemonic"]):
+                pointer_load.get("mnemonic", "").lower() != indirect_call["pointer_load_mnemonic"] or
+                (indirect_call.get("pointer_load_operand") is not None and
+                 pointer_load.get("op_str", "").strip() != indirect_call["pointer_load_operand"])):
             raise SystemExit(
                 f"RUNTIME_DISPATCH_SEED_FAIL: indirect callback provenance mismatch at 0x{callback_site_va:08X}"
             )
         print(
             f"RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS "
-            f"resolver=0x{callback_host_va:08X} load=0x{pointer_load_site_va:08X} "
+            f"resolver=0x{callback_host_va:08X} source=0x{pointer_load_site_va:08X} "
             f"call=0x{callback_site_va:08X} target=0x{runtime_dispatch_root_va:08X}"
         )
     print(
@@ -843,6 +873,26 @@ report = {
                 "branch_bytes": "e9c269f0ff",
                 "derived_target_va": "0x00458150",
                 "classification": "PE32 this-adjustor thunk: 0x00551784 unconditionally JMPs to independently recovered function start 0x00458150"
+            },
+            {
+                "workflow_run_id": 48376216654,
+                "source_commit": "ccd8e757c96ec924f7733360f4380902fabe5522",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551770",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returns EAX=0x00551770 at 0x005382D1; caller invokes it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48376216654,
+                "source_commit": "ccd8e757c96ec924f7733360f4380902fabe5522",
+                "branch_site_va": "0x00551775",
+                "branch_bytes": "e926adf0ff",
+                "derived_target_va": "0x0045C4A0",
+                "classification": "PE32 adjustor thunk 0x00551770 moves ECX=0x00D059B0 and JMPs to the already zero-TODO-lifted RET function 0x0045C4A0"
             }
         ]
     },
