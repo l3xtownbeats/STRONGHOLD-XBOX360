@@ -116,7 +116,7 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=7 zero_todo=7" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=9 zero_todo=9" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -127,7 +127,7 @@ assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (" in closure_lift
 assert "0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0," in closure_lift
-assert "0x00551784, 0x00458150, 0x00551770," in closure_lift
+assert "0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0," in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -138,6 +138,12 @@ assert "0x004D3FA0:" in runtime_root_specs
 assert "0x00551784:" in runtime_root_specs
 assert "0x00458150:" in runtime_root_specs
 assert "0x00551770:" in runtime_root_specs
+assert "0x00551760:" in runtime_root_specs
+assert "0x004548A0:" in runtime_root_specs
+assert '"bytes": "b9a073c600e93631f0ff"' in runtime_root_specs
+assert '"site_va": 0x00551765' in runtime_root_specs
+assert '"target_va": 0x004548A0' in runtime_root_specs
+assert '"bytes": "8b0185c0740750e808fb0d0059c3"' in runtime_root_specs
 assert '"bytes": "b9b059d000e926adf0ff"' in runtime_root_specs
 assert '"site_va": 0x00551775' in runtime_root_specs
 assert '"target_va": 0x0045C4A0' in runtime_root_specs
@@ -160,7 +166,7 @@ assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
 assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=7 zero_todo=7" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=9 zero_todo=9" in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
