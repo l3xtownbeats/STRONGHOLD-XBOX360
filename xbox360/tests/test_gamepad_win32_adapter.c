@@ -57,7 +57,7 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
     assert(stronghold_gamepad_win32_apply(
         &guest, &sample, &state, &commands));
 
-    const uint8_t mapped_keys[] = {0x1Bu, 0x25u, 0x26u, 0x28u};
+    const uint8_t mapped_keys[] = {0x1Bu, 0x25u, 0x26u, 0x28u, 0x50u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
         assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) != 0u);
 
@@ -98,6 +98,69 @@ static void test_right_stick_never_leaks_camera_motion_as_guest_arrows(void)
     assert(guest.user32_cursor_y == 120);
 }
 
+static void test_native_pause_key_and_control_groups(void)
+{
+    uint8_t arena[0x10000] = {0};
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext guest;
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&guest, &memory));
+    guest.user32_focus_hwnd = UINT32_C(0x70000004);
+    guest.user32_active_hwnd = guest.user32_focus_hwnd;
+
+    StrongholdGamepadSample sample = {
+        .buttons = STRONGHOLD_PAD_B | STRONGHOLD_PAD_START
+    };
+    StrongholdGamepadState state = {
+        .cursor_x_fp = 100 * 65536,
+        .cursor_y_fp = 120 * 65536
+    };
+    StrongholdPadCommandOutput commands = {
+        .context = STRONGHOLD_PAD_CONTEXT_PAUSE
+    };
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x1Bu] & 0x8000u) != 0u);
+    assert(((uint16_t)guest.user32_key_state[0x50u] & 0x8000u) != 0u);
+
+    /* Releasing the controls releases both native keys. */
+    sample.buttons = 0u;
+    commands.actions = 0u;
+    commands.context = STRONGHOLD_PAD_CONTEXT_IDLE;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x1Bu] & 0x8000u) == 0u);
+    assert(((uint16_t)guest.user32_key_state[0x50u] & 0x8000u) == 0u);
+
+    /* Recall a saved group with a single native number-key pulse. */
+    commands.actions = STRONGHOLD_ACTION_GROUP_SELECT;
+    commands.selected_group = 2u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) != 0u);
+    assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) == 0u);
+
+    commands.actions = 0u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) == 0u);
+
+    /* Assign the current selection with the original Ctrl+number chord. */
+    commands.actions = STRONGHOLD_ACTION_GROUP_ASSIGN;
+    commands.selected_group = 3u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) != 0u);
+    assert(((uint16_t)guest.user32_key_state[0x33u] & 0x8000u) != 0u);
+
+    commands.actions = 0u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) == 0u);
+    assert(((uint16_t)guest.user32_key_state[0x33u] & 0x8000u) == 0u);
+
+    /* LB/RB group cycling is translated into a native group recall as well. */
+    commands.actions = STRONGHOLD_ACTION_GROUP_NEXT;
+    commands.selected_group = 4u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x34u] & 0x8000u) != 0u);
+}
+
 static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
 {
     uint8_t arena[0x10000] = {0};
@@ -123,7 +186,7 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
     assert(stronghold_gamepad_win32_apply(&guest, &held, &state, &commands));
     assert(stronghold_gamepad_win32_release(&guest));
 
-    const uint8_t mapped_keys[] = {0x1Bu,0x26u};
+    const uint8_t mapped_keys[] = {0x1Bu,0x26u,0x50u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
         assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) == 0u);
     assert(guest.user32_mouse_buttons == 0u);
@@ -142,6 +205,7 @@ int main(void)
 {
     test_full_xam_sample_maps_to_guest_win32_input();
     test_right_stick_never_leaks_camera_motion_as_guest_arrows();
+    test_native_pause_key_and_control_groups();
     test_disconnect_releases_host_keys_and_mouse_buttons();
     test_invalid_arguments_fail_closed();
     /* RT is no longer a synthetic right mouse button: X alone owns RMB. */
