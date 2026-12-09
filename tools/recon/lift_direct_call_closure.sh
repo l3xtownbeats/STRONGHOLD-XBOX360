@@ -229,6 +229,8 @@ runtime_dispatch_root_specs = {
         ],
         "bytes": "68cf175300ff358c20640168f0fd630068a42856006858c05500e8f833feffff25f0fd6300",
     },
+    # This TLS-resolved function pointer is admitted only after the runtime target,
+    # CFG function-start identity, and every original PE instruction byte agree.
     # Xenia run 48341233303: the PE32 TLS resolver at 0x0053ED90 calls TlsGetValue
     # at 0x0053EDB4 and then executes CALL EAX at 0x0053EDB6. The observed
     # returned function pointer is this catalog-confirmed 22-byte function start.
