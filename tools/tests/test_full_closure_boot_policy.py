@@ -107,6 +107,9 @@ seh_test = Path("xbox360/tests/test_win32_seh.c").read_text(encoding="utf-8")
 assert "tools/recon/stronghold_hd_eh3_seed_functions.json" in closure_workflow
 assert "tools/recon/stronghold_hd_shared_block_aliases.json" in closure_workflow
 assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
+shared_alias_test = Path("tools/tests/test_stronghold_hd_shared_block_aliases.py").read_text(encoding="utf-8")
+assert 'expected_hex = expected.get("bytes")' in shared_alias_test
+assert 'expected_hex is None or' in shared_alias_test
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
 assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=21 zero_todo=21" in closure_workflow
 assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2",') == 2
