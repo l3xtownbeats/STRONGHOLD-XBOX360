@@ -307,6 +307,7 @@ typedef struct {
     uint32_t delete_last_failure_reason;
     uint32_t leave_last_memory_read_mask;
     uint32_t leave_last_memory_words[6];
+    uint32_t leave_uninitialized_lowio_ignored;
 } StrongholdWin32HleCriticalSectionDiagnostics;
 
 typedef struct StrongholdWin32HleContext {

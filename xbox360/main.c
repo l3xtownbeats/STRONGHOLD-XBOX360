@@ -1194,7 +1194,8 @@ static void log_full_closure_guest_context(
         (unsigned)cs_diag->peak_active_slots);
     xsdk_log_write(
         "FULL_CLOSURE_CS_LEAVE calls=%u failures=%u address=0x%08X "
-        "thread=%u slot_found=%u owner=%u recursion=%u failure_reason=%u",
+        "thread=%u slot_found=%u owner=%u recursion=%u "
+        "ignored_zeroed_lowio=%u failure_reason=%u",
         (unsigned)cs_diag->leave_calls,
         (unsigned)cs_diag->leave_failures,
         (unsigned)cs_diag->leave_last_guest_address,
@@ -1202,6 +1203,7 @@ static void log_full_closure_guest_context(
         (unsigned)cs_diag->leave_last_slot_found,
         (unsigned)cs_diag->leave_last_owner_thread_id,
         (unsigned)cs_diag->leave_last_recursion_count,
+        (unsigned)cs_diag->leave_uninitialized_lowio_ignored,
         (unsigned)cs_diag->leave_last_failure_reason);
     xsdk_log_write(
         "FULL_CLOSURE_CS_LEAVE_MEMORY mask=0x%02X "

@@ -6743,6 +6743,74 @@ static uint32_t count_active_critical_sections(
     return count;
 }
 
+/* The CRT lowio descriptor table stores a CRITICAL_SECTION at +0x0C
+ * within each 64-byte entry. During SEH cleanup, the original guest can
+ * reach LeaveCriticalSection before that entry's lock was initialized or
+ * entered. Only tolerate this exact table slot when its full 24-byte guest
+ * structure is still zero; all other unregistered unlocks remain errors. */
+static bool is_zeroed_lowio_critical_section(
+    const StrongholdWin32HleContext *context,
+    uint32_t guest_address)
+{
+    enum {
+        LOWIO_DESCRIPTOR_COUNT_VA = 0x016420C8u,
+        LOWIO_DESCRIPTOR_TABLE_VA = 0x016420E0u,
+        LOWIO_DESCRIPTOR_GROUP_SIZE = 32u,
+        LOWIO_DESCRIPTOR_ENTRY_SIZE = 64u,
+        LOWIO_CRITICAL_SECTION_OFFSET = 12u,
+        LOWIO_DESCRIPTOR_TABLE_CAPACITY = 64u
+    };
+    uint32_t descriptor_count = 0u;
+    if (context == NULL || context->memory == NULL ||
+        !stronghold_guest_read32(
+            context->memory, LOWIO_DESCRIPTOR_COUNT_VA, &descriptor_count) ||
+        descriptor_count == 0u || descriptor_count > 0x10000u)
+        return false;
+
+    const uint32_t group_count =
+        (descriptor_count + LOWIO_DESCRIPTOR_GROUP_SIZE - 1u) /
+        LOWIO_DESCRIPTOR_GROUP_SIZE;
+    if (group_count > LOWIO_DESCRIPTOR_TABLE_CAPACITY)
+        return false;
+
+    for (uint32_t group = 0u; group < group_count; ++group) {
+        uint32_t table_base = 0u;
+        const uint32_t table_va =
+            LOWIO_DESCRIPTOR_TABLE_VA + group * sizeof(uint32_t);
+        if (!stronghold_guest_read32(
+                context->memory, table_va, &table_base) ||
+            table_base == 0u)
+            continue;
+
+        const uint32_t remaining =
+            descriptor_count - group * LOWIO_DESCRIPTOR_GROUP_SIZE;
+        const uint32_t entries =
+            remaining < LOWIO_DESCRIPTOR_GROUP_SIZE
+                ? remaining : LOWIO_DESCRIPTOR_GROUP_SIZE;
+        for (uint32_t entry = 0u; entry < entries; ++entry) {
+            const uint64_t expected =
+                (uint64_t)table_base +
+                (uint64_t)entry * LOWIO_DESCRIPTOR_ENTRY_SIZE +
+                LOWIO_CRITICAL_SECTION_OFFSET;
+            if (expected != guest_address)
+                continue;
+
+            for (uint32_t word = 0u; word < 6u; ++word) {
+                uint32_t value = 0u;
+                const uint64_t address =
+                    expected + (uint64_t)word * sizeof(uint32_t);
+                if (address > UINT32_MAX - 3u ||
+                    !stronghold_guest_read32(
+                        context->memory, (uint32_t)address, &value) ||
+                    value != 0u)
+                    return false;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Failure reasons: 1=invalid context/address, 2=table capacity,
  * 3=section currently owned, 4=guest structure write failed. */
 static bool initialize_guest_critical_section(
@@ -7040,6 +7108,15 @@ void stronghold_win32_hle_leave_critical_section(
             slot != NULL ? slot->owner_thread_id : 0u;
         diag->leave_last_recursion_count =
             slot != NULL ? slot->recursion_count : 0u;
+    }
+    if (slot == NULL &&
+        is_zeroed_lowio_critical_section(context, args[0])) {
+        if (diag != NULL) {
+            ++diag->leave_uninitialized_lowio_ignored;
+            diag->leave_last_failure_reason = 7u;
+        }
+        unlock_guest_cs_table();
+        return;
     }
     if (slot == NULL || slot->owner_thread_id != thread_id ||
         slot->recursion_count == 0u) {

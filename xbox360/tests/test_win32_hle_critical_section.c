@@ -4,6 +4,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static void bind_api(StrongholdWin32ImportTable *imports,
                      StrongholdRecompDispatch *dispatch,
@@ -134,6 +135,45 @@ int main(void)
     assert(context.critical_section_diagnostics.delete_last_guest_address == cs);
     assert(context.critical_section_diagnostics.delete_last_slot_found == 1u);
     assert(context.critical_section_diagnostics.delete_last_failure_reason == 0u);
+
+    /* CRT lowio may unwind before its per-descriptor lock was entered.
+     * Only the exact zeroed lock slot in the guest lowio table is tolerated. */
+    const size_t lowio_arena_size = 0x009BE400u;
+    uint8_t *const lowio_arena =
+        (uint8_t *)calloc(1u, lowio_arena_size);
+    assert(lowio_arena != NULL);
+    StrongholdGuestMemory lowio_memory;
+    StrongholdWin32HleContext lowio_context;
+    StrongholdX86CpuState lowio_cpu;
+    const uint32_t lowio_memory_base = 0x01642000u;
+    const uint32_t lowio_stack = 0x01642080u;
+    const uint32_t lowio_return = 0x016420A0u;
+    const uint32_t lowio_table = 0x02000218u;
+    const uint32_t lowio_lock = lowio_table + 12u;
+    assert(stronghold_guest_memory_init(
+        &lowio_memory, lowio_arena, lowio_memory_base, lowio_arena_size));
+    assert(stronghold_win32_hle_context_init(
+        &lowio_context, &lowio_memory));
+    assert(stronghold_guest_write32(
+        &lowio_memory, 0x016420C8u, 0x700u));
+    assert(stronghold_guest_write32(
+        &lowio_memory, 0x016420E0u, lowio_table));
+    stronghold_x86_cpu_reset(&lowio_cpu);
+    lowio_cpu.host_context = &lowio_context;
+    lowio_cpu.thread_id = 42u;
+    args[0] = lowio_lock;
+    invoke(&lowio_cpu, &lowio_memory, &dispatch, 0x0040001Cu,
+           lowio_stack, lowio_return, args, 1u);
+    assert(lowio_cpu.exception_code == 0u);
+    assert(lowio_context.critical_section_diagnostics.leave_calls == 1u);
+    assert(lowio_context.critical_section_diagnostics.leave_failures == 0u);
+    assert(lowio_context.critical_section_diagnostics
+               .leave_uninitialized_lowio_ignored == 1u);
+    assert(lowio_context.critical_section_diagnostics
+               .leave_last_failure_reason == 7u);
+    for (uint32_t offset = 0u; offset < 24u; offset += 4u)
+        assert(read32(&lowio_memory, lowio_lock + offset) == 0u);
+    free(lowio_arena);
 
     /* Kernel32 CreateMutexA must preserve all nonvolatile x86 registers. */
     const uint32_t mutex_args[3] = {0u, 0u, 0u};
