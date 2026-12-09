@@ -50,9 +50,11 @@ static void test_dispatch_stack_argument_trace(void)
 
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
-    assert(stronghold_guest_write32(&memory, stack, 0x00403000u));
-    assert(stronghold_guest_write32(&memory, stack + 4u, 0u));
-    assert(stronghold_guest_write32(&memory, stack + 8u, 0x12345678u));
+    /* ESP at a CALL target points to the return address, then arguments. */
+    assert(stronghold_guest_write32(&memory, stack, 0x00401000u));
+    assert(stronghold_guest_write32(&memory, stack + 4u, 0x00403000u));
+    assert(stronghold_guest_write32(&memory, stack + 8u, 0u));
+    assert(stronghold_guest_write32(&memory, stack + 12u, 0x12345678u));
     assert(stronghold_recomp_dispatch_init(&dispatch, storage, 1u));
     stronghold_x86_cpu_reset(&cpu);
     cpu.memory = &memory;
@@ -67,10 +69,13 @@ static void test_dispatch_stack_argument_trace(void)
         (cpu.dispatch_trace_total - 1u) %
         STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
     assert(cpu.dispatch_trace[slot] == target);
-    assert(cpu.dispatch_trace_stack_read_mask_before[slot] == 7u);
-    assert(cpu.dispatch_trace_stack_words_before[slot][0] == 0x00403000u);
-    assert(cpu.dispatch_trace_stack_words_before[slot][1] == 0u);
-    assert(cpu.dispatch_trace_stack_words_before[slot][2] == 0x12345678u);
+    assert(cpu.dispatch_trace_stack_read_mask_before[slot] == 0xFFu);
+    assert(cpu.dispatch_trace_stack_words_before[slot][0] == 0x00401000u);
+    assert(cpu.dispatch_trace_stack_words_before[slot][1] == 0x00403000u);
+    assert(cpu.dispatch_trace_stack_words_before[slot][2] == 0u);
+    assert(cpu.dispatch_trace_stack_words_before[slot][3] == 0x12345678u);
+    for (size_t i = 4u; i < STRONGHOLD_X86_DISPATCH_TRACE_STACK_WORDS; ++i)
+        assert(cpu.dispatch_trace_stack_words_before[slot][i] == 0u);
 }
 
 static void test_dispatch_depth_trace(void)
