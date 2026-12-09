@@ -156,6 +156,15 @@ typedef struct StrongholdX86CpuState {
     /* Packed compatibility cache; cf/zf/sf/of/pf/af are authoritative. */
     uint32_t eflags;
     uint32_t exception_code;
+    /* Last failed guest-memory access, captured by the generated-code ABI.
+     * Diagnostic only: it does not change guest memory or exception behavior. */
+    uint32_t fault_access_va;
+    uint32_t fault_access_eip;
+    uint32_t fault_access_esp;
+    uint32_t fault_access_ebp;
+    uint32_t fault_access_width;
+    uint32_t fault_access_write;
+    uint32_t fault_access_count;
     uint32_t thread_id;
     uint32_t dispatch_depth;
     uint32_t dispatch_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
