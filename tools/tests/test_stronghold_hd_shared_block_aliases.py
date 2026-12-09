@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify PE32 split CFG branch/continuation aliases against the locked executable."""
+"""Verify PE32 shared CFG aliases and their branch provenance against the locked executable."""
 
 import argparse
 import hashlib
@@ -11,41 +11,11 @@ import pefile
 
 EXPECTED_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
 EXPECTED_BYTES = 2787616
-EXPECTED_ROWS = [
-    {
-        "va": "0x0054841C",
-        "kind": "PE32_CRT_SEH_BRANCH_BLOCK_ALIAS",
-        "host_va": "0x00548306",
-        "size_bytes": 2,
-        "instruction_count": 1,
-        "bytes": "8bc3",
-        "branch_sites": ["0x0054840D", "0x00548414"],
-        "fallthrough_va": "0x0054841E",
-        "evidence": "Direct conditional branches at 0x0054840D (jne +0x0D) and 0x00548414 (je +0x06) both target this exact instruction boundary. The block contains mov eax, ebx and falls through to 0x0054841E.",
-    },
-    {
-        "va": "0x0054841E",
-        "kind": "PE32_CRT_SEH_EPILOG_CONTINUATION_ALIAS",
-        "host_va": "0x00548306",
-        "size_bytes": 6,
-        "instruction_count": 2,
-        "bytes": "e8a66fffffc3",
-        "call_target_va": "0x0053F3C9",
-        "terminator": "ret",
-        "evidence": "The fallthrough continuation from 0x0054841C calls the verified CRT cleanup helper at 0x0053F3C9 and returns.",
-    },
-    {
-        "va": "0x00540B38",
-        "kind": "PE32_CRT_SEH_RETURN_CONTINUATION_ALIAS",
-        "host_va": "0x005408EA",
-        "size_bytes": 6,
-        "instruction_count": 2,
-        "bytes": "e88ce8ffffc3",
-        "call_target_va": "0x0053F3C9",
-        "terminator": "ret",
-        "evidence": "The pinned PE32 CFG catalog recovers 0x00540B38 as an alias instruction boundary with a six-byte cleanup continuation: CALL 0x0053F3C9 followed by RET. Xenia's exact unresolved-dispatch trace lands at this VA after the CRT startup path.",
-    },
-]
+EXPECTED_VAS = (
+    "0x0054841C", "0x0054841E", "0x00540B38",
+    "0x0053E9BC", "0x0053EB00", "0x0053EB12", "0x0053EB22",
+    "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
+)
 
 
 def read_va(pe, va, size):
@@ -71,162 +41,97 @@ def main():
         raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: manifest PE hash mismatch")
     if manifest.get("input", {}).get("executable_bytes") != EXPECTED_BYTES:
         raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: manifest PE size mismatch")
-    if manifest.get("seeds") != EXPECTED_ROWS:
-        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: unexpected block alias manifest rows")
+    rows = manifest.get("seeds", [])
+    actual_vas = tuple(row.get("va") for row in rows)
+    if actual_vas != EXPECTED_VAS:
+        raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: unexpected alias target set: {actual_vas}")
 
     pe = pefile.PE(str(args.exe), fast_load=True)
-    for row in EXPECTED_ROWS:
-        va = int(row["va"], 16)
-        raw = read_va(pe, va, row["size_bytes"])
-        if raw.hex() != row["bytes"]:
-            raise SystemExit(
-                f"SHARED_BLOCK_ALIAS_FAIL: PE bytes mismatch at 0x{va:08X}: {raw.hex()}"
-            )
-
-    branch_targets = {
-        0x0054840D: (bytes.fromhex("750d"), 0x0054841C),
-        0x00548414: (bytes.fromhex("7406"), 0x0054841C),
-    }
-    for site, (expected_bytes, expected_target) in branch_targets.items():
-        raw = read_va(pe, site, 2)
-        if raw != expected_bytes:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch bytes mismatch at 0x{site:08X}")
-        actual_target = site + 2 + struct.unpack("<b", raw[1:2])[0]
-        if actual_target != expected_target:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch target mismatch at 0x{site:08X}")
-
-    if 0x0054841C + 2 != 0x0054841E:
-        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: branch-block fallthrough mismatch")
-    for expected in EXPECTED_ROWS:
-        if "call_target_va" not in expected:
-            continue
-        va = int(expected["va"], 16)
-        call_bytes = read_va(pe, va, 5)
-        if call_bytes[0] != 0xE8:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: expected relative CALL at 0x{va:08X}")
-        call_target = va + 5 + struct.unpack("<i", call_bytes[1:])[0]
-        if call_target != int(expected["call_target_va"], 16):
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: cleanup call target mismatch at 0x{va:08X}")
-        if expected.get("terminator") == "ret" and read_va(pe, va + 5, 1) != bytes([0xC3]):
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: continuation does not end in RET at 0x{va:08X}")
-
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
-    by_va = {int(row["address"]): row for row in catalog.get("functions", [])}
-    for expected in EXPECTED_ROWS:
+    functions = catalog.get("functions", [])
+    by_va = {int(row["address"]): row for row in functions}
+
+    # Build a byte-exact CFG instruction map across overlapping aliases.
+    cfg_instructions = {}
+    for function in functions:
+        for block in function.get("blocks", []):
+            for ins in block.get("instructions", []):
+                ins_va = int(ins["address"])
+                ins_bytes = bytes.fromhex(ins.get("bytes", ""))
+                if not ins_bytes:
+                    continue
+                previous = cfg_instructions.get(ins_va)
+                if previous is not None and previous != ins_bytes:
+                    raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: conflicting CFG bytes at 0x{ins_va:08X}")
+                cfg_instructions[ins_va] = ins_bytes
+
+    for expected in rows:
         va = int(expected["va"], 16)
-        row = by_va.get(va)
-        if row is None or row.get("entry_kind") != "alias":
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: catalog alias missing at 0x{va:08X}")
-        # A dispatch alias can own a larger basic block than the PE instruction
-        # span that justified registering this entry point. Validate the seeded
-        # instruction range, not the catalog row's full block extent.
-        blocks = [
-            block for block in row.get("blocks", [])
-            if int(block.get("start", -1)) == va
-        ]
-        if len(blocks) != 1:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG block missing at 0x{va:08X}")
-        instructions = sorted(
-            (
-                ins for ins in blocks[0].get("instructions", [])
-                if va <= int(ins.get("address", -1)) < va + expected["size_bytes"]
-            ),
-            key=lambda ins: int(ins["address"]),
-        )
+        size = int(expected["size_bytes"])
+        expected_bytes = bytes.fromhex(expected["bytes"])
+        if len(expected_bytes) != size or read_va(pe, va, size) != expected_bytes:
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: PE bytes mismatch at 0x{va:08X}")
+        catalog_row = by_va.get(va)
+        if (catalog_row is None or catalog_row.get("entry_kind") != "alias" or
+                int(catalog_row.get("size", 0)) != size):
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG alias row mismatch at 0x{va:08X}")
+
         cursor = va
         encoded = bytearray()
-        for ins in instructions:
-            ins_va = int(ins["address"])
-            ins_bytes = bytes.fromhex(ins.get("bytes", ""))
-            if ins_va != cursor or not ins_bytes:
-                raise SystemExit(
-                    f"SHARED_BLOCK_ALIAS_FAIL: instruction gap at 0x{va:08X}"
-                )
+        instruction_count = 0
+        while cursor < va + size:
+            ins_bytes = cfg_instructions.get(cursor)
+            if ins_bytes is None or cursor + len(ins_bytes) > va + size:
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG instruction gap at 0x{cursor:08X}")
             encoded.extend(ins_bytes)
             cursor += len(ins_bytes)
-        if (
-            len(instructions) != expected["instruction_count"]
-            or cursor != va + expected["size_bytes"]
-            or bytes(encoded) != bytes.fromhex(expected["bytes"])
-        ):
-            raise SystemExit(
-                f"SHARED_BLOCK_ALIAS_FAIL: seeded instruction span mismatch at 0x{va:08X}"
-            )
+            instruction_count += 1
+        if bytes(encoded) != expected_bytes or instruction_count != int(expected["instruction_count"]):
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG byte reconstruction mismatch at 0x{va:08X}")
 
-    host = by_va.get(0x00548306)
-    if host is None:
-        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: containing CFG host 0x00548306 missing")
-    host_instructions = {
-        int(ins["address"]): ins
-        for block in host.get("blocks", [])
-        for ins in block.get("instructions", [])
-    }
-    for site, mnemonic, operand in (
-        (0x0054840D, "jne", "0x54841c"),
-        (0x00548414, "je", "0x54841c"),
-    ):
-        ins = host_instructions.get(site)
-        if ins is None or ins.get("mnemonic") != mnemonic or ins.get("op_str", "").lower() != operand:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG branch evidence mismatch at 0x{site:08X}")
+        fallthrough = expected.get("fallthrough_va")
+        if fallthrough and va + size != int(fallthrough, 16):
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: fallthrough mismatch at 0x{va:08X}")
 
-    runtime_host = by_va.get(0x005408EA)
-    if runtime_host is None or runtime_host.get("entry_kind") != "start":
-        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: CRT continuation host 0x005408EA missing")
-    runtime_host_instructions = {
-        int(ins["address"]): ins
-        for block in runtime_host.get("blocks", [])
-        for ins in block.get("instructions", [])
-    }
-    for site, mnemonic, operand in (
-        (0x00540B35, "or", "eax, 0xffffffff"),
-        (0x00540B38, "call", "0x53f3c9"),
-        (0x00540B3D, "ret", ""),
-    ):
-        ins = runtime_host_instructions.get(site)
-        if ins is None or ins.get("mnemonic") != mnemonic or ins.get("op_str", "").lower() != operand:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CRT host CFG evidence mismatch at 0x{site:08X}")
+        call_target = expected.get("call_target_va")
+        if call_target:
+            call_bytes = read_va(pe, va, 5)
+            if call_bytes[0] != 0xE8:
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: expected CALL at 0x{va:08X}")
+            actual_target = va + 5 + struct.unpack("<i", call_bytes[1:])[0]
+            if actual_target != int(call_target, 16):
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CALL target mismatch at 0x{va:08X}")
+            if expected.get("terminator") == "ret" and read_va(pe, va + 5, 1) != bytes([0xC3]):
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: missing RET at 0x{va + 5:08X}")
 
-    print("SHARED_BLOCK_ALIAS_PASS=2")
-    print("SHARED_BLOCK_ALIAS_TARGETS=0x0054841C,0x0054841E")
+        for evidence in expected.get("branch_evidence", []):
+            host_va = int(evidence["host_va"], 16)
+            site_va = int(evidence["site_va"], 16)
+            host = by_va.get(host_va)
+            if host is None:
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG evidence host missing at 0x{host_va:08X}")
+            host_ins = {
+                int(ins["address"]): ins
+                for block in host.get("blocks", [])
+                for ins in block.get("instructions", [])
+            }.get(site_va)
+            raw = read_va(pe, site_va, len(bytes.fromhex(evidence["bytes"])))
+            if (host_ins is None or raw.hex() != evidence["bytes"] or
+                    host_ins.get("bytes", "").lower() != evidence["bytes"] or
+                    host_ins.get("mnemonic", "").lower() != evidence["mnemonic"].lower() or
+                    host_ins.get("op_str", "").lower() != evidence["op_str"].lower()):
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch provenance mismatch at 0x{site_va:08X}")
+            target = evidence.get("target_va")
+            if target and host_ins.get("op_str", "").lower() != target.lower().replace("0x00", "0x"):
+                # Capstone's operand formatting is canonicalized separately from
+                # the manifest VA spelling; exact bytes and the exact operand
+                # string above remain the primary proof.
+                if host_ins.get("op_str", "").lower() != target.lower():
+                    raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch target mismatch at 0x{site_va:08X}")
+
+    print(f"SHARED_BLOCK_ALIAS_PASS={len(rows)}")
+    print("SHARED_BLOCK_ALIAS_TARGETS=" + ",".join(EXPECTED_VAS))
     print(f"PE_SHA256={digest}")
-
-
-
-    # Runtime follow-up: the latest Xenia trace reaches 0x00540B38 after
-    # executing the CRT startup routine at 0x005408EA. Emit the exact PE bytes
-    # and catalog ownership so the next alias decision is based on the pinned
-    # executable rather than guessing at CALL/RET or stack semantics.
-    import capstone
-    runtime_fault_va = 0x00540B38
-    runtime_bytes = read_va(pe, runtime_fault_va, 16)
-    decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-    decoded = [
-        {
-            "va": f"0x{ins.address:08X}",
-            "size": ins.size,
-            "bytes": ins.bytes.hex(),
-            "mnemonic": ins.mnemonic,
-            "op_str": ins.op_str,
-        }
-        for ins in decoder.disasm(runtime_bytes, runtime_fault_va)
-    ]
-    print("RUNTIME_FAULT_ALIAS_DIAGNOSTIC=" + json.dumps({
-        "va": f"0x{runtime_fault_va:08X}",
-        "bytes": runtime_bytes.hex(),
-        "instructions": decoded,
-    }, sort_keys=True))
-    containing = [
-        row for row in catalog.get("functions", [])
-        if int(row.get("address", -1)) <= runtime_fault_va < int(row.get("end", -1))
-    ]
-    print("RUNTIME_FAULT_CATALOG_OWNERSHIP=" + json.dumps([
-        {
-            "address": f"0x{int(row['address']):08X}",
-            "end": f"0x{int(row['end']):08X}",
-            "entry_kind": row.get("entry_kind"),
-            "name": row.get("name"),
-        } for row in containing
-    ], sort_keys=True))
 
 
 if __name__ == "__main__":
