@@ -328,14 +328,14 @@ jobs:
           crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
           shared_aliases = [row["va"] for row in shared_manifest.get("seeds", [])]
           expected_shared_aliases = [
-              "0x00542891", "0x00544DA1",
+              "0x00542891", "0x00544DA1", "0x0054841C",
               "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
               "0x00536CB0", "0x00536CB8", "0x00536CC8", "0x00536CDC",
           ]
           if shared_aliases != expected_shared_aliases or any(
               row.get("entry_kind") != "alias" for row in shared_manifest.get("seeds", [])
           ):
-              raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: expected exact ten alias roots")
+              raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: expected exact eleven alias roots")
           expected_crt_starts = [
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
