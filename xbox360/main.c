@@ -3232,36 +3232,54 @@ static void runtime_log_line(const char *level, const char *operation, uint32_t 
 
 static bool runtime_fault_log_open(void)
 {
-    static const char path[] = "device:\\storage\\StrongholdXbox360.log";
+    /* The full-closure Xenia launch explicitly enables mount_cache.
+     * Prefer the title-cache volume; retain device storage as a secondary
+     * sink for console profiles that expose that optional alias. */
+    static const char *const paths[] = {
+        "cache:\\StrongholdXbox360.log",
+        "device:\\storage\\StrongholdXbox360.log"
+    };
     static const uint64_t allocation_size = 64u * 1024u;
-    const size_t path_bytes = sizeof(path) - 1u;
-    if (path_bytes > UINT16_MAX - 1u)
-        return false;
+    NTSTATUS last_status = (NTSTATUS)UINT32_C(0xC000003A);
 
-    const ANSI_STRING name = {
-        .length = (uint16_t)path_bytes,
-        .maximum_length = (uint16_t)(path_bytes + 1u),
-        .pointer = path
-    };
-    const OBJECT_ATTRIBUTES attributes = {
-        .root_directory = OB_DOS_DEVICES,
-        .name = &name,
-        .attributes = 0u
-    };
-    IO_STATUS_BLOCK io_status = { 0 };
-    const NTSTATUS status = NtCreateFile(
-        &runtime_fault_log_handle,
-        GENERIC_WRITE | SYNCHRONIZE,
-        &attributes, &io_status, &allocation_size,
-        FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_OVERWRITE_IF,
-        FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE);
-    if (!NT_SUCCESS(status)) {
+    for (size_t path_index = 0u;
+         path_index < sizeof(paths) / sizeof(paths[0]); ++path_index) {
+        const char *const path = paths[path_index];
+        const size_t path_bytes = strlen(path);
+        if (path_bytes > UINT16_MAX - 1u)
+            continue;
+
+        const ANSI_STRING name = {
+            .length = (uint16_t)path_bytes,
+            .maximum_length = (uint16_t)(path_bytes + 1u),
+            .pointer = path
+        };
+        const OBJECT_ATTRIBUTES attributes = {
+            .root_directory = OB_DOS_DEVICES,
+            .name = &name,
+            .attributes = 0u
+        };
+        IO_STATUS_BLOCK io_status = { 0 };
         runtime_fault_log_handle = 0u;
-        xsdk_log_write("runtime log: NtCreateFile failed: 0x%08X", (unsigned)status);
-        return false;
+        last_status = NtCreateFile(
+            &runtime_fault_log_handle,
+            GENERIC_WRITE | SYNCHRONIZE,
+            &attributes, &io_status, &allocation_size,
+            FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_OVERWRITE_IF,
+            FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE);
+        if (NT_SUCCESS(last_status) && runtime_fault_log_handle != 0u) {
+            xsdk_log_write("runtime log: opened %s", path);
+            runtime_log_line("INFO", "TITLE_START", STATUS_SUCCESS);
+            return true;
+        }
+        runtime_fault_log_handle = 0u;
     }
-    runtime_log_line("INFO", "TITLE_START", STATUS_SUCCESS);
-    return true;
+
+    xsdk_log_write(
+        "runtime log: NtCreateFile failed on all %u paths; last status=0x%08X",
+        (unsigned)(sizeof(paths) / sizeof(paths[0])),
+        (unsigned)last_status);
+    return false;
 }
 
 static bool runtime_fault_log_close(void)

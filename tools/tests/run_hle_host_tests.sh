@@ -157,3 +157,9 @@ cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
 
 # Controller contract suite: legacy RTS axes and guest adapter arbitration.
 # Controller regression gate also covers radial deadzone and Y-axis polarity.
+
+# Runtime crash logging must fall back to the mounted title-cache volume.
+python3 tools/tests/test_runtime_log_fallback.py
+
+# Parse the closure workflow so malformed YAML cannot silently produce a jobless run.
+ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/pcrecomp-startup-closure-lift.yml")'

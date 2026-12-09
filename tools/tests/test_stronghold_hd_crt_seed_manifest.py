@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate exact CRT roots: FLS fallback, .CRT$XIA initializers, and cleanup funclet."""
+"""Validate exact CRT roots, lock cleanup funclet, and shared-frame SEH epilog aliases."""
 from __future__ import annotations
 
 import json
@@ -15,6 +15,25 @@ FLS_BYTES = "ff15f0205500c20400"
 INIT_TABLE_VA = "0x0055272C"
 CLEANUP_VAS = ["0x00542897"]
 CLEANUP_BYTES = "6a0be82bceffff59c3"
+EPILOG_ALIAS_VAS = ["0x00542891", "0x00544DA1"]
+EPILOG_ALIAS_SPECS = {
+    "0x00542891": (
+        6, 2, "e833cbffffc3",
+        [
+            ("0x00542891", "e833cbffff", "call", "0x53f3c9"),
+            ("0x00542896", "c3", "ret", ""),
+        ],
+    ),
+    "0x00544DA1": (
+        16, 4, "c745fcfeffffff8b45e0e819a6ffffc3",
+        [
+            ("0x00544DA1", "c745fcfeffffff", "mov", "DWORD PTR [ebp-0x4],0xfffffffe"),
+            ("0x00544DA8", "8b45e0", "mov", "eax,DWORD PTR [ebp-0x20]"),
+            ("0x00544DAB", "e819a6ffff", "call", "0x53f3c9"),
+            ("0x00544DB0", "c3", "ret", ""),
+        ],
+    ),
+}
 INIT_VAS = [
     "0x00534337",
     "0x0053BFCA",
@@ -40,8 +59,8 @@ def main() -> None:
     assert data.get("input", {}).get("executable_bytes") == EXPECTED_SIZE
 
     seeds = data.get("seeds", [])
-    assert len(seeds) == 1 + len(INIT_VAS) + len(CLEANUP_VAS), (
-        f"expected FLS fallback, six CRT init roots, and one cleanup funclet, got {len(seeds)}"
+    assert len(seeds) == 1 + len(INIT_VAS) + len(CLEANUP_VAS) + len(EPILOG_ALIAS_VAS), (
+        f"expected FLS fallback, six CRT init roots, one cleanup funclet, and two epilog aliases, got {len(seeds)}"
     )
     by_kind = {row.get("kind"): row for row in seeds if row.get("kind") == "CRT_FLSALLOC_TLS_FALLBACK_THUNK"}
     assert len(by_kind) == 1
@@ -92,12 +111,31 @@ def main() -> None:
         ("0x0054289f", "c3", "ret", ""),
     ]
     assert "0x00542897" not in [row.get("va") for row in eh3.get("seeds", [])]
+
+    epilog_rows = [row for row in seeds if row.get("kind") == "CRT_SEH_EPILOG_ALIAS"]
+    assert [row.get("va") for row in epilog_rows] == EPILOG_ALIAS_VAS
+    for epilog in epilog_rows:
+        va = epilog["va"]
+        size, count, byte_string, expected_instructions = EPILOG_ALIAS_SPECS[va]
+        assert epilog.get("entry_kind") == "alias"
+        assert epilog.get("size_bytes") == size
+        assert epilog.get("instruction_count") == count
+        assert epilog.get("bytes") == byte_string
+        assert [
+            (i.get("va"), i.get("bytes"), i.get("mnemonic"), i.get("operand"))
+            for i in epilog.get("instructions", [])
+        ] == expected_instructions
+    assert all(
+        va not in [row.get("va") for row in eh3.get("seeds", [])]
+        for va in EPILOG_ALIAS_VAS
+    )
     assert "0x01641A30" in data.get("policy", "")
     assert "0x0053F282" in data.get("policy", "")
     assert "0x005520F0" in data.get("policy", "")
     assert "0x0055272C" in data.get("policy", "")
     assert "0x00538134" in data.get("policy", "")
-    print("CRT_SEED_MANIFEST_PASS fls=0x0053EE75 crt_init_roots=6 cleanup_funclets=1 table=0x0055272C")
+    assert all(va in data.get("policy", "") for va in EPILOG_ALIAS_VAS)
+    print("CRT_SEED_MANIFEST_PASS fls=0x0053EE75 crt_init_roots=6 cleanup_funclets=1 epilog_aliases=2 table=0x0055272C")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ name: Stronghold HD 1.11 — direct-call closure lift coverage
 
 on:
   push:
-    branches: [main, work/win32-codepage-cpinfo-20261207]
+    branches: [main, work/win32-codepage-cpinfo-20261207, fix/crt-seh-epilog-tail-alias]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
@@ -228,15 +228,37 @@ jobs:
           print("CFG_CATALOG_CACHE_HIT=PASS")
           PY
           ) || true
-          if ! grep -qi '^0x00542897 ' build/closure/catalog/funcs.txt 2>/dev/null; then
-            echo "CFG_CATALOG_REBUILD_FOR_CRT_CLEANUP_FUNCLET=PASS"
+          if ! python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rows = json.loads(Path("build/closure/catalog/functions.json").read_text(encoding="utf-8"))["functions"]
+          kinds = {int(row["address"]): row.get("entry_kind") for row in rows}
+          required = {0x00542897: "start", 0x00542891: "alias", 0x00544DA1: "alias"}
+          raise SystemExit(0 if all(kinds.get(va) == kind for va, kind in required.items()) else 1)
+          PY
+          then
+            echo "CFG_CATALOG_REBUILD_FOR_CRT_CLEANUP_AND_EPILOG_ALIAS=PASS"
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          eh3 = json.loads(Path("tools/recon/stronghold_hd_eh3_seed_functions.json").read_text(encoding="utf-8"))
+          crt = json.loads(Path("tools/recon/stronghold_hd_crt_seed_functions.json").read_text(encoding="utf-8"))
+          alias_kinds = {"EH3_FRAME_HANDLER_STUB", "EH3_UNWIND_ACTION_FUNCLET", "EH3_CATCH_HANDLER"}
+          aliases = [row["va"] for row in eh3["seeds"] if row["kind"] in alias_kinds]
+          starts = [row["va"] for row in eh3["seeds"] if row["kind"] not in alias_kinds]
+          crt_rows = crt.get("seeds", [])
+          crt_aliases = [row["va"] for row in crt_rows if row.get("entry_kind") == "alias"]
+          crt_starts = [row["va"] for row in crt_rows if row.get("entry_kind") == "start"]
+          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases + crt_aliases), encoding="utf-8")
+          Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(starts + crt_starts), encoding="utf-8")
+          PY
             rm -rf build/closure/catalog
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
               --out-dir build/closure/catalog --full \
               --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
               --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
           else
-            echo "CFG_CATALOG_CRT_CLEANUP_FUNCLET_CACHE_HIT=PASS"
+            echo "CFG_CATALOG_CRT_CLEANUP_AND_EPILOG_ALIAS_CACHE_HIT=PASS"
           fi
           python3 - <<'PY'
           from pathlib import Path
@@ -267,26 +289,31 @@ jobs:
           alias_kinds = {"EH3_FRAME_HANDLER_STUB", "EH3_UNWIND_ACTION_FUNCLET", "EH3_CATCH_HANDLER"}
           aliases = [row["va"] for row in manifest["seeds"] if row["kind"] in alias_kinds]
           starts = [row["va"] for row in manifest["seeds"] if row["kind"] not in alias_kinds]
-          crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
+          crt_rows = crt_manifest.get("seeds", [])
+          crt_aliases = [row["va"] for row in crt_rows if row.get("entry_kind") == "alias"]
+          crt_starts = [row["va"] for row in crt_rows if row.get("entry_kind") == "start"]
           expected_crt_starts = [
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
               "0x0054042A", "0x00548F12", "0x00547BAD",
               "0x00542897",
           ]
+          expected_crt_aliases = ["0x00542891", "0x00544DA1"]
           if len(aliases) != 105 or len(starts) != 4:
               raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
           if crt_starts != expected_crt_starts:
               raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT function roots {crt_starts!r}")
+          if crt_aliases != expected_crt_aliases:
+              raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT alias roots {crt_aliases!r}")
           function_starts = starts + crt_starts
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
-          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases), encoding="utf-8")
+          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases + crt_aliases), encoding="utf-8")
           Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
-          print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
-          crt_init_count = sum(row.get("kind") == "CRT_INIT_ARRAY_FUNCTION" for row in crt_manifest.get("seeds", []))
-          crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_manifest.get("seeds", []))
-          print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
+          print(f"EH3_SEED_SPLIT_PASS alias={len(aliases) + len(crt_aliases)} function={len(starts)}")
+          crt_init_count = sum(row.get("kind") == "CRT_INIT_ARRAY_FUNCTION" for row in crt_rows)
+          crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_rows)
+          print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count} epilog_aliases={len(crt_aliases)}")
           PY
 
       - name: Resolve statically provable indirect CALL targets
@@ -367,6 +394,10 @@ jobs:
               row for row in crt_seed_rows
               if row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET"
           ]
+          crt_epilog_rows = [
+              row for row in crt_seed_rows
+              if row.get("kind") == "CRT_SEH_EPILOG_ALIAS"
+          ]
           crt_init_table = crt_seed_manifest.get("crt_init_table", {})
           crt_init_table_va = int(crt_init_table.get("va", "0"), 16)
           crt_init_table_values = tuple(
@@ -377,15 +408,21 @@ jobs:
               0x0054042A, 0x00548F12, 0x00547BAD,
           )
           expected_crt_cleanup_vas = (0x00542897,)
+          expected_crt_epilog_vas = (0x00542891, 0x00544DA1)
           if crt_fallback_seed is None:
               raise SystemExit("CRT_SEED_FAIL: missing FlsAlloc fallback thunk")
           if tuple(int(row["va"], 16) for row in crt_init_rows) != expected_crt_init_vas:
               raise SystemExit("CRT_SEED_FAIL: CRT initializer seed order/address mismatch")
           if tuple(int(row["va"], 16) for row in crt_cleanup_rows) != expected_crt_cleanup_vas:
               raise SystemExit("CRT_SEED_FAIL: CRT cleanup funclet seed order/address mismatch")
+          if tuple(int(row["va"], 16) for row in crt_epilog_rows) != expected_crt_epilog_vas:
+              raise SystemExit("CRT_SEED_FAIL: CRT shared-frame epilog alias order/address mismatch")
           if crt_init_table_values != (0, *expected_crt_init_vas):
               raise SystemExit("CRT_SEED_FAIL: .CRT$XIA table manifest mismatch")
-          if crt_seed_vas != (0x0053EE75, *expected_crt_init_vas, *expected_crt_cleanup_vas):
+          if crt_seed_vas != (
+                  0x0053EE75, *expected_crt_init_vas,
+                  0x00542891, 0x00542897, 0x00544DA1
+          ):
               raise SystemExit("CRT_SEED_FAIL: unexpected CRT indirect-root set")
           if len(set(crt_seed_vas)) != len(crt_seed_vas):
               raise SystemExit("CRT_SEED_FAIL: duplicate seed address")
@@ -427,6 +464,54 @@ jobs:
 
           if len(crt_cleanup_rows) != 1:
               raise SystemExit("CRT_SEED_FAIL: expected exactly one critical-section cleanup funclet")
+          if tuple(int(row["va"], 16) for row in crt_epilog_rows) != expected_crt_epilog_vas:
+              raise SystemExit("CRT_SEED_FAIL: CRT shared-frame epilog alias order/address mismatch")
+          if len(crt_epilog_rows) != 2:
+              raise SystemExit("CRT_SEED_FAIL: expected exactly two shared-frame SEH epilog aliases")
+          expected_epilog_aliases = {
+              0x00542891: {
+                  "size": 6,
+                  "instruction_count": 2,
+                  "bytes": "e833cbffffc3",
+                  "instructions": [
+                      (0x00542891, "e833cbffff", "call"),
+                      (0x00542896, "c3", "ret"),
+                  ],
+              },
+              0x00544DA1: {
+                  "size": 16,
+                  "instruction_count": 4,
+                  "bytes": "c745fcfeffffff8b45e0e819a6ffffc3",
+                  "instructions": [
+                      (0x00544DA1, "c745fcfeffffff", "mov"),
+                      (0x00544DA8, "8b45e0", "mov"),
+                      (0x00544DAB, "e819a6ffff", "call"),
+                      (0x00544DB0, "c3", "ret"),
+                  ],
+              },
+          }
+          for epilog_seed in crt_epilog_rows:
+              epilog_va = int(epilog_seed["va"], 16)
+              expected = expected_epilog_aliases[epilog_va]
+              epilog_row = by_va.get(epilog_va)
+              if (epilog_row is None or epilog_row.get("entry_kind") != "alias" or
+                      int(epilog_row.get("size", 0)) != expected["size"] or
+                      int(epilog_row.get("num_instructions", 0)) != expected["instruction_count"]):
+                  raise SystemExit(f"CRT_SEED_FAIL: invalid shared-frame epilog alias catalog row {epilog_seed['va']}")
+              epilog_instructions = sorted(
+                  (ins for block in epilog_row.get("blocks", []) for ins in block.get("instructions", [])),
+                  key=lambda ins: int(ins["address"]),
+              )
+              actual_epilog_instructions = [
+                  (int(ins["address"]), ins.get("bytes", "").lower(), ins.get("mnemonic"))
+                  for ins in epilog_instructions
+              ]
+              expected_bytes = bytes.fromhex(expected["bytes"])
+              manifest_bytes = bytes.fromhex(epilog_seed.get("bytes", ""))
+              pe_bytes = init_pe.get_data(epilog_va - init_image_base, expected["size"])
+              if (actual_epilog_instructions != expected["instructions"] or
+                      manifest_bytes != expected_bytes or pe_bytes != expected_bytes):
+                  raise SystemExit(f"CRT_SEED_FAIL: shared-frame epilog alias bytes/instructions mismatch {epilog_seed['va']}")
           cleanup_seed = crt_cleanup_rows[0]
           cleanup_va = int(cleanup_seed["va"], 16)
           cleanup_row = by_va.get(cleanup_va)
@@ -655,7 +740,8 @@ jobs:
                   "initializer_table_va": crt_init_table.get("va"),
                   "initializer_table_entries": list(crt_init_table.get("entries", [])),
                   "initializer_seed_vas": [row.get("va") for row in crt_init_rows],
-                  "cleanup_funclet_seed_vas": [row.get("va") for row in crt_cleanup_rows]
+                  "cleanup_funclet_seed_vas": [row.get("va") for row in crt_cleanup_rows],
+                  "epilog_alias_seed_vas": [row.get("va") for row in crt_epilog_rows]
               },
               "closure": {
                   "reachable_start_rows": len(reachable),
@@ -760,9 +846,11 @@ jobs:
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
               "0x0054042A", "0x00548F12", "0x00547BAD",
-              "0x00542897",
+              "0x00542891", "0x00542897", "0x00544DA1",
           ]
           expected_crt_entry_kinds = {va: "start" for va in expected_crt_vas}
+          expected_crt_entry_kinds["0x00542891"] = "alias"
+          expected_crt_entry_kinds["0x00544DA1"] = "alias"
           expected_init_table = [
               "0x00000000",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
@@ -774,9 +862,10 @@ jobs:
                   crt.get("initializer_table_va") != "0x0055272C" or
                   crt.get("initializer_table_entries") != expected_init_table or
                   crt.get("cleanup_funclet_seed_vas") != ["0x00542897"] or
-                  not set(expected_crt_vas).issubset(safe_vas)):
-              raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback and all .CRT$XIA roots must be zero-TODO linked")
-          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 zero_todo=8")
+                   crt.get("epilog_alias_seed_vas") != ["0x00542891", "0x00544DA1"] or
+                   not set(expected_crt_vas).issubset(safe_vas)):
+              raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback, .CRT$XIA roots, lock cleanup, and SEH epilog alias must be zero-TODO linked")
+          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 epilog_aliases=2 zero_todo=10")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
@@ -1091,6 +1180,7 @@ jobs:
                 --appimage-extract-and-run \
                 --storage_root="$STORAGE_ROOT" \
                 --cache_root="$CACHE_ROOT" \
+                --mount_cache=true \
                 --log_file=stdout --log_level=3 \
                 "$STAGE/StrongholdHD.xex" > "$HOST_LOG" 2>&1
           )

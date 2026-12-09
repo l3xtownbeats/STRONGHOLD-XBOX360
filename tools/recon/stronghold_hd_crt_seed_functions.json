@@ -4,7 +4,7 @@
     "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
     "executable_bytes": 2787616
   },
-  "policy": "Verified indirect CRT roots. The original PE .CRT$XIA initializer table at VA 0x0055272C contains a null sentinel followed by six function pointers. The initterm_e routine at 0x00538134 calls these entries indirectly; direct-call closure cannot discover them. Explicitly seed all six table targets so CRT initialization (including the onexit table allocator at 0x00534337) is present in the lifted guest. The PE resolves FlsAlloc dynamically; when GetProcAddress returns NULL, the CRT stores fallback thunk 0x0053EE75 in global 0x01641A30 and calls it indirectly at 0x0053F282. The thunk calls the original PE IAT slot 0x005520F0 (TlsAlloc) and returns with stdcall cleanup of the FLS callback argument. The critical-section cleanup funclet at 0x00542897 is called from 0x00542706 at 0x00542889 after acquiring lock id 0x0B; this nine-byte interior code entry releases that lock through 0x0053F6C9 and must be explicitly seeded because it is not a recovered CFG start.",
+  "policy": "Verified indirect CRT roots. The original PE .CRT$XIA initializer table at VA 0x0055272C contains a null sentinel followed by six function pointers. The initterm_e routine at 0x00538134 calls these entries indirectly; direct-call closure cannot discover them. Explicitly seed all six table targets so CRT initialization (including the onexit table allocator at 0x00534337) is present in the lifted guest. The PE resolves FlsAlloc dynamically; when GetProcAddress returns NULL, the CRT stores fallback thunk 0x0053EE75 in global 0x01641A30 and calls it indirectly at 0x0053F282. The thunk calls the original PE IAT slot 0x005520F0 (TlsAlloc) and returns with stdcall cleanup of the FLS callback argument. The critical-section cleanup funclet at 0x00542897 is called from 0x00542706 at 0x00542889 after acquiring lock id 0x0B; this nine-byte interior code entry releases that lock through 0x0053F6C9 and must be explicitly seeded because it is not a recovered CFG start. The shared-frame SEH epilog tail at 0x00542891 is an interior alias: the bounded 0x00542706 lift falls through to this six-byte call/ret block, so it must be lifted to restore the caller frame before continuing at 0x00542C48. The shared-frame SEH epilog tail at 0x00544DA1 is also an interior alias: the bounded 0x00544CEC lift falls through to the 16-byte mark/restore/call/ret block, so it must be lifted to restore the nested caller frame and return to 0x0053F75B.",
   "seeds": [
     {
       "va": "0x0053EE75",
@@ -83,6 +83,29 @@
       "evidence": "Exact .CRT$XIA initializer table entry at 0x0055272C; recovered CFG start in the pinned PE32 catalog. The table is traversed by the indirect call loop at 0x00538134."
     },
     {
+      "va": "0x00542891",
+      "kind": "CRT_SEH_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "size_bytes": 6,
+      "instruction_count": 2,
+      "bytes": "e833cbffffc3",
+      "instructions": [
+        {
+          "va": "0x00542891",
+          "bytes": "e833cbffff",
+          "mnemonic": "call",
+          "operand": "0x53f3c9"
+        },
+        {
+          "va": "0x00542896",
+          "bytes": "c3",
+          "mnemonic": "ret",
+          "operand": ""
+        }
+      ],
+      "evidence": "Pinned PE32 disassembly of 0x00542706:0x005428A0 verifies the shared-frame epilog tail at 0x00542891: call 0x0053F3C9; ret. The recovered CFG bound for 0x00542706 falls through to 0x00542891, and the Xenia trace records EIP=0x00542891 after dispatching 0x00542706. This interior alias must be lifted so the original SEH epilog restores EBP/ESP and returns to 0x00542C48; it is not a new game function or a replacement for the separate lock-release funclet at 0x00542897."
+    },
+    {
       "va": "0x00542897",
       "kind": "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET",
       "entry_kind": "start",
@@ -116,6 +139,41 @@
         }
       ],
       "evidence": "Pinned PE32 disassembly of 0x00542700:0x00542920 verifies the direct call at 0x00542889 targets this interior cleanup funclet. Its exact bytes are push 0x0B; call 0x0053F6C9; pop ecx; ret. The caller acquires critical-section lock id 0x0B through 0x0053F6DE, and this funclet releases the same lock before the SEH epilog."
+    },
+    {
+      "va": "0x00544DA1",
+      "kind": "CRT_SEH_EPILOG_ALIAS",
+      "entry_kind": "alias",
+      "size_bytes": 16,
+      "instruction_count": 4,
+      "bytes": "c745fcfeffffff8b45e0e819a6ffffc3",
+      "instructions": [
+        {
+          "va": "0x00544DA1",
+          "bytes": "c745fcfeffffff",
+          "mnemonic": "mov",
+          "operand": "DWORD PTR [ebp-0x4],0xfffffffe"
+        },
+        {
+          "va": "0x00544DA8",
+          "bytes": "8b45e0",
+          "mnemonic": "mov",
+          "operand": "eax,DWORD PTR [ebp-0x20]"
+        },
+        {
+          "va": "0x00544DAB",
+          "bytes": "e819a6ffff",
+          "mnemonic": "call",
+          "operand": "0x53f3c9"
+        },
+        {
+          "va": "0x00544DB0",
+          "bytes": "c3",
+          "mnemonic": "ret",
+          "operand": ""
+        }
+      ],
+      "evidence": "Pinned PE32 disassembly of 0x00544CEC:0x00544DB1 verifies this shared-frame SEH epilog tail: mark the scope inactive, restore the saved result, call the compiler SEH epilog helper at 0x0053F3C9, then return. The recovered CFG bound for 0x00544CEC falls through to 0x00544DA1; Xenia's full-closure trace records EIP=0x00544DA1 after dispatching 0x00544CEC. This interior alias must be lifted so the original SEH epilog restores EBP/ESP and returns to 0x0053F75B."
     }
   ],
   "crt_init_table": {
