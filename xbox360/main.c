@@ -1130,6 +1130,21 @@ static void log_full_closure_guest_context(
         (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EDI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
+    if (cpu->fault_access_count != 0u) {
+        xsdk_log_write(
+            "FULL_CLOSURE_MEMORY_FAULT va=0x%08X eip=0x%08X "
+            "esp=0x%08X ebp=0x%08X width=%u write=%u count=%u "
+            "arena_base=0x%08X arena_size=0x%08X",
+            (unsigned)cpu->fault_access_va,
+            (unsigned)cpu->fault_access_eip,
+            (unsigned)cpu->fault_access_esp,
+            (unsigned)cpu->fault_access_ebp,
+            (unsigned)cpu->fault_access_width,
+            (unsigned)cpu->fault_access_write,
+            (unsigned)cpu->fault_access_count,
+            (unsigned)memory->guest_base,
+            (unsigned)memory->size);
+    }
     xsdk_log_write(
         "FULL_CLOSURE_FAULT_STACK w0=0x%08X/%u w1=0x%08X/%u "
         "w2=0x%08X/%u w3=0x%08X/%u w4=0x%08X/%u w5=0x%08X/%u "
