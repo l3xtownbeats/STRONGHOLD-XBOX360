@@ -1249,6 +1249,33 @@ static void log_full_closure_guest_context(
         (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EDI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
+    {
+        const uint32_t total = cpu->dispatch_trace_total;
+        const uint32_t count = total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+            ? total : STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        const uint32_t first = total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+            ? 0u : total % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        for (uint32_t i = 0u; i < count; ++i) {
+            const uint32_t slot =
+                (first + i) % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+            xsdk_log_write(
+                "FULL_CLOSURE_FAULT_DISPATCH_REGS ordinal=%u va=0x%08X "
+                "esi=%08X->%08X edi=%08X->%08X ebx=%08X->%08X "
+                "esp=%08X->%08X eip_after=%08X exception=%08X",
+                (unsigned)(total - count + i),
+                (unsigned)cpu->dispatch_trace[slot],
+                (unsigned)cpu->dispatch_trace_esi_before[slot],
+                (unsigned)cpu->dispatch_trace_esi_after[slot],
+                (unsigned)cpu->dispatch_trace_edi_before[slot],
+                (unsigned)cpu->dispatch_trace_edi_after[slot],
+                (unsigned)cpu->dispatch_trace_ebx_before[slot],
+                (unsigned)cpu->dispatch_trace_ebx_after[slot],
+                (unsigned)cpu->dispatch_trace_esp_before[slot],
+                (unsigned)cpu->dispatch_trace_esp_after[slot],
+                (unsigned)cpu->dispatch_trace_eip_after[slot],
+                (unsigned)cpu->dispatch_trace_exception_after[slot]);
+        }
+    }
     /* Re-run Xenia with the exact caller-frame probe for the invalid CRT output pointer. */
     if (cpu->eip == UINT32_C(0x00542C4B)) {
         uint32_t caller_ebp = 0u;
