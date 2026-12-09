@@ -15,7 +15,7 @@ EXPECTED_VAS = (
     "0x0054841C", "0x0054841E", "0x00540B38",
     "0x0053E9BC", "0x0053E9C3", "0x0053ECFD", "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22",
     "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
-    "0x00534413", "0x00548EA2", "0x005485F8", "0x005485CA",
+    "0x00534413", "0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2",
 )
 EXPECTED_EXTENDED_SPANS = {
     "0x00534413": {
@@ -38,6 +38,12 @@ EXPECTED_EXTENDED_SPANS = {
         "size_bytes": 46,
         "instruction_count": 48,
         "bytes": "85f675014656536a00ff35401a6401ff15cc2055008bf885ff75563905b81e6401743456e8d582ffff5985c0741f",
+        "catalog_span_verified": True,
+    },
+    "0x005427E2": {
+        "size_bytes": 79,
+        "instruction_count": 103,
+        "bytes": "837ddc0075e6c6460401830eff2b34bde0206401c1fe068bc7c1e00503f08975e4837de4ff757947e92bffffff6a406a20e85d76ffff59598945e085c074618d0cbde020640189018305c820640120",
         "catalog_span_verified": True,
     },
 }
@@ -180,9 +186,11 @@ def main():
                 raise SystemExit(
                     f"SHARED_BLOCK_ALIAS_FAIL: CFG byte coverage gap at 0x{va + missing:08X}"
                 )
-            if bytes(reconstructed) != span_bytes:
+            expected_bytes = bytes.fromhex(expected["bytes"])
+            if (bytes(reconstructed) != span_bytes or
+                    len(expected_bytes) != size or expected_bytes != span_bytes):
                 raise SystemExit(
-                    f"SHARED_BLOCK_ALIAS_FAIL: reconstructed entry-span bytes differ at 0x{va:08X}"
+                    f"SHARED_BLOCK_ALIAS_FAIL: expected/CFG/PE entry-span bytes differ at 0x{va:08X}"
                 )
         else:
             expected_bytes = bytes.fromhex(expected["bytes"])

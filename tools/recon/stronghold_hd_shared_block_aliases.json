@@ -554,6 +554,34 @@
         "exception_code": "0xE0000003"
       },
       "entry_kind": "alias"
+    },
+    {
+      "va": "0x005427E2",
+      "kind": "PE32_RUNTIME_SHARED_BLOCK_ALIAS",
+      "host_va": "0x00542706",
+      "size_bytes": 79,
+      "instruction_count": 103,
+      "catalog_span_verified": true,
+      "bytes": "837ddc0075e6c6460401830eff2b34bde0206401c1fe068bc7c1e00503f08975e4837de4ff757947e92bffffff6a406a20e85d76ffff59598945e085c074618d0cbde020640189018305c820640120",
+      "branch_evidence": [
+        {
+          "host_va": "0x00542706",
+          "site_va": "0x005427C5",
+          "bytes": "741b",
+          "mnemonic": "je",
+          "op_str": "0x5427e2",
+          "target_va": "0x005427E2"
+        }
+      ],
+      "evidence": "The exact 79-byte interval [0x005427E2,0x00542831) is a CFG-confirmed interior alias inside the function beginning at 0x00542706. The branch at 0x005427C5 (JE, bytes 74 1B) enters this block. It contains the continuation of the CRT/TLS block allocator path, including the record-state test, retry loop, allocation, initialization and table-index calculation. The CFG row has 103 instructions across 25 basic blocks; every catalog instruction is checked against the pinned PE32 and the complete 79-byte entry interval is reconstructed without gaps.",
+      "runtime_evidence": {
+        "workflow_run_id": 48356384780,
+        "source_commit": "ce4aa8493640c30959b91c0bdfc5e373f6840af6",
+        "caller_guest_va": "0x005427C5",
+        "dispatch_fault_target": "0x005427E2",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
     }
   ]
 }
