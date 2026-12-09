@@ -243,42 +243,82 @@ static bool parse_mlb(StrongholdAssetProbe *result)
     if (file == NULL)
         return false;
 
-    uint64_t length = 0;
-    uint16_t entries = 0;
+    uint64_t length = 0u;
+    uint16_t record_limit = 0u;
     bool valid = file_size(file, &length) &&
                  length >= 2u &&
-                 read_u16_le(file, &entries) &&
-                 (uint64_t)entries <= length / 18u;
+                 read_u16_le(file, &record_limit) &&
+                 record_limit != 0u &&
+                 (uint64_t)record_limit <= length / 18u;
 
-    if (valid)
-        result->mlb_entries = entries;
+    /*
+     * The leading WORD is the maximum record count, not the physical count.
+     * The original HD 1.11 file declares 1000 slots but contains 384 records
+     * followed by 16 zero-padding bytes. Walk records to EOF, exactly as the
+     * checked-in production MLB reader does, and report the physical count.
+     */
+    while (valid) {
+        const long position = probe_tell(file);
+        if (position < 0 || (uint64_t)position > length) {
+            valid = false;
+            break;
+        }
 
-    for (uint32_t i = 0; valid && i < entries; ++i) {
+        const uint64_t remaining = length - (uint64_t)position;
+        if (remaining < 18u) {
+            uint8_t padding[17] = { 0u };
+            if (remaining > sizeof(padding) ||
+                (remaining != 0u &&
+                 probe_read(padding, 1u, (size_t)remaining, file) != (size_t)remaining)) {
+                valid = false;
+                break;
+            }
+            for (size_t i = 0u; i < (size_t)remaining; ++i) {
+                if (padding[i] != 0u) {
+                    valid = false;
+                    break;
+                }
+            }
+            break;
+        }
+
+        if (result->mlb_entries >= (uint32_t)record_limit) {
+            valid = false;
+            break;
+        }
+
         // Sourcehold's MLB record: three DWORDs, one WORD, then a DWORD length.
         if (probe_seek(file, 14, SEEK_CUR) != 0) {
             valid = false;
             break;
         }
 
-        uint32_t length_units = 0;
-        if (!read_u32_le(file, &length_units) || length_units > UINT16_MAX) {
+        uint32_t length_units = 0u;
+        if (!read_u32_le(file, &length_units) ||
+            length_units > UINT16_MAX ||
+            (uint64_t)length_units > (length - (uint64_t)position - 18u) / 2u) {
             valid = false;
             break;
         }
 
         char sample[STRONGHOLD_ASSET_PREVIEW_BYTES];
-        uint32_t units_read = 0;
+        uint32_t units_read = 0u;
         if (!read_utf16(file, length_units, false, length, sample, sizeof(sample), &units_read)) {
+            valid = false;
+            break;
+        }
+        if (units_read != length_units) {
             valid = false;
             break;
         }
 
         if (result->mlb_preview[0] == '\0' && sample[0] != '\0')
             (void)snprintf(result->mlb_preview, sizeof(result->mlb_preview), "%s", sample);
+        ++result->mlb_entries;
     }
 
     (void)probe_close(file);
-    return valid;
+    return valid && result->mlb_entries != 0u;
 }
 
 static bool parse_tex(StrongholdAssetProbe *result)
