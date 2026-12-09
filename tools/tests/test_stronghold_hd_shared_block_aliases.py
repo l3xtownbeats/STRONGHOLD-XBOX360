@@ -88,18 +88,23 @@ def main():
             # Larger runtime-observed aliases can contain multiple basic blocks.
             # Verify the complete CFG span and every decoded instruction directly
             # against the pinned PE bytes instead of storing a 310-byte hex literal.
-            if (int(catalog_row.get("size", 0)) != size or
-                    int(catalog_row.get("num_instructions", 0)) != int(expected["instruction_count"])):
-                raise SystemExit(
-                    f"SHARED_BLOCK_ALIAS_FAIL: CFG span/count mismatch at 0x{va:08X}"
-                )
+            catalog_end = catalog_row.get("end")
+            if isinstance(catalog_end, str):
+                catalog_end = int(catalog_end, 0)
+            elif catalog_end is None:
+                catalog_end = va + int(catalog_row.get("size", 0))
+            catalog_span_size = int(catalog_end) - va
             span_instructions = [
                 ins for block in catalog_row.get("blocks", [])
                 for ins in block.get("instructions", [])
             ]
-            if len(span_instructions) != int(expected["instruction_count"]):
+            if (catalog_span_size != size or
+                    len(span_instructions) != int(expected["instruction_count"])):
                 raise SystemExit(
-                    f"SHARED_BLOCK_ALIAS_FAIL: CFG instruction count mismatch at 0x{va:08X}"
+                    "SHARED_BLOCK_ALIAS_FAIL: CFG span/count mismatch "
+                    f"at 0x{va:08X} expected_size={size} actual_size={catalog_span_size} "
+                    f"expected_instructions={int(expected['instruction_count'])} "
+                    f"actual_instructions={len(span_instructions)}"
                 )
             for ins in span_instructions:
                 ins_va = int(ins["address"])
