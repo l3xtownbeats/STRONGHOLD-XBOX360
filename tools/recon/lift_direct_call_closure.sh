@@ -49,7 +49,7 @@ crt_seed_vas = tuple(int(row["va"], 16) for row in crt_seed_rows)
 shared_epilog_rows = shared_epilog_manifest.get("seeds", [])
 shared_epilog_vas = tuple(int(row["va"], 16) for row in shared_epilog_rows)
 expected_shared_epilog_vas = (
-    0x00542891, 0x00544DA1,
+    0x00542891, 0x00544DA1, 0x0054841C,
     0x00536B14, 0x00536B1C, 0x00536B28, 0x00536B3C,
     0x00536CB0, 0x00536CB8, 0x00536CC8, 0x00536CDC,
 )
