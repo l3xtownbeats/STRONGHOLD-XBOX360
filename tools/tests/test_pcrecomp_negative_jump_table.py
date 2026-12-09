@@ -33,6 +33,12 @@ def main() -> int:
     write_bytes(base, bytes((0x8B, 0x45, 0x08, 0x5E)))
     write_bytes(base - 20, bytes((0x90, 0x90, 0x90, 0x90)))
 
+    generated_source = (
+        ROOT / "third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py"
+    ).read_text(encoding="utf-8")
+    assert "tgts = self.resolve_jumptable(d, insn_addrs)" in generated_source
+    assert "def resolve_jumptable(self, table_va, valid_targets=None):" in generated_source
+
     lifter = lifter_module.Lifter("synthetic.exe", 0x00200000, read_va)
     recovered = lifter.resolve_jumptable(base, set(targets))
     assert recovered == targets, (recovered, targets)
