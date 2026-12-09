@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The experimental full-closure build must never fall back to the asset demo."""
+import json
 from pathlib import Path
 
 source = Path("xbox360/main.c").read_text(encoding="utf-8")
@@ -119,6 +120,30 @@ assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226)" in closure_lift
 assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
 assert "RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch" in closure_lift
 assert '"runtime_dispatch_seed_manifest"' in closure_lift
+
+# Regression: the last Xenia dispatch stop was a CALL-return continuation,
+# not a PE function start. Keep its exact runtime evidence in the closure roots.
+shared_block_manifest = json.loads(Path(
+    "tools/recon/stronghold_hd_shared_block_aliases.json"
+).read_text(encoding="utf-8"))
+e9c3_alias = next(
+    row for row in shared_block_manifest.get("seeds", [])
+    if row.get("va") == "0x0053E9C3"
+)
+assert e9c3_alias.get("kind") == "PE32_CRT_CALLBACK_RETURN_CONTINUATION_ALIAS"
+assert e9c3_alias.get("entry_kind") == "alias"
+assert e9c3_alias.get("size_bytes") == 7
+assert e9c3_alias.get("instruction_count") == 2
+assert e9c3_alias.get("bytes") == "33c0e993010000"
+assert e9c3_alias.get("call_return_evidence") == [{
+    "host_va": "0x0053E993",
+    "site_va": "0x0053E9BE",
+    "bytes": "e8d3fcffff",
+    "call_target_va": "0x0053E696",
+    "return_va": "0x0053E9C3",
+}]
+assert e9c3_alias.get("runtime_evidence", {}).get("dispatch_fault_target") == "0x0053E9C3"
+assert "shared_block_vas +" in closure_lift
 
 # The catalog rebuild consumes these JSON seed files. Keep seed generation
 # earlier in the same step so a cache miss cannot invoke the disassembler
