@@ -71,7 +71,7 @@ if len(set(shared_epilog_vas)) != len(shared_epilog_vas):
 shared_block_rows = shared_block_manifest.get("seeds", [])
 shared_block_vas = tuple(int(row["va"], 16) for row in shared_block_rows)
 expected_shared_block_vas = (
-    0x0054841C, 0x0054841E, 0x00540B38, 0x0053E9BC,
+    0x0054841C, 0x0054841E, 0x00540B38, 0x0053E9BC, 0x0053E9C3,
     0x0053E9CA, 0x0053986E, 0x0053EB00, 0x0053EB12, 0x0053EB22,
     0x0053EB41, 0x0053EB44, 0x0053EB4E, 0x0053EB5A, 0x0053EB5D,
 )
