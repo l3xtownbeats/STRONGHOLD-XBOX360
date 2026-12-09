@@ -7,6 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+_Static_assert(
+    STRONGHOLD_WIN32_STATUS_PROCESS_EXIT != STRONGHOLD_X86_STATUS_UNSUPPORTED,
+    "process exit must not alias an unsupported guest dispatch");
+
 enum {
     TEST_FILE_BYTES = 0x600u,
     TEST_IMAGE_BYTES = 0x3000u,
