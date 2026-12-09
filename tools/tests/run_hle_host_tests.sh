@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+ruby -e 'require "yaml"; YAML.load_file(".github/workflows/pcrecomp-startup-closure-lift.yml"); puts "CLOSURE_WORKFLOW_YAML_PARSE_PASS"'
 
 # The raw-80 x87 state helpers are production runtime code. Keep their stack,
 # conversion, compare/status and exception-clear regressions in mandatory Gate-A.
