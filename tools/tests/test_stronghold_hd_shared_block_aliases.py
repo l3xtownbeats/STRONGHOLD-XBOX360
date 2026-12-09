@@ -17,6 +17,13 @@ EXPECTED_VAS = (
     "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
     "0x00534413",
 )
+EXPECTED_EXTENDED_SPANS = {
+    "0x00534413": {
+        "size_bytes": 47,
+        "instruction_count": 15,
+        "bytes": "566a00ff35401a6401ff157421550085c07516e80c9300008bf0ff158020550050e8c3920000890659e888af0000c3",
+    },
+}
 
 
 def read_va(pe, va, size):
@@ -43,6 +50,16 @@ def main():
     if manifest.get("input", {}).get("executable_bytes") != EXPECTED_BYTES:
         raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: manifest PE size mismatch")
     rows = manifest.get("seeds", [])
+    for va, expected_span in EXPECTED_EXTENDED_SPANS.items():
+        row = next((item for item in rows if item.get("va") == va), None)
+        if row is None:
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: missing extended span {va}")
+        for key, expected_value in expected_span.items():
+            if row.get(key) != expected_value:
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: extended span {va} {key} mismatch "
+                    f"actual={row.get(key)!r} expected={expected_value!r}"
+                )
     actual_vas = tuple(row.get("va") for row in rows)
     if actual_vas != EXPECTED_VAS:
         raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: unexpected alias target set: {actual_vas}")
