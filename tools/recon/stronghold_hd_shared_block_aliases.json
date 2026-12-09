@@ -6,7 +6,7 @@
     "executable_bytes": 2787616,
     "source": "Stronghold HD 1.11 PE32"
   },
-  "policy": "Register only PE-hash-bound CFG instruction-boundary aliases. The branch block at 0x0054841C falls through to the separate epilog continuation at 0x0054841E; both entries must be present in the dispatch registry.",
+  "policy": "Register only PE-hash-bound CFG instruction-boundary aliases. The branch block at 0x0054841C falls through to the separate epilog continuation at 0x0054841E; both entries must be present in the dispatch registry. The verified CRT cleanup continuation at 0x00540B38 is also a six-byte alias block (CALL 0x0053F3C9; RET) and must be registered.",
   "seeds": [
     {
       "va": "0x0054841C",
@@ -32,6 +32,17 @@
       "call_target_va": "0x0053F3C9",
       "terminator": "ret",
       "evidence": "The fallthrough continuation from 0x0054841C calls the verified CRT cleanup helper at 0x0053F3C9 and returns."
+    },
+    {
+      "va": "0x00540B38",
+      "kind": "PE32_CRT_SEH_RETURN_CONTINUATION_ALIAS",
+      "host_va": "0x005408EA",
+      "size_bytes": 6,
+      "instruction_count": 2,
+      "bytes": "e88ce8ffffc3",
+      "call_target_va": "0x0053F3C9",
+      "terminator": "ret",
+      "evidence": "The pinned PE32 CFG catalog recovers 0x00540B38 as an alias instruction boundary with a six-byte cleanup continuation: CALL 0x0053F3C9 followed by RET. Xenia's exact unresolved-dispatch trace lands at this VA after the CRT startup path."
     }
   ]
 }
