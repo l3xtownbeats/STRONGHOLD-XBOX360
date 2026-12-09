@@ -997,6 +997,32 @@ static void log_full_closure_guest_context(
         "process_heap_handle=0x%08X",
         (unsigned)(cpu->thread_id == 0u ? 1u : cpu->thread_id),
         (unsigned)hle->last_error, (unsigned)hle->process_heap_handle);
+    uint32_t crt_lock_initialized = 0u;
+    uint32_t lowio_descriptor_count = 0u;
+    uint32_t lowio_table_nonzero = 0u;
+    uint32_t lowio_table_first = 0u;
+    const bool crt_lock_initialized_read = stronghold_guest_read32(
+        memory, UINT32_C(0x01641A40), &crt_lock_initialized);
+    const bool lowio_descriptor_count_read = stronghold_guest_read32(
+        memory, UINT32_C(0x016420C8), &lowio_descriptor_count);
+    for (uint32_t slot = 0u; slot < 64u; ++slot) {
+        uint32_t table_va = 0u;
+        if (stronghold_guest_read32(
+                memory, UINT32_C(0x016420E0) + slot * 4u, &table_va) &&
+            table_va != 0u) {
+            ++lowio_table_nonzero;
+            if (lowio_table_first == 0u)
+                lowio_table_first = table_va;
+        }
+    }
+    xsdk_log_write(
+        "FULL_CLOSURE_CRT_LOWIO lock_initialized=0x%08X/%u "
+        "descriptor_count=0x%08X/%u table_nonzero=%u first_table=0x%08X",
+        (unsigned)crt_lock_initialized,
+        (unsigned)crt_lock_initialized_read,
+        (unsigned)lowio_descriptor_count,
+        (unsigned)lowio_descriptor_count_read,
+        (unsigned)lowio_table_nonzero, (unsigned)lowio_table_first);
     log_full_closure_heap_state(
         "process", hle->process_heap_handle, hle->process_heap);
     uint32_t tls_allocated = 0u;
