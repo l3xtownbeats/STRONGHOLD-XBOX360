@@ -1,157 +1,167 @@
 #include "pad_commands.h"
 #include <assert.h>
 #include <stdio.h>
+
 static void step(StrongholdPadCommands *c, StrongholdGamepadState *p,
-    StrongholdGamepadSample *s, uint32_t frame, uint32_t units,
-    StrongholdPadCommandOutput *out)
+    StrongholdGamepadSample *s, uint32_t frame, StrongholdPadCommandOutput *out)
 {
-    stronghold_pad_commands_update(c, p, frame, units, s, out);
-    p->pressed = 0u; p->released = 0u;
+    stronghold_pad_commands_update(c, p, frame, 0u, s, out);
+    p->pressed = 0u;
+    p->released = 0u;
+    p->buffered_pressed = 0u;
 }
+
 int main(void)
 {
     StrongholdPadCommands c;
     StrongholdGamepadState p = {0};
     StrongholdGamepadSample s = {0};
     StrongholdPadCommandOutput out;
+
     stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_IDLE);
-    p.pressed = STRONGHOLD_PAD_DPAD_DOWN; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 1u, 0u, &out);
-    assert((out.actions & STRONGHOLD_ACTION_CATEGORY) && out.category == STRONGHOLD_BUILD_CATEGORY_FOOD);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD);
-    p.pressed = STRONGHOLD_PAD_X; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 2u, 0u, &out);
-    assert((out.actions & STRONGHOLD_ACTION_TEMPLATE) && out.template_kind == STRONGHOLD_TEMPLATE_FARM);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_TEMPLATE);
-    stronghold_pad_commands_build_result(&c, false); assert(c.context == STRONGHOLD_PAD_CONTEXT_TEMPLATE);
-    stronghold_pad_commands_build_result(&c, true); assert(c.context == STRONGHOLD_PAD_CONTEXT_BUILD);
-    p.pressed = STRONGHOLD_PAD_A; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 3u, 0u, &out); assert(out.actions == STRONGHOLD_ACTION_CONFIRM);
-    p.held = 0u; p.pressed = STRONGHOLD_PAD_A; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 4u, 0u, &out); assert(out.actions == STRONGHOLD_ACTION_CONFIRM);
-    p.pressed = STRONGHOLD_PAD_Y; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 5u, 0u, &out);
-    assert((out.actions & STRONGHOLD_ACTION_TOGGLE_MODE) && out.context == STRONGHOLD_PAD_CONTEXT_SQUAD);
-    p.pressed = STRONGHOLD_PAD_LB; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 6u, 5u, &out);
-    assert((out.actions & STRONGHOLD_ACTION_GROUP_NEXT) && out.selected_group == 2u);
-    p.pressed = STRONGHOLD_PAD_DPAD_LEFT; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 7u, 5u, &out);
-    assert((out.actions & STRONGHOLD_ACTION_SQUAD_TYPE) && out.squad_type_slot == 4u);
-    s.left_trigger = 255u; step(&c, &p, &s, 8u, 5u, &out);
-    s.right_y = -12000;
-    assert(stronghold_pad_commands_will_consume_right_y(&c, 17u, &s));
-    s.right_y = 0; s.left_trigger = 0u; step(&c, &p, &s, 10u, 5u, &out);
-    assert(out.actions & STRONGHOLD_ACTION_PATROL_HOLD);
-    assert(out.patrol_mode && !out.attack_mode);
-    p.pressed = STRONGHOLD_PAD_RT; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 11u, 5u, &out); assert(out.actions & STRONGHOLD_ACTION_ATTACK);
-    assert(out.attack_mode && !out.patrol_mode);
-    p.pressed = STRONGHOLD_PAD_Y; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 12u, 5u, &out); assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD);
-    assert(!out.patrol_mode && !out.attack_mode);
-    p.held = STRONGHOLD_PAD_RB; step(&c, &p, &s, 13u, 5u, &out);
-    assert(out.camera_boost && !(out.actions & STRONGHOLD_ACTION_GROUP_PREV));
-    p.pressed = STRONGHOLD_PAD_RT; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 14u, 0u, &out); assert(out.actions & STRONGHOLD_ACTION_NEXT_BUILDING);
-    const uint8_t group_before = c.selected_group;
-    /* In SQUAD, LB/RB are group commands and a simultaneous A is rejected. */
-    c.context = STRONGHOLD_PAD_CONTEXT_SQUAD;
-    p.pressed = STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB | STRONGHOLD_PAD_A;
-    p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 15u, 5u, &out);
-    assert(c.selected_group == group_before);
-    assert(!(out.actions & STRONGHOLD_ACTION_CONFIRM));
-    p.pressed = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_RIGHT | STRONGHOLD_PAD_A;
-    p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 16u, 5u, &out);
-    assert(!(out.actions & STRONGHOLD_ACTION_SQUAD_TYPE));
-    assert(!(out.actions & STRONGHOLD_ACTION_CONFIRM));
-    c.context = STRONGHOLD_PAD_CONTEXT_BUILD;
-    p.pressed = STRONGHOLD_PAD_BACK; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 17u, 0u, &out);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_PAUSE && (out.actions & STRONGHOLD_ACTION_OPEN_PAUSE));
-    p.pressed = STRONGHOLD_PAD_A; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 18u, 0u, &out); assert(out.actions & STRONGHOLD_ACTION_CONFIRM);
-    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 19u, 0u, &out); assert(out.actions & STRONGHOLD_ACTION_RESUME); assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD);
-    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD); p = (StrongholdGamepadState){0};
-    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 20u, 0u, &out); assert((out.actions & STRONGHOLD_ACTION_CANCEL) && !(out.actions & STRONGHOLD_ACTION_RESET));
-    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 25u, 0u, &out); assert((out.actions & STRONGHOLD_ACTION_RESET) && out.context == STRONGHOLD_PAD_CONTEXT_IDLE);
-    /* RS movement above its 12% deadzone must invalidate a pending double-B. */
-    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+
+    /* A/X are native mouse buttons only; no legacy template or mode switch. */
+    p.pressed = STRONGHOLD_PAD_A | STRONGHOLD_PAD_X;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 1u, &out);
+    assert(out.actions == 0u);
+
+    /* B is one-step cancel. A second press never resets the controller state. */
+    p.pressed = STRONGHOLD_PAD_B;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 2u, &out);
+    assert(out.actions == STRONGHOLD_ACTION_CANCEL);
+    p.pressed = STRONGHOLD_PAD_B;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 3u, &out);
+    assert(out.actions == STRONGHOLD_ACTION_CANCEL);
+    assert((out.actions & STRONGHOLD_ACTION_RESET) == 0u);
+
+    /* Y is always Stop, never a build/squad mode toggle. */
+    p.pressed = STRONGHOLD_PAD_Y;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 4u, &out);
+    assert(out.actions & STRONGHOLD_ACTION_STOP);
+    assert((out.actions & STRONGHOLD_ACTION_TOGGLE_MODE) == 0u);
+
+    /* LB/RB step backwards/forwards through four saved groups. */
+    p.pressed = STRONGHOLD_PAD_LB;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 5u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_GROUP_PREV) && out.selected_group == 4u);
+    p.pressed = STRONGHOLD_PAD_RB;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 6u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_GROUP_NEXT) && out.selected_group == 1u);
+
+    /* D-pad tap recalls a group. */
     p = (StrongholdGamepadState){0};
-    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 26u, 0u, &out);
-    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    s.right_x = 4500;
-    step(&c, &p, &s, 29u, 0u, &out);
-    assert((out.actions & STRONGHOLD_ACTION_CANCEL) &&
-           !(out.actions & STRONGHOLD_ACTION_RESET));
-    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
-    p = (StrongholdGamepadState){0}; s = (StrongholdGamepadSample){0};
-    p.pressed = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_A;
-    p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 28u, 0u, &out);
-    assert(!(out.actions & STRONGHOLD_ACTION_CATEGORY) && !(out.actions & STRONGHOLD_ACTION_CONFIRM));
-    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD); p = (StrongholdGamepadState){0};
-    p.pressed = STRONGHOLD_PAD_B | STRONGHOLD_PAD_X; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 30u, 0u, &out); assert((out.actions & STRONGHOLD_ACTION_CANCEL) && !c.b_pending);
-    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_IDLE); p = (StrongholdGamepadState){0};
-    p.pressed = STRONGHOLD_PAD_START; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 40u, 0u, &out);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_SETTINGS && (out.actions & STRONGHOLD_ACTION_OPEN_SETTINGS));
-    p.pressed = STRONGHOLD_PAD_START; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 41u, 0u, &out);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_IDLE && (out.actions & STRONGHOLD_ACTION_APPLY_SETTINGS));
-    /* LT gestures cannot leak across pause, even if released inside or after resume. */
-    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
-    p = (StrongholdGamepadState){0}; s = (StrongholdGamepadSample){0};
-    s.left_trigger = 255u;
-    step(&c, &p, &s, 60u, 0u, &out);
-    p.pressed = STRONGHOLD_PAD_BACK; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 61u, 0u, &out);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_PAUSE && c.lt_suppressed_until_release);
-    p.pressed = 0u; p.held = 0u; p.released = STRONGHOLD_PAD_BACK;
-    s.left_trigger = 0u;
-    step(&c, &p, &s, 62u, 0u, &out);
-    assert(!(out.actions & STRONGHOLD_ACTION_ZOOM_CYCLE));
-    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed; p.released = 0u;
-    step(&c, &p, &s, 63u, 0u, &out);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD);
-    assert(!(out.actions & STRONGHOLD_ACTION_ZOOM_CYCLE));
+    p.pressed = STRONGHOLD_PAD_DPAD_RIGHT;
+    p.held = STRONGHOLD_PAD_DPAD_RIGHT;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 10u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_GROUP_SELECT) == 0u);
+    p.held = 0u;
+    p.released = STRONGHOLD_PAD_DPAD_RIGHT;
+    step(&c, &p, &s, 11u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_GROUP_SELECT) && out.selected_group == 2u);
 
+    /* Holding a D-pad direction for 18 frames assigns the current selection. */
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_DPAD_DOWN;
+    p.held = STRONGHOLD_PAD_DPAD_DOWN;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 20u, &out);
+    p.held = STRONGHOLD_PAD_DPAD_DOWN;
+    step(&c, &p, &s, 38u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_GROUP_ASSIGN) && out.selected_group == 3u);
+    p.held = 0u;
+    p.released = STRONGHOLD_PAD_DPAD_DOWN;
+    step(&c, &p, &s, 39u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_GROUP_SELECT) == 0u);
+
+    /* R3 recentres the camera. */
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_R3;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 40u, &out);
+    assert(out.actions & STRONGHOLD_ACTION_CENTER_CAMERA);
+
+    /* LT/RT provide smooth analog zoom, rate-limited to one native wheel notch. */
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_IDLE);
+    p = (StrongholdGamepadState){0};
+    s = (StrongholdGamepadSample){0};
+    s.right_trigger = 255u;
+    for (uint32_t frame = 1u; frame <= 15u; ++frame)
+        step(&c, &p, &s, frame, &out);
+    assert((out.actions & STRONGHOLD_ACTION_ZOOM_FINE) && out.zoom_axis_q1000 == 1000);
+
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_IDLE);
+    p = (StrongholdGamepadState){0};
+    s = (StrongholdGamepadSample){0};
     s.left_trigger = 255u;
-    step(&c, &p, &s, 64u, 0u, &out);
-    p.pressed = STRONGHOLD_PAD_BACK; p.held = p.pressed; p.buffered_pressed = p.pressed; p.released = 0u;
-    step(&c, &p, &s, 65u, 0u, &out);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_PAUSE && c.lt_suppressed_until_release);
-    p.pressed = STRONGHOLD_PAD_B; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 66u, 0u, &out);
-    assert(out.context == STRONGHOLD_PAD_CONTEXT_BUILD && c.lt_suppressed_until_release);
+    for (uint32_t frame = 1u; frame <= 15u; ++frame)
+        step(&c, &p, &s, frame, &out);
+    assert((out.actions & STRONGHOLD_ACTION_ZOOM_FINE) && out.zoom_axis_q1000 == -1000);
+
+    /* Analog zoom never consumes right-stick Y; both sticks remain independent. */
     s.right_y = -12000;
-    assert(!stronghold_pad_commands_will_consume_right_y(&c, 74u, &s));
-    s.right_y = 0;
-    p.pressed = 0u; p.held = 0u; p.released = STRONGHOLD_PAD_B;
-    s.left_trigger = 0u;
-    step(&c, &p, &s, 75u, 0u, &out);
-    assert(!(out.actions & STRONGHOLD_ACTION_ZOOM_CYCLE));
-    assert(!c.lt_suppressed_until_release);
+    assert(!stronghold_pad_commands_will_consume_right_y(&c, 16u, &s));
 
-    /* Menu navigation and confirmation must be separate presses. */
+    /* Back opens map/objectives; B closes it. */
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_IDLE);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_BACK;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 50u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_OPEN_MAP) &&
+        out.context == STRONGHOLD_PAD_CONTEXT_MAP);
+    p.pressed = STRONGHOLD_PAD_B;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 51u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_MENU_BACK) &&
+        out.context == STRONGHOLD_PAD_CONTEXT_IDLE);
+
+    /* Start pauses; B returns to the previous context. */
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_START;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 60u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_OPEN_PAUSE) &&
+        out.context == STRONGHOLD_PAD_CONTEXT_PAUSE);
+    p.pressed = STRONGHOLD_PAD_B;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 61u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_RESUME) &&
+        out.context == STRONGHOLD_PAD_CONTEXT_IDLE);
+
+    /* In menus, D-pad navigates; A confirms only on a separate press. */
     stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_MENU);
     p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_DPAD_DOWN | STRONGHOLD_PAD_A;
-    p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 80u, 0u, &out);
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 70u, &out);
     assert(out.actions & STRONGHOLD_ACTION_MENU_DOWN);
-    assert(!(out.actions & STRONGHOLD_ACTION_CONFIRM));
-    p.pressed = STRONGHOLD_PAD_A; p.held = p.pressed; p.buffered_pressed = p.pressed;
-    step(&c, &p, &s, 81u, 0u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CONFIRM) == 0u);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_A;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 71u, &out);
     assert(out.actions & STRONGHOLD_ACTION_CONFIRM);
 
-    puts("PASS: contextual Stronghold pad routing, menu, squads, zoom, template and cancel");
+    puts("PASS: V8 mouse parity, stop/cancel, groups, analog zoom, map and pause");
     return 0;
 }
