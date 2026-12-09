@@ -351,13 +351,13 @@ jobs:
           shared_block_aliases = [row["va"] for row in shared_block_manifest.get("seeds", [])]
           expected_shared_block_aliases = [
               "0x0054841C", "0x0054841E", "0x00540B38", "0x0053E9BC",
-              "0x0053E9CA", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41",
+              "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41",
               "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
           ]
           if shared_block_aliases != expected_shared_block_aliases or any(
               row.get("entry_kind") != "alias" for row in shared_block_manifest.get("seeds", [])
           ):
-              raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: expected exact thirteen block aliases")
+              raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: expected exact fourteen block aliases")
           expected_crt_starts = [
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
@@ -523,7 +523,7 @@ jobs:
           shared_block = d.get("shared_block_alias_manifest", {})
           expected_shared_block_vas = [
               "0x0054841C", "0x0054841E", "0x00540B38", "0x0053E9BC",
-              "0x0053E9CA", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41",
+              "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41",
               "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
           ]
           shared_block_vas = shared_block.get("seed_vas", [])
@@ -532,8 +532,8 @@ jobs:
                   shared_block_vas != expected_shared_block_vas or
                   any(shared_block_kinds.get(va) != "alias" for va in expected_shared_block_vas) or
                   not set(expected_shared_block_vas).issubset(safe_vas)):
-              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all thirteen shared-block aliases must be zero-TODO lifted")
-          print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=13 zero_todo=13")
+              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all fourteen shared-block aliases must be zero-TODO lifted")
+          print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=14 zero_todo=14")
           runtime_dispatch = d.get("runtime_dispatch_seed_manifest", {})
           expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226"]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
