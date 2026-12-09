@@ -4,11 +4,15 @@
 #include <stdint.h>
 
 enum {
+    VK_CONTROL = 0x11,
     VK_ESCAPE = 0x1B,
     VK_LEFT = 0x25,
     VK_UP = 0x26,
     VK_RIGHT = 0x27,
     VK_DOWN = 0x28,
+    VK_P = 0x50,
+    VK_0 = 0x30,
+    VK_9 = 0x39,
     MOUSE_LEFT = 1u,
     MOUSE_RIGHT = 2u,
     RIGHT_STICK_DEADZONE_RAW = 3932,
@@ -31,6 +35,11 @@ static int32_t cursor_pixels(int32_t value_fp)
     return value_fp / 65536;
 }
 
+static uint8_t group_virtual_key(uint8_t group)
+{
+    return group <= 9u ? (uint8_t)(VK_0 + group) : 0u;
+}
+
 bool stronghold_gamepad_win32_apply(
     StrongholdWin32HleContext *guest,
     const StrongholdGamepadSample *sample,
@@ -46,11 +55,27 @@ bool stronghold_gamepad_win32_apply(
     const bool dpad_right = (buttons & STRONGHOLD_PAD_DPAD_RIGHT) != 0u;
     const bool dpad_down = (buttons & STRONGHOLD_PAD_DPAD_DOWN) != 0u;
 
-    /* Preserve the PC mouse mental model: A is left click, X is right
-     * click (holding X also holds the guest's camera-tool mouse gesture).
-     * B cancels/back; Start pauses through the guest's Escape path. */
-    set_key(guest, VK_ESCAPE,
-        (buttons & (STRONGHOLD_PAD_B | STRONGHOLD_PAD_START)) != 0u);
+    /* A/X remain literal guest mouse buttons. The original Stronghold HD
+     * keyboard contract uses Escape for back/cancel and P for pause. */
+    set_key(guest, VK_ESCAPE, (buttons & STRONGHOLD_PAD_B) != 0u);
+    set_key(guest, VK_P, (buttons & STRONGHOLD_PAD_START) != 0u);
+
+    /* Stronghold HD assigns groups with Ctrl+number and recalls them with
+     * the number alone. Emit a one-frame key chord only on a resolved group
+     * event; never turn a held D-pad direction into repeated keyboard input. */
+    for (uint8_t key = VK_0; key <= VK_9; ++key)
+        set_key(guest, key, false);
+    const uint32_t group_actions = STRONGHOLD_ACTION_GROUP_SELECT |
+        STRONGHOLD_ACTION_GROUP_PREV | STRONGHOLD_ACTION_GROUP_NEXT |
+        STRONGHOLD_ACTION_GROUP_ASSIGN;
+    const bool group_event = (commands->actions & group_actions) != 0u;
+    const uint8_t group_key = group_event
+        ? group_virtual_key(commands->selected_group) : 0u;
+    const bool group_assign = group_key != 0u &&
+        (commands->actions & STRONGHOLD_ACTION_GROUP_ASSIGN) != 0u;
+    set_key(guest, VK_CONTROL, group_assign);
+    if (group_key != 0u)
+        set_key(guest, group_key, true);
 
     /* D-pad remains discrete guest/UI navigation. The right stick pans the
      * camera directly; synthesizing arrow keys would double camera motion. */
@@ -94,6 +119,19 @@ bool stronghold_gamepad_win32_release(StrongholdWin32HleContext *guest)
 {
     if (guest == NULL)
         return false;
+    /* release_host_input predates the V8 pause/group keyboard contract.
+     * Explicitly neutralise every key added by that mapping as well, so a
+     * disconnect/Guide transition cannot leave P, Ctrl or a group number held. */
+    set_key(guest, VK_ESCAPE, false);
+    set_key(guest, VK_P, false);
+    set_key(guest, VK_CONTROL, false);
+    set_key(guest, VK_LEFT, false);
+    set_key(guest, VK_UP, false);
+    set_key(guest, VK_RIGHT, false);
+    set_key(guest, VK_DOWN, false);
+    for (uint8_t key = VK_0; key <= VK_9; ++key)
+        set_key(guest, key, false);
+
     stronghold_user32_hle_release_host_input(guest);
     return true;
 }
