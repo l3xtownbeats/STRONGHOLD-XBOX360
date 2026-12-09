@@ -161,6 +161,24 @@ assert "StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.workflow_run.head
 assert "StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.inputs.closure_run_id }}" in jtag_workflow
 assert "GameData/Stronghold.exe.bin" in jtag_workflow
 assert "find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete" in jtag_workflow
+assert "ARHIVE_LOCK.json" in jtag_workflow
+assert "tools/research/audit_hd_source_media.py" in jtag_workflow
+assert "tools/release/stage_hd_owner_media.py" in jtag_workflow
+assert "tools/release/verify_hd_media_manifest.py" in jtag_workflow
+assert "python3 tools/research/audit_hd_source_media.py" in jtag_workflow
+assert "python3 tools/release/stage_hd_owner_media.py" in jtag_workflow
+assert "python3 tools/release/verify_hd_media_manifest.py" in jtag_workflow
+assert "HD_MEDIA_SHA256.json" in jtag_workflow
+assert "HD_MEDIA_SHA256SUMS.txt" in jtag_workflow
+assert "original_hd_media=1933_WAV+41_RAW+95_BIK" in jtag_workflow
+assert "ffprobe -version" in jtag_workflow
+assert "actions/runs/$RUN_ID" in jtag_workflow
+assert 'test "$workflow_path" = ".github/workflows/pcrecomp-startup-closure-lift.yml"' in jtag_workflow
+assert 'test "$head_branch" = "main"' in jtag_workflow
+assert 'test "$conclusion" = "success"' in jtag_workflow
+assert 'name: ${{ steps.manual_closure.outputs.artifact_name }}' in jtag_workflow
+assert 'closure_run_id }}' in jtag_workflow
+assert "JTAG_PACK_FAIL: no downloadable artifact from the verified full-closure run" in jtag_workflow
 assert 'if xex != ["StrongholdHD.xex"]' in jtag_workflow
 print("PASS: JTAG package consumes full closure XEX and keeps original GameData private")
 
