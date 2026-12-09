@@ -103,3 +103,58 @@ The current XEX uses an edge-triggered, controller-first layout:
 | Back | Exit to Aurora/dashboard |
 
 Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
+
+
+## Proposed V7 console-first RTS control design
+
+This is the design target for the full gameplay layer; it does not claim that all callbacks are already wired into the current renderer/XEX. The design combines the proven cursor-selection and radial-menu approach of Halo Wars with the direct squad, stop/order and camera controls documented for Sudden Strike 4. References: Halo Wars 2 official control manual and contemporary control breakdowns; Sudden Strike 4 Xbox controller manual.
+
+### Default battlefield controls
+
+| Input | V7 action |
+| --- | --- |
+| Left stick | Move the world cursor/focus. Acceleration is gentle near center and reaches full speed smoothly; cursor snaps softly to nearby units/buildings. |
+| Right stick | Pan the camera. Hold R3 to recenter camera on the current focus/selection. |
+| A tap | Select one unit/building; confirm a menu choice; place the selected building at the cursor. |
+| A hold + move LS | Paint/select multiple units; release A to commit selection. |
+| B tap | Cancel current order/placement or close the topmost panel. Never resets the game. |
+| X tap | Context action: move / work / interact / repair, depending on selection and target. |
+| X hold | Open the contextual build/action radial; move LS to highlight, release X or press A to confirm. B closes without spending resources. |
+| Y | Attack-move with selected troops; in a building context opens its primary special/action. |
+| LB tap / RB tap | Previous / next saved control group. |
+| LB hold | Select all currently owned combat units (hold threshold 250 ms). |
+| RB hold | Select visible/nearby units of the current type (hold threshold 250 ms). |
+| D-pad directions | Quick-select control groups 1–4; while a group is selected, hold a direction for 250 ms to assign the current selection to that group. |
+| LT / RT | Smooth zoom out / zoom in (analog pressure, with a conservative speed cap). |
+| LT + right stick | Fine camera pan; trigger modifier is explicit and never also zooms during the same frame. |
+| Start | Pause menu. |
+| Back/View | Objectives, mission map and alerts panel; B closes it. |
+| Guide | Xbox system UI only; gameplay input is neutralized while the shell owns focus. |
+
+### Comfort and accessibility rules
+
+- No double-tap gesture performs a destructive or global reset. Reset/restart lives only in the pause menu and requires an explicit confirmation.
+- No face button changes an invisible global BUILD/SQUAD mode. Actions are inferred from the current selection and target; the radial menu exposes available actions visibly.
+- Tap and hold actions have a visible progress/hold hint and a 250 ms default threshold, adjustable in settings. Button edges are buffered for 2 simulation frames.
+- Left-stick cursor deadzone starts at 8%; right-stick pan at 12%. Both use a smooth response curve, normalized diagonals, and independent sensitivity settings. Optional stick inversion and left-handed preset are supported.
+- Soft target snapping is distance-limited and never steals the cursor while the player is moving it quickly. A clear highlight and target name appear before confirmation.
+- Building placement shows footprint, orientation, affordability and collision validity before A commits. Invalid placement never consumes resources.
+- Orders are visible and reversible: X issues work/move, Y attack-move, B cancels the pending order. Hold RT while issuing an order to queue it rather than replace the current order.
+- A single contextual help strip displays only the three most relevant actions for the current selection. The complete layout is available in Pause → Controls.
+- All functions must be usable without keyboard/mouse. Menus support stick and D-pad, with A confirm and B back consistently.
+
+### Why this replaces the provisional V6 mapping
+
+V6 currently uses Y to toggle BUILD/SQUAD, X for a building template, RT for next building/attack intent, and a double-B reset gesture. Those are awkward because they require remembering hidden modes and overload buttons with unrelated actions. V7 removes the hidden mode toggle and double-B reset, makes X the contextual action/build radial, gives Y the clear attack-move role, makes A the universal select/confirm button, and reserves triggers for continuous zoom/modifier use. LB/RB group selection follows established console RTS conventions; hold actions provide army-wide selection without sacrificing quick group cycling.
+
+### Implementation gates (must pass before calling V7 complete)
+
+1. Unit/building cursor hit-testing and soft snapping use actual world objects, not screen placeholders.
+2. A-hold selection rectangle selects the correct units and respects ownership/visibility.
+3. X contextual orders and Y attack-move dispatch to the original game simulation; no UI-only success stubs.
+4. Build radial enumerates real Stronghold build categories/items, checks resources/prerequisites, and commits placement to the original economy/world systems.
+5. Control groups persist for the mission session and recall the correct unit handles.
+6. Analog zoom/pan, deadzones, diagonal normalization, focus loss and trigger modifiers pass deterministic host tests.
+7. Complete Mission 1 is playable with controller only; verify on Xenia and then a physical RGH/JTAG console. A passing input unit test alone is not gameplay acceptance.
+
+V7 is the recommended target layout, not a claim that the current executable already implements these game actions. Preserve all existing validated assets and unrelated subsystems while integrating it.
