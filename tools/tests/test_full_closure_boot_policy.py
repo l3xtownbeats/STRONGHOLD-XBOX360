@@ -144,7 +144,7 @@ assert "0x00551750:" in runtime_root_specs
 assert '"bytes": "b920de9d00e946adf0ff"' in runtime_root_specs
 assert '"site_va": 0x00551755' in runtime_root_specs
 assert '"target_va": 0x0045C4A0' in runtime_root_specs
-assert '"callback_call_bytes": "ffd0"' in runtime_root_specs
+assert '"bytes": "ffd0"' in runtime_root_specs
 assert "RUNTIME_DISPATCH_TAILCALL_PE_AUDIT_PASS" in closure_lift
 assert '"bytes": "b9a073c600e93631f0ff"' in runtime_root_specs
 assert '"site_va": 0x00551765' in runtime_root_specs
