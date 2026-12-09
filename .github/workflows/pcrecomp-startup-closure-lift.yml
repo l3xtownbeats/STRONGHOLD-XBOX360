@@ -263,7 +263,7 @@ jobs:
           crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
           shared_aliases = [row["va"] for row in shared_manifest.get("seeds", [])]
           shared_block_aliases = [row["va"] for row in shared_block_manifest.get("seeds", [])]
-          expected_shared_block_aliases = ["0x0054841C", "0x0054841E"]
+          expected_shared_block_aliases = ["0x0054841C", "0x0054841E", "0x00540B38"]
           if shared_block_aliases != expected_shared_block_aliases:
               raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: expected exact two block alias roots")
           expected_shared_aliases = [
@@ -299,7 +299,7 @@ jobs:
           print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
           PY
           missing_aliases=0
-          for va in 0x00542897 0x00542891 0x00544DA1 0x0054841C 0x0054841E 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
+          for va in 0x00542897 0x00542891 0x00544DA1 0x0054841C 0x0054841E 0x00540B38 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
             if ! grep -qi "^$va " build/closure/catalog/funcs.txt 2>/dev/null; then
               missing_aliases=1
             fi
