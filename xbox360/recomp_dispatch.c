@@ -208,8 +208,18 @@ bool stronghold_recomp_dispatch_call(
     StrongholdX86CpuState *cpu,
     uint32_t guest_va)
 {
-    if (cpu == NULL || cpu->dispatch == NULL || cpu->exception_code != 0u)
+    if (cpu == NULL)
         return false;
+    if (cpu->exception_code != 0u)
+        return false;
+
+    cpu->eip = guest_va;
+    if (cpu->dispatch == NULL) {
+        cpu->dispatch_fault_va = guest_va;
+        cpu->dispatch_fault_depth = cpu->dispatch_depth;
+        cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        return false;
+    }
 
     /*
      * 0x00542706 is an MSVC CRT local cleanup funclet, not an ordinary
@@ -225,16 +235,30 @@ bool stronghold_recomp_dispatch_call(
     const uint32_t saved_esi = cpu->esi;
     const uint32_t saved_edi = cpu->edi;
 
-    cpu->eip = guest_va;
-    const bool dispatched =
-        stronghold_recomp_step(cpu->dispatch, cpu) ==
-            STRONGHOLD_RECOMP_DISPATCH_OK &&
-        cpu->exception_code == 0u;
+    const StrongholdRecompDispatchResult result =
+        stronghold_recomp_step(cpu->dispatch, cpu);
+    if (result != STRONGHOLD_RECOMP_DISPATCH_OK ||
+        cpu->exception_code != 0u) {
+        /*
+         * An unresolved lifted target must never look like a successful
+         * guest return. The generated dispatch ABI returns from the current
+         * C lift when lookup fails; without an exception this silently skips
+         * the remainder of the guest function with its x86 stack frame live.
+         * Stop at the exact unresolved target instead of allowing a later,
+         * misleading access violation.
+         */
+        if (cpu->exception_code == 0u) {
+            cpu->dispatch_fault_va = guest_va;
+            cpu->dispatch_fault_depth = cpu->dispatch_depth;
+            cpu->exception_code = STRONGHOLD_X86_STATUS_UNSUPPORTED;
+        }
+        return false;
+    }
 
-    if (dispatched && preserve_crt_funclet_registers) {
+    if (preserve_crt_funclet_registers) {
         cpu->ebx = saved_ebx;
         cpu->esi = saved_esi;
         cpu->edi = saved_edi;
     }
-    return dispatched;
+    return true;
 }
