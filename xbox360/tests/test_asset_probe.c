@@ -43,13 +43,24 @@ static bool write_mlb(void)
     if (file == NULL)
         return false;
 
-    bool ok = write_u16_le(file, 1);
+    /* Header is a capacity (3), but this fixture contains two records. */
+    bool ok = write_u16_le(file, 3);
     for (unsigned i = 0; ok && i < 3; ++i)
         ok = write_u32_le(file, 0);
     ok = ok && write_u16_le(file, 0);
     ok = ok && write_u32_le(file, (uint32_t)(sizeof(sample) / sizeof(sample[0])));
     for (size_t i = 0; ok && i < sizeof(sample) / sizeof(sample[0]); ++i)
         ok = write_u16_le(file, sample[i]);
+
+    /* A real empty record still has its 18-byte header and zero text units. */
+    for (unsigned i = 0; ok && i < 3; ++i)
+        ok = write_u32_le(file, 0);
+    ok = ok && write_u16_le(file, 0);
+    ok = ok && write_u32_le(file, 0u);
+
+    /* Match the original HD file's short zero tail after its final record. */
+    for (unsigned i = 0; ok && i < 16u; ++i)
+        ok = fputc(0, file) != EOF;
 
     if (fclose(file) != 0)
         ok = false;
@@ -535,7 +546,7 @@ int main(void)
         probe.ready &&
         probe.core_dirs_found == 5 &&
         probe.mlb_found && probe.mlb_valid &&
-        probe.mlb_entries == 1 &&
+        probe.mlb_entries == 2 &&
         strcmp(probe.mlb_preview, "Привет мир") == 0 &&
         probe.tex_found && probe.tex_valid &&
         probe.tex_sections == 249 &&
