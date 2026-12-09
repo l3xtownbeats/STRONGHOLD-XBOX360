@@ -4,7 +4,10 @@
 # CI also validates the closure workflow schema through actionlint in the host gate.
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
+import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,7 +28,74 @@ EXPECTED = {
 }
 
 
+def read_pe_va(data: bytes, va: int, size: int) -> bytes:
+    """Read raw-backed bytes at a VA from a pinned 32-bit PE image."""
+    if len(data) < 0x40 or data[:2] != b"MZ":
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: invalid DOS header")
+    nt = struct.unpack_from("<I", data, 0x3C)[0]
+    if nt + 24 > len(data) or data[nt:nt + 4] != b"PE\0\0":
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: invalid PE signature")
+    coff = nt + 4
+    machine, section_count = struct.unpack_from("<HH", data, coff)
+    optional_size = struct.unpack_from("<H", data, coff + 16)[0]
+    optional = coff + 20
+    if (machine != 0x14C or optional + optional_size > len(data) or
+            optional_size < 32 or struct.unpack_from("<H", data, optional)[0] != 0x10B):
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: expected PE32/i386 image")
+    image_base = struct.unpack_from("<I", data, optional + 28)[0]
+    if image_base != 0x00400000:
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: unexpected image base")
+    rva = va - image_base
+    if rva < 0:
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: VA below image base")
+    sections = optional + optional_size
+    if sections + section_count * 40 > len(data):
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: truncated section table")
+    for index in range(section_count):
+        off = sections + index * 40
+        virtual_address, raw_size, raw_offset = struct.unpack_from("<III", data, off + 12)
+        delta = rva - virtual_address
+        if 0 <= delta and delta + size <= raw_size:
+            start = raw_offset + delta
+            end = start + size
+            if end <= len(data):
+                return data[start:end]
+    raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: requested VA is not raw-backed")
+
+
+def validate_forward_memmove_jump_table(exe: Path) -> None:
+    raw = exe.read_bytes()
+    if len(raw) != EXPECTED_SIZE:
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: PE size mismatch")
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != EXPECTED_SHA256:
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: PE SHA-256 mismatch " + digest)
+    table_va = 0x00536B04
+    actual = tuple(
+        int.from_bytes(read_pe_va(raw, table_va + index * 4, 4), "little")
+        for index in range(4)
+    )
+    expected = (0x00536B14, 0x00536B1C, 0x00536B28, 0x00536B3C)
+    if actual != expected:
+        rendered = ", ".join("0x%08X" % value for value in actual)
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: unexpected table targets " + rendered)
+    # 0x00536B39 is the three-byte alignment NOP immediately before the final
+    # tail block. The table points to the actual block at 0x00536B3C.
+    if read_pe_va(raw, 0x00536B39, 3) != bytes.fromhex("8d4900"):
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: expected alignment NOP at 0x00536B39")
+    if 0x00536B39 in actual:
+        raise SystemExit("MEMMOVE_JUMP_TABLE_FAIL: alignment NOP is not a jump-table target")
+    print(
+        "MEMMOVE_FORWARD_JUMP_TABLE_PASS table=0x00536B04 "
+        "targets=0x00536B14,0x00536B1C,0x00536B28,0x00536B3C "
+        "excluded_alignment_nop=0x00536B39"
+    )
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exe", type=Path, help="exact pinned Stronghold HD 1.11 PE32")
+    args = parser.parse_args()
     data = json.loads(MANIFEST.read_text(encoding="utf-8"))
     assert data.get("schema") == 1
     assert data.get("input", {}).get("executable_sha256") == EXPECTED_SHA256
@@ -52,6 +122,8 @@ def main() -> None:
     assert "0x00536990" in policy
     assert "forward and backward indirect jump tables" in policy
     print("SHARED_EPILOG_ALIAS_MANIFEST_PASS crt_aliases=2 memmove_aliases=8 total=10")
+    if args.exe is not None:
+        validate_forward_memmove_jump_table(args.exe)
 
 
 if __name__ == "__main__":
