@@ -149,7 +149,7 @@ assert '"bytes": "51578b3985ff74416a008d4c2408e84fab0d008b470485c0760b83f8ff7306
 assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
-assert "entry_span_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
+assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=6 zero_todo=6" in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
