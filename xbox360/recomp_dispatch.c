@@ -109,6 +109,11 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
         cpu->dispatch_trace_total %
         STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
     cpu->dispatch_trace[trace_slot] = guest_va;
+    cpu->dispatch_trace_esp_before[trace_slot] = cpu->esp;
+    cpu->dispatch_trace_ebp_before[trace_slot] = cpu->ebp;
+    cpu->dispatch_trace_ebx_before[trace_slot] = cpu->ebx;
+    cpu->dispatch_trace_esi_before[trace_slot] = cpu->esi;
+    cpu->dispatch_trace_edi_before[trace_slot] = cpu->edi;
     if (cpu->dispatch_trace_total != UINT32_MAX)
         ++cpu->dispatch_trace_total;
 
@@ -129,6 +134,11 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     cpu->dispatch = dispatch;
     ++cpu->dispatch_depth;
     function(cpu);
+    cpu->dispatch_trace_esp_after[trace_slot] = cpu->esp;
+    cpu->dispatch_trace_ebp_after[trace_slot] = cpu->ebp;
+    cpu->dispatch_trace_ebx_after[trace_slot] = cpu->ebx;
+    cpu->dispatch_trace_esi_after[trace_slot] = cpu->esi;
+    cpu->dispatch_trace_edi_after[trace_slot] = cpu->edi;
     --cpu->dispatch_depth;
     cpu->dispatch_active_trace[active_slot] = 0u;
     return STRONGHOLD_RECOMP_DISPATCH_OK;
