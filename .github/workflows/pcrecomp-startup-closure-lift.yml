@@ -339,6 +339,12 @@ jobs:
           aliases = [row["va"] for row in manifest["seeds"] if row["kind"] in alias_kinds]
           starts = [row["va"] for row in manifest["seeds"] if row["kind"] not in alias_kinds]
           crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
+          cpp_table = crt_manifest.get("cpp_init_table", {})
+          cpp_init_starts = cpp_table.get("target_vas", [])
+          if (cpp_table.get("slot_count") != 259 or cpp_table.get("target_count") != 258 or
+                  len(cpp_init_starts) != 258 or len(set(cpp_init_starts)) != 258 or
+                  cpp_table.get("table_bytes_sha256") != "f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c"):
+              raise SystemExit("CRT_CPP_INIT_TABLE_FAIL: exact 259-slot/258-root manifest mismatch")
           shared_aliases = [row["va"] for row in shared_manifest.get("seeds", [])]
           expected_shared_aliases = [
               "0x00542891", "0x00544DA1", "0x0054841C",
@@ -371,9 +377,10 @@ jobs:
               raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
           if crt_starts != expected_crt_starts:
               raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT function roots {crt_starts!r}")
-          function_starts = starts + crt_starts
+          function_starts = starts + crt_starts + cpp_init_starts
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
+          print(f"CRT_CPP_INIT_TABLE_SEED_PASS slots=259 runtime_roots={len(cpp_init_starts)}")
           alias_seeds = aliases + shared_aliases + shared_block_aliases
           Path("build/closure/eh3-alias-seeds.json").write_text(json.dumps(alias_seeds), encoding="utf-8")
           Path("build/closure/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
@@ -393,10 +400,12 @@ jobs:
           from pathlib import Path
           catalog_path = Path("build/closure/catalog/functions.json")
           aliases_path = Path("build/closure/eh3-alias-seeds.json")
-          if not catalog_path.is_file() or not aliases_path.is_file():
+          function_seeds_path = Path("build/closure/startup-function-seeds.json")
+          if not catalog_path.is_file() or not aliases_path.is_file() or not function_seeds_path.is_file():
               raise SystemExit(1)
           catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
           aliases = json.loads(aliases_path.read_text(encoding="utf-8"))
+          function_seeds = json.loads(function_seeds_path.read_text(encoding="utf-8"))
           by_address = {
               int(row["address"]): row
               for row in catalog.get("functions", [])
@@ -405,13 +414,24 @@ jobs:
               value for value in aliases
               if by_address.get(int(value, 0) if isinstance(value, str) else int(value), {}).get("entry_kind") != "alias"
           ]
+          missing_starts = [
+              value for value in function_seeds
+              if by_address.get(int(value, 0) if isinstance(value, str) else int(value), {}).get("entry_kind") != "start"
+          ]
           if missing:
               print("CFG_CATALOG_ALIAS_CACHE_MISS=" + ",".join(
                   hex(int(value, 0) if isinstance(value, str) else int(value))
                   for value in missing
               ))
               raise SystemExit(1)
+          if missing_starts:
+              print("CFG_CATALOG_FUNCTION_START_CACHE_MISS=" + ",".join(
+                  hex(int(value, 0) if isinstance(value, str) else int(value))
+                  for value in missing_starts
+              ))
+              raise SystemExit(1)
           print(f"CFG_CATALOG_ALIAS_CACHE_VALIDATED=PASS aliases={len(aliases)}")
+          print(f"CFG_CATALOG_FUNCTION_START_CACHE_VALIDATED=PASS roots={len(function_seeds)}")
           PY
           then
             echo "CFG_CATALOG_SHARED_EPILOG_ALIAS_CACHE_HIT=PASS"
@@ -548,15 +568,31 @@ jobs:
               raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all eighteen verified shared-block entries must be zero-TODO lifted")
           print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=18 zero_todo=18 call_return_entry=1")
           runtime_dispatch = d.get("runtime_dispatch_seed_manifest", {})
-          expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226", "0x00550E66"]
+          expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226"]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
-          if (runtime_dispatch.get("seed_count") != 3 or
+          if (runtime_dispatch.get("seed_count") != 2 or
                   runtime_dispatch_vas != expected_runtime_dispatch_vas or
                   any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
               raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: observed delay-load thunks must be zero-TODO lifted")
-          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=3 zero_todo=3")
+          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=2 zero_todo=2")
+          cpp_table = d.get("crt_cpp_init_table_manifest", {})
+          cpp_vas = cpp_table.get("seed_vas", [])
+          cpp_kinds = cpp_table.get("entry_kinds", {})
+          expected_cpp_vas = json.loads(Path("tools/recon/stronghold_hd_crt_seed_functions.json").read_text(encoding="utf-8")).get("cpp_init_table", {}).get("target_vas", [])
+          if (cpp_table.get("table_start_va") != "0x0055231C" or
+                  cpp_table.get("first_callable_slot_va") != "0x00552320" or
+                  cpp_table.get("end_exclusive_va") != "0x00552728" or
+                  cpp_table.get("slot_count") != 259 or
+                  cpp_table.get("target_count") != 258 or
+                  cpp_table.get("null_slots") != ["0x0055231C"] or
+                  cpp_table.get("table_bytes_sha256") != "f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c" or
+                  cpp_vas != expected_cpp_vas or len(cpp_vas) != 258 or len(set(cpp_vas)) != 258 or
+                  any(cpp_kinds.get(va) != "start" for va in cpp_vas) or
+                  not set(cpp_vas).issubset(safe_vas)):
+              raise SystemExit("CRT_CPP_INIT_TABLE_CLOSURE_GATE_FAIL: all 258 runtime C++ initializer targets must be zero-TODO lifted")
+          print("CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258")
           expected_forward_vas = [
               "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
           ]

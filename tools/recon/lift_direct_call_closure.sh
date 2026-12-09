@@ -23,7 +23,7 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 # from translated dispatch VA 0x00547F44. The thunk was a CFG "start" row but
 # absent from the static roots, so the dispatcher correctly stopped with
 # STRONGHOLD_X86_STATUS_UNSUPPORTED (0xE0000003). Seed only this observed target.
-runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66)
+runtime_dispatch_seeds = (0x0054E201, 0x0054E226)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -117,6 +117,90 @@ if len(set(crt_seed_vas)) != len(crt_seed_vas):
 
 init_pe = pefile.PE(str(exe), fast_load=True)
 init_image_base = int(init_pe.OPTIONAL_HEADER.ImageBase)
+
+# The Stronghold CRT startup also walks a second, runtime-driven C++ initializer
+# table. Its first indirect CALL target was the latest full-closure Xenia fault.
+# Treat the complete PE table as one independently audited function-root set,
+# not as another delay-load thunk.
+cpp_init_table = crt_seed_manifest.get("cpp_init_table", {})
+if (
+        cpp_init_table.get("schema") != 1 or
+        cpp_init_table.get("table_start_va") != "0x0055231C" or
+        cpp_init_table.get("first_callable_slot_va") != "0x00552320" or
+        cpp_init_table.get("end_exclusive_va") != "0x00552728" or
+        cpp_init_table.get("pointer_size_bytes") != 4 or
+        cpp_init_table.get("slot_count") != 259 or
+        cpp_init_table.get("target_count") != 258 or
+        cpp_init_table.get("table_bytes_sha256") != "f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c"
+):
+    raise SystemExit("CRT_CPP_INIT_TABLE_FAIL: locked C++ initializer table manifest mismatch")
+cpp_table_start = int(cpp_init_table["table_start_va"], 16)
+cpp_table_end = int(cpp_init_table["end_exclusive_va"], 16)
+cpp_table_size = cpp_table_end - cpp_table_start
+cpp_table_bytes = init_pe.get_data(cpp_table_start - init_image_base, cpp_table_size)
+if len(cpp_table_bytes) != cpp_table_size or hashlib.sha256(cpp_table_bytes).hexdigest() != cpp_init_table["table_bytes_sha256"]:
+    raise SystemExit("CRT_CPP_INIT_TABLE_FAIL: exact PE table bytes/hash mismatch")
+cpp_table_values = tuple(
+    int.from_bytes(cpp_table_bytes[offset:offset + 4], "little")
+    for offset in range(0, len(cpp_table_bytes), 4)
+)
+if (
+        len(cpp_table_values) != int(cpp_init_table["slot_count"]) or
+        tuple(cpp_table_values[1:]) != tuple(int(va, 16) for va in cpp_init_table.get("target_vas", [])) or
+        cpp_table_values[0] != 0 or
+        any(value == 0 for value in cpp_table_values[1:]) or
+        len(set(cpp_table_values[1:])) != int(cpp_init_table["target_count"])
+):
+    raise SystemExit("CRT_CPP_INIT_TABLE_FAIL: pointer-slot contents/targets mismatch")
+crt_cpp_init_vas = tuple(cpp_table_values[1:])
+if len(crt_cpp_init_vas) != 258:
+    raise SystemExit("CRT_CPP_INIT_TABLE_FAIL: expected exactly 258 unique callable roots")
+
+text_sections = [
+    section for section in init_pe.sections
+    if section.Name.rstrip(b"\\x00") == b".text"
+]
+if len(text_sections) != 1:
+    raise SystemExit("CRT_CPP_INIT_TABLE_FAIL: expected one PE .text section")
+text_start = init_image_base + int(text_sections[0].VirtualAddress)
+text_end = text_start + max(int(text_sections[0].Misc_VirtualSize), int(text_sections[0].SizeOfRawData))
+for cpp_va in crt_cpp_init_vas:
+    cpp_row = by_va.get(cpp_va)
+    if (
+            cpp_row is None or
+            cpp_row.get("entry_kind") != "start" or
+            int(cpp_row.get("size", 0)) <= 0 or
+            int(cpp_row.get("end", 0)) <= cpp_va or
+            int(cpp_row.get("num_instructions", 0)) <= 0 or
+            not (text_start <= cpp_va < text_end)
+    ):
+        raise SystemExit(f"CRT_CPP_INIT_TABLE_FAIL: target is not a recovered PE function start 0x{cpp_va:08X}")
+    first_instruction = next(
+        (
+            instruction
+            for block in cpp_row.get("blocks", [])
+            for instruction in block.get("instructions", [])
+            if int(instruction.get("address", -1)) == cpp_va
+        ),
+        None,
+    )
+    if first_instruction is None:
+        raise SystemExit(f"CRT_CPP_INIT_TABLE_FAIL: catalog has no entry instruction 0x{cpp_va:08X}")
+    first_bytes = bytes.fromhex(first_instruction.get("bytes", ""))
+    if not first_bytes or init_pe.get_data(cpp_va - init_image_base, len(first_bytes)) != first_bytes:
+        raise SystemExit(f"CRT_CPP_INIT_TABLE_FAIL: target entry bytes differ from PE 0x{cpp_va:08X}")
+
+for instruction in cpp_init_table.get("dispatch_loop", {}).get("instructions", []):
+    instruction_va = int(instruction["va"], 16)
+    expected_bytes = bytes.fromhex(instruction["bytes"])
+    actual_bytes = init_pe.get_data(instruction_va - init_image_base, len(expected_bytes))
+    if actual_bytes != expected_bytes:
+        raise SystemExit(f"CRT_CPP_INIT_TABLE_FAIL: dispatch-loop instruction mismatch 0x{instruction_va:08X}")
+entry_call_va = int(cpp_init_table.get("dispatch_loop", {}).get("entry_call_va", "0"), 16)
+entry_call_bytes = init_pe.get_data(entry_call_va - init_image_base, 5)
+if entry_call_bytes != bytes.fromhex("e889edffff"):
+    raise SystemExit("CRT_CPP_INIT_TABLE_FAIL: observed startup entry call mismatch")
+print("CRT_CPP_INIT_TABLE_PE_CATALOG_PASS slots=259 roots=258")
 
 # Byte-exact audit of both runtime-observed delay-load thunks before admitting
 # them as roots. Each is a distinct 37-byte function start; neither is guessed.
@@ -333,8 +417,9 @@ parallel_dispatch_targets = tuple(
     int(value, 16) for value in parallel_dispatch_report["dispatch"]["targets"]
 )
 seeds = (startup_seeds + seh_handler_seeds + runtime_dispatch_seeds +
-         eh3_funclet_seeds + crt_seed_vas + shared_epilog_vas +
-         shared_block_vas + static_indirect_targets + parallel_dispatch_targets)
+         eh3_funclet_seeds + crt_seed_vas + crt_cpp_init_vas +
+         shared_epilog_vas + shared_block_vas +
+         static_indirect_targets + parallel_dispatch_targets)
 seeds = tuple(dict.fromkeys(seeds))
 missing = [va for va in seeds if va not in by_va]
 if missing:
@@ -582,6 +667,21 @@ report = {
         "initializer_table_entries": list(crt_init_table.get("entries", [])),
         "initializer_seed_vas": [row.get("va") for row in crt_init_rows],
         "cleanup_funclet_seed_vas": [row.get("va") for row in crt_cleanup_rows]
+    },
+    "crt_cpp_init_table_manifest": {
+        "schema": cpp_init_table.get("schema"),
+        "table_start_va": cpp_init_table.get("table_start_va"),
+        "first_callable_slot_va": cpp_init_table.get("first_callable_slot_va"),
+        "end_exclusive_va": cpp_init_table.get("end_exclusive_va"),
+        "pointer_size_bytes": cpp_init_table.get("pointer_size_bytes"),
+        "slot_count": len(cpp_table_values),
+        "null_slots": [f"0x{cpp_table_start:08X}"],
+        "target_count": len(crt_cpp_init_vas),
+        "table_bytes_sha256": hashlib.sha256(cpp_table_bytes).hexdigest(),
+        "seed_vas": [f"0x{x:08X}" for x in crt_cpp_init_vas],
+        "entry_kinds": {f"0x{x:08X}": by_va[x].get("entry_kind", "unknown") for x in crt_cpp_init_vas},
+        "runtime_evidence": cpp_init_table.get("runtime_evidence", {}),
+        "dispatch_loop": cpp_init_table.get("dispatch_loop", {})
     },
     "shared_epilog_alias_manifest": {
         "schema": shared_epilog_manifest.get("schema"),

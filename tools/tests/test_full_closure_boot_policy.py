@@ -110,13 +110,16 @@ assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
 assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=18 zero_todo=18" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=3 zero_todo=3" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=2 zero_todo=2" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
+assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
 assert "shared_epilog_vas +" in closure_lift
 assert "shared_block_vas +" in closure_lift
+assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
-assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66)" in closure_lift
+assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226)" in closure_lift
+assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
 assert "shared_block_seed_rows_by_va" in closure_lift
 assert 'if seed_row.get("call_return_evidence"):' in closure_lift
@@ -174,4 +177,13 @@ assert "STRONGHOLD_WIN32_SEH_SCRATCH_BASE" in seh_bootstrap
 assert "live_handler == 0x00400500u" in seh_test
 assert "frame.scratch_top_after == frame.context_guest_va" in seh_test
 
+crt_manifest = json.loads(Path("tools/recon/stronghold_hd_crt_seed_functions.json").read_text(encoding="utf-8"))
+cpp_table = crt_manifest.get("cpp_init_table", {})
+assert cpp_table.get("table_start_va") == "0x0055231C"
+assert cpp_table.get("end_exclusive_va") == "0x00552728"
+assert cpp_table.get("slot_count") == 259
+assert cpp_table.get("target_count") == 258
+assert len(cpp_table.get("target_vas", [])) == 258
+assert len(set(cpp_table.get("target_vas", []))) == 258
+assert cpp_table.get("table_bytes_sha256") == "f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c"
 print("FULL_CLOSURE_BOOT_POLICY_PASS: failed original-PE bootstrap stops before frame/input/render loop")

@@ -97,7 +97,30 @@ def main() -> None:
     assert "0x005520F0" in data.get("policy", "")
     assert "0x0055272C" in data.get("policy", "")
     assert "0x00538134" in data.get("policy", "")
-    print("CRT_SEED_MANIFEST_PASS fls=0x0053EE75 crt_init_roots=6 cleanup_funclets=1 table=0x0055272C")
+    cpp = data.get("cpp_init_table", {})
+    assert cpp.get("schema") == 1
+    assert cpp.get("table_start_va") == "0x0055231C"
+    assert cpp.get("first_callable_slot_va") == "0x00552320"
+    assert cpp.get("end_exclusive_va") == "0x00552728"
+    assert cpp.get("pointer_size_bytes") == 4
+    assert cpp.get("slot_count") == 259
+    assert cpp.get("null_slots") == ["0x0055231C"]
+    assert cpp.get("target_count") == 258
+    assert cpp.get("table_bytes_sha256") == "f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c"
+    cpp_targets = cpp.get("target_vas", [])
+    assert len(cpp_targets) == 258 and len(set(cpp_targets)) == 258
+    assert cpp_targets[0] == "0x00550E66" and cpp_targets[-1] == "0x00550E7C"
+    assert cpp.get("dispatch_loop", {}).get("function_va") == "0x005381C7"
+    assert cpp.get("dispatch_loop", {}).get("call_site_va") == "0x00538227"
+    assert cpp.get("dispatch_loop", {}).get("loop_branch_va") == "0x0053822E"
+    assert [row.get("bytes") for row in cpp.get("dispatch_loop", {}).get("instructions", [])] == [
+        "be1c235500", "bf28275500", "8b06", "ffd0", "83c604", "3bf7", "72f1"
+    ]
+    assert cpp.get("runtime_evidence", {}).get("workflow_run_id") == 48341233303
+    assert cpp.get("runtime_evidence", {}).get("first_fault_target_va") == "0x00550E66"
+    assert cpp.get("runtime_evidence", {}).get("fault_context_esi") == "0x00552320"
+    assert "0x0055231C" in data.get("policy", "")
+    print("CRT_SEED_MANIFEST_PASS fls=0x0053EE75 crt_init_roots=6 cleanup_funclets=1 cpp_table_slots=259 roots=258")
 
 
 if __name__ == "__main__":
