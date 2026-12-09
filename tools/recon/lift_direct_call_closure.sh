@@ -19,6 +19,11 @@ catalog_aliases = {
     int(r["address"]): r for r in rows if r.get("entry_kind") == "alias"
 }
 startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
+# Xenia full-closure run 48312993803 reached this exact PE32 delay-load thunk
+# from translated dispatch VA 0x00547F44. The thunk was a CFG "start" row but
+# absent from the static roots, so the dispatcher correctly stopped with
+# STRONGHOLD_X86_STATUS_UNSUPPORTED (0xE0000003). Seed only this observed target.
+runtime_dispatch_seeds = (0x0054E226,)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -111,6 +116,45 @@ if len(set(crt_seed_vas)) != len(crt_seed_vas):
 
 init_pe = pefile.PE(str(exe), fast_load=True)
 init_image_base = int(init_pe.OPTIONAL_HEADER.ImageBase)
+
+# Byte-exact audit of the runtime-observed delay-load thunk before admitting it
+# as a root. This is a real function start, not an alias or guessed address.
+runtime_dispatch_root_va = 0x0054E226
+runtime_dispatch_root = by_va.get(runtime_dispatch_root_va)
+if (runtime_dispatch_root is None or
+        runtime_dispatch_root.get("entry_kind") != "start" or
+        int(runtime_dispatch_root.get("size", 0)) != 37 or
+        int(runtime_dispatch_root.get("num_instructions", 0)) != 7):
+    raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: target is not the recovered 37-byte/7-instruction function start")
+runtime_dispatch_instructions = sorted(
+    (ins for block in runtime_dispatch_root.get("blocks", [])
+     for ins in block.get("instructions", [])),
+    key=lambda ins: int(ins["address"]),
+)
+expected_runtime_dispatch_instructions = [
+    (0x0054E226, "68cf175300", "push"),
+    (0x0054E22B, "ff358c206401", "push"),
+    (0x0054E231, "68f0fd6300", "push"),
+    (0x0054E236, "68a4285600", "push"),
+    (0x0054E23B, "6858c05500", "push"),
+    (0x0054E240, "e8f833feff", "call"),
+    (0x0054E245, "ff25f0fd6300", "jmp"),
+]
+actual_runtime_dispatch_instructions = [
+    (int(ins["address"]), ins.get("bytes", "").lower(), ins.get("mnemonic", "").lower())
+    for ins in runtime_dispatch_instructions
+]
+runtime_dispatch_bytes = init_pe.get_data(
+    runtime_dispatch_root_va - init_image_base, 37,
+)
+expected_runtime_dispatch_bytes = bytes.fromhex(
+    "68cf175300ff358c20640168f0fd630068a42856006858c05500e8f833feffff25f0fd6300"
+)
+if (actual_runtime_dispatch_instructions != expected_runtime_dispatch_instructions or
+        runtime_dispatch_bytes != expected_runtime_dispatch_bytes):
+    raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch")
+print("RUNTIME_DISPATCH_SEED_PE_AUDIT_PASS target=0x0054E226 bytes=37 instructions=7")
+
 init_table_bytes = init_pe.get_data(
     crt_init_table_va - init_image_base,
     len(crt_init_table_values) * 4,
@@ -243,9 +287,9 @@ if parallel_dispatch_report.get("dispatch", {}).get("unique_callable_targets") !
 parallel_dispatch_targets = tuple(
     int(value, 16) for value in parallel_dispatch_report["dispatch"]["targets"]
 )
-seeds = (startup_seeds + seh_handler_seeds + eh3_funclet_seeds +
-         crt_seed_vas + shared_epilog_vas + shared_block_vas +
-         static_indirect_targets + parallel_dispatch_targets)
+seeds = (startup_seeds + seh_handler_seeds + runtime_dispatch_seeds +
+         eh3_funclet_seeds + crt_seed_vas + shared_epilog_vas +
+         shared_block_vas + static_indirect_targets + parallel_dispatch_targets)
 seeds = tuple(dict.fromkeys(seeds))
 missing = [va for va in seeds if va not in by_va]
 if missing:
@@ -254,6 +298,12 @@ seed_entry_kinds = {
     f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
     for va in seeds
 }
+runtime_dispatch_entry_kinds = {
+    f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
+    for va in runtime_dispatch_seeds
+}
+if any(kind != "start" for kind in runtime_dispatch_entry_kinds.values()):
+    raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed target must remain a function start")
 eh3_seed_aliases = {
     f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
     for va in eh3_funclet_seeds
@@ -399,6 +449,19 @@ report = {
     "seed_vas": [f"0x{x:08X}" for x in seeds],
     "seed_entry_kinds": seed_entry_kinds,
     "seh_handler_seed_vas": [f"0x{x:08X}" for x in seh_handler_seeds],
+    "runtime_dispatch_seed_manifest": {
+        "seed_count": len(runtime_dispatch_seeds),
+        "seed_vas": [f"0x{x:08X}" for x in runtime_dispatch_seeds],
+        "entry_kinds": runtime_dispatch_entry_kinds,
+        "runtime_evidence": {
+            "workflow_run_id": 48312993803,
+            "source_commit": "d6f8430d67f40a625e866744d029bb6883021a37",
+            "caller_guest_va": "0x00547F44",
+            "dispatch_fault_target": "0x0054E226",
+            "exception_code": "0xE0000003",
+            "classification": "PE32 delay-load thunk: CALL 0x0053163D then JMP [0x0063FDF0]"
+        }
+    },
     "eh3_seed_manifest": {
         "schema": eh3_seed_manifest.get("schema"),
         "source_audit_workflow_run": eh3_seed_manifest.get("input", {}).get("audit_workflow_run"),
