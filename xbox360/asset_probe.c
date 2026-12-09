@@ -248,8 +248,7 @@ static bool parse_mlb(StrongholdAssetProbe *result)
     bool valid = file_size(file, &length) &&
                  length >= 2u &&
                  read_u16_le(file, &record_limit) &&
-                 record_limit != 0u &&
-                 (uint64_t)record_limit <= length / 18u;
+                 record_limit != 0u;
 
     /*
      * The leading WORD is the maximum record count, not the physical count.
