@@ -431,6 +431,16 @@ jobs:
                   not set(expected_block_alias_vas).issubset(safe_vas)):
               raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all three PE32 CFG aliases must be zero-TODO lifted")
           print("SHARED_BLOCK_CLOSURE_GATE_PASS branch_block=0x0054841C continuation=0x0054841E crt_cleanup_continuation=0x00540B38 zero_todo=3")
+          runtime_indirect = d.get("runtime_indirect_seed_manifest", {})
+          runtime_indirect_vas = runtime_indirect.get("seed_vas", [])
+          runtime_indirect_kinds = runtime_indirect.get("entry_kinds", {})
+          expected_runtime_indirect_vas = ["0x0054E226"]
+          if (runtime_indirect.get("seed_count") != 1 or
+                  runtime_indirect_vas != expected_runtime_indirect_vas or
+                  runtime_indirect_kinds != {"0x0054E226": "start"} or
+                  not set(expected_runtime_indirect_vas).issubset(safe_vas)):
+              raise SystemExit("RUNTIME_INDIRECT_CLOSURE_GATE_FAIL: runtime-proven callback target must be zero-TODO lifted")
+          print("RUNTIME_INDIRECT_CLOSURE_GATE_PASS callback=0x0054E226 zero_todo=1")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
