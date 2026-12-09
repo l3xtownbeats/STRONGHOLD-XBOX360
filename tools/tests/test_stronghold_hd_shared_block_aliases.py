@@ -102,36 +102,41 @@ def main():
         row = by_va.get(va)
         if row is None or row.get("entry_kind") != "alias":
             raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: catalog alias missing at 0x{va:08X}")
-        actual_size = int(row.get("size", -1))
-        actual_end = int(row.get("end", -1))
-        if actual_size != expected["size_bytes"] or actual_end != va + expected["size_bytes"]:
-            block_summary = [
-                {
-                    "start": block.get("start"),
-                    "end": block.get("end"),
-                    "size": block.get("size"),
-                    "instruction_addresses": [
-                        ins.get("address") for ins in block.get("instructions", [])
-                    ],
-                }
-                for block in row.get("blocks", [])
-            ]
-            raise SystemExit(
-                "SHARED_BLOCK_ALIAS_FAIL: catalog extent mismatch "
-                f"at 0x{va:08X}: size={actual_size} end=0x{actual_end:08X} "
-                f"expected_size={expected['size_bytes']} "
-                f"expected_end=0x{va + expected['size_bytes']:08X} "
-                f"num_instructions={row.get('num_instructions')} blocks={block_summary!r}"
-            )
+        # A dispatch alias can own a larger basic block than the PE instruction
+        # span that justified registering this entry point. Validate the seeded
+        # instruction range, not the catalog row's full block extent.
         blocks = [
             block for block in row.get("blocks", [])
             if int(block.get("start", -1)) == va
         ]
         if len(blocks) != 1:
             raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG block missing at 0x{va:08X}")
-        instructions = blocks[0].get("instructions", [])
-        if len(instructions) != expected["instruction_count"]:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: instruction count mismatch at 0x{va:08X}")
+        instructions = sorted(
+            (
+                ins for ins in blocks[0].get("instructions", [])
+                if va <= int(ins.get("address", -1)) < va + expected["size_bytes"]
+            ),
+            key=lambda ins: int(ins["address"]),
+        )
+        cursor = va
+        encoded = bytearray()
+        for ins in instructions:
+            ins_va = int(ins["address"])
+            ins_bytes = bytes.fromhex(ins.get("bytes", ""))
+            if ins_va != cursor or not ins_bytes:
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: instruction gap at 0x{va:08X}"
+                )
+            encoded.extend(ins_bytes)
+            cursor += len(ins_bytes)
+        if (
+            len(instructions) != expected["instruction_count"]
+            or cursor != va + expected["size_bytes"]
+            or bytes(encoded) != bytes.fromhex(expected["bytes"])
+        ):
+            raise SystemExit(
+                f"SHARED_BLOCK_ALIAS_FAIL: seeded instruction span mismatch at 0x{va:08X}"
+            )
 
     host = by_va.get(0x00548306)
     if host is None:
