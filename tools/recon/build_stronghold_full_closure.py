@@ -55,7 +55,7 @@ shared_epilog_rows = shared_epilog_manifest.get("seeds", [])
 shared_epilog_vas = tuple(int(row["va"], 16) for row in shared_epilog_rows)
 shared_block_rows = shared_block_manifest.get("seeds", [])
 shared_block_vas = tuple(int(row["va"], 16) for row in shared_block_rows)
-expected_shared_block_vas = (0x0054841C, 0x0054841E)
+expected_shared_block_vas = (0x0054841C, 0x0054841E, 0x00540B38)
 if shared_block_vas != expected_shared_block_vas:
     raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: unexpected block alias VA order")
 if len(set(shared_block_vas)) != len(shared_block_vas):
