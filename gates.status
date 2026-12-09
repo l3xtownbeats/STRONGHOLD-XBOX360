@@ -158,7 +158,7 @@
         "subgates": {
           "G1-PE-METADATA-IMPORTS": {
             "status": "closed",
-            "evidence": "Exact source PE SHA verified; PE32/i386 metadata, 4/4 sections, 14 import descriptors and 185/185 import identities parsed (180 by name + 5 ordinals). This is import-directory parsing, not proof of HLE binding. Current HLE registry plus separate clock bindings cover 183/185; KERNEL32.RtlUnwind and KERNEL32.RaiseException remain unresolved. Relocation directory absent and image-base constraint recorded.",
+            "evidence": "Exact source PE SHA verified; PE32/i386 metadata, 4/4 sections, 14 import descriptors and 185/185 import identities parsed (180 by name + 5 ordinals). This is import-directory parsing, not proof of HLE binding. Current HLE registry plus separate clock bindings cover all 185/185 source imports; the exact CI import/HLE audit passed in run 48312993803 at source SHA d6f8430d67f40a625e866744d029bb6883021a37. Relocation directory absent and image-base constraint recorded.",
             "artifact_sha256": "1b79eafb992ca653de4e7f37a64755cb81871447be734901050a76abb3aa40f7",
             "runtime_hle_binding_audit": {
               "source_exe_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
@@ -173,31 +173,10 @@
                 "ordinal_exports": 5
               },
               "separate_clock_bindings": 9,
-              "covered_source_imports": 183,
-              "unresolved": [
-                {
-                  "module": "KERNEL32.dll",
-                  "name": "RtlUnwind",
-                  "call_sites": [
-                    "0x00537079",
-                    "0x005428e0"
-                  ]
-                },
-                {
-                  "module": "KERNEL32.dll",
-                  "name": "RaiseException",
-                  "call_sites": [
-                    "0x00536ee8",
-                    "0x0053e61c"
-                  ],
-                  "exception_codes": [
-                    "0xC000000D",
-                    "0xC0000409"
-                  ]
-                }
-              ],
-              "seh_status": "FS:[0] registration-chain snapshot only; no handler dispatch/context construction/unwind",
-              "note": "No no-op HLE bindings permitted; real SEH semantics required before original entrypoint execution."
+              "covered_source_imports": 185,
+              "unresolved": [],
+              "seh_status": "RaiseException and RtlUnwind are registered HLE handlers; source implements FS:[0] handler search, guest CONTEXT construction/restoration, bounded unwind planning and guest-handler dispatch. Full original-PE runtime behavior remains pending.",
+              "note": "Exact source-import/HLE coverage audit passed in CI run 48312993803. This closes import binding only; it does not prove CRT/WinMain execution or full runtime SEH compatibility."
             }
           },
           "G1-INDEXED-CALL-PE-BYTE-AUDIT-256": {
