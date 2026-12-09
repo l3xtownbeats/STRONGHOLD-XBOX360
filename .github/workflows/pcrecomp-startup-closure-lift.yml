@@ -1,4 +1,4 @@
-name: Stronghold HD 1.11 — direct-call closure lift coverage
+name: Stronghold HD 1.11 — direct control-flow closure lift coverage
 
 on:
   push:
@@ -65,12 +65,12 @@ env:
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
 
 concurrency:
-  group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}
+  group: stronghold-hd111-direct-control-flow-closure-lift-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   lift-direct-call-closure:
-    name: "Lift recovered direct-call closure; report unsupported functions"
+    name: "Lift recovered direct control-flow closure; report unsupported blocks"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -758,6 +758,7 @@ jobs:
               },
               "closure": {
                   "reachable_start_rows": len(reachable),
+                  "reachable_control_flow_entries": len(reachable),
                   "direct_call_references": direct_refs,
                   "unique_direct_targets": len(target_counts),
                   "direct_branch_references": direct_branch_refs,
