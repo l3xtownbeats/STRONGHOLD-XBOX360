@@ -7,7 +7,7 @@ int main(void)
     StrongholdGamepadSample sample = {0};
     state.cursor_x_fp = 640 * 65536;
     state.cursor_y_fp = 360 * 65536;
-    sample.left_x = 32767; sample.left_y = -32768;
+    sample.left_x = 32767; sample.left_y = 32767;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u, 65536, 65536, 10 * 65536, 10 * 65536);
     assert(state.cursor_x_fp > 640 * 65536 && state.cursor_y_fp < 360 * 65536);
     assert(state.camera_x_fp == 0 && state.camera_y_fp == 0);
@@ -64,11 +64,20 @@ int main(void)
     state.cursor_y_fp = 1 * 65536;
     state.camera_y_fp = 50 * 65536;
     sample = (StrongholdGamepadSample){0};
-    sample.left_y = -32768;
+    sample.left_y = 32767; /* XInput positive Y = stick up. */
     stronghold_gamepad_update(&state, &sample, 1280u, 720u,
         4 * 65536, 4 * 65536, 100 * 65536, 100 * 65536);
     assert(state.cursor_y_fp == 0);
     assert(state.camera_y_fp < 50 * 65536);
+
+    /* Down must move the cursor to the bottom edge and scroll the map down. */
+    state.cursor_y_fp = 716 * 65536;
+    state.camera_y_fp = 50 * 65536;
+    sample.left_y = -32768;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        4 * 65536, 4 * 65536, 100 * 65536, 100 * 65536);
+    assert(state.cursor_y_fp == 719 * 65536);
+    assert(state.camera_y_fp > 50 * 65536);
 
     puts("PASS: mouse-style cursor, 1/16 edge-scroll, direct RS camera, 8%/12% deadzones and 2-frame input buffer");
     return 0;
