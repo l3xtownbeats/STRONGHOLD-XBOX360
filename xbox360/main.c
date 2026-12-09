@@ -1193,6 +1193,7 @@ static void log_full_closure_guest_context(
             (unsigned)caller_args[4], (unsigned)caller_args[5],
             (unsigned)fs_head, (unsigned)fs_head_read);
     }
+    /* Preserve the first-class fault address before the runtime reports AV. */
     if (cpu->fault_access_count != 0u) {
         xsdk_log_write(
             "FULL_CLOSURE_MEMORY_FAULT va=0x%08X eip=0x%08X "
