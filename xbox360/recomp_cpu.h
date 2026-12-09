@@ -199,6 +199,7 @@ typedef StrongholdX86CpuState CPU;
 
 #define STRONGHOLD_X86_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
 #define STRONGHOLD_X86_STATUS_UNSUPPORTED_IO UINT32_C(0xC0E90001)
+#define STRONGHOLD_X86_STATUS_UNSUPPORTED UINT32_C(0xE0000001)
 
 /* Bounded FS-relative reads/writes used by generated SEH/TIB prologues.
  * fs_base is a guest VA; no host segment register or pointer is dereferenced. */

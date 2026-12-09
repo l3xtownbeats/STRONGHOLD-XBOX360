@@ -75,6 +75,33 @@ static void test_crt_cleanup_funclet_preserves_live_registers(void)
 }
 
 
+static void test_unknown_dispatch_fails_closed(void)
+{
+    StrongholdRecompDispatch dispatch;
+    StrongholdRecompEntry storage[1];
+    StrongholdX86CpuState cpu;
+    const uint32_t missing_target = UINT32_C(0x00536B14);
+
+    assert(stronghold_recomp_dispatch_init(&dispatch, storage, 1u));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.dispatch = &dispatch;
+
+    /* Unknown CALL/JMP targets become explicit unsupported guest faults. */
+    assert(!stronghold_recomp_dispatch_call(&cpu, missing_target));
+    assert(cpu.eip == missing_target);
+    assert(cpu.exception_code == STRONGHOLD_X86_STATUS_UNSUPPORTED);
+    assert(cpu.dispatch_fault_va == missing_target);
+    assert(cpu.dispatch_fault_depth == 0u);
+
+    /* A missing dispatch table is equally fail-closed. */
+    stronghold_x86_cpu_reset(&cpu);
+    assert(!stronghold_recomp_dispatch_call(&cpu, missing_target));
+    assert(cpu.eip == missing_target);
+    assert(cpu.exception_code == STRONGHOLD_X86_STATUS_UNSUPPORTED);
+    assert(cpu.dispatch_fault_va == missing_target);
+    assert(cpu.dispatch_fault_depth == 0u);
+}
+
 static void test_dispatch_stack_argument_trace(void)
 {
     uint8_t arena[128] = { 0 };
@@ -287,8 +314,9 @@ int main(void)
 
     test_sorted_lookup_and_mutation();
     test_dispatch_depth_trace();
+    test_unknown_dispatch_fails_closed();
     test_dispatch_stack_argument_trace();
     test_crt_cleanup_funclet_preserves_live_registers();
-    puts("recomp_dispatch: PASS sorted VA index, 1,559-target stress, depth, stack trace and CRT funclet ABI");
+    puts("recomp_dispatch: PASS sorted VA index, 1,559-target stress, depth, stack trace, fail-closed dispatch and CRT funclet ABI");
     return 0;
 }
