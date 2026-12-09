@@ -67,7 +67,10 @@ static void test_dispatch_stack_argument_trace(void)
         (cpu.dispatch_trace_total - 1u) %
         STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
     assert(cpu.dispatch_trace[slot] == target);
-    assert(cpu.dispatch_trace_stack_read_mask_before[slot] == 7u);
+    const uint32_t expected_stack_mask =
+        (UINT32_C(1) << STRONGHOLD_X86_DISPATCH_TRACE_STACK_WORDS) - 1u;
+    assert(cpu.dispatch_trace_stack_read_mask_before[slot] ==
+           expected_stack_mask);
     assert(cpu.dispatch_trace_stack_words_before[slot][0] == 0x00403000u);
     assert(cpu.dispatch_trace_stack_words_before[slot][1] == 0u);
     assert(cpu.dispatch_trace_stack_words_before[slot][2] == 0x12345678u);
