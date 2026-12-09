@@ -434,13 +434,13 @@ jobs:
           runtime_indirect = d.get("runtime_indirect_seed_manifest", {})
           runtime_indirect_vas = runtime_indirect.get("seed_vas", [])
           runtime_indirect_kinds = runtime_indirect.get("entry_kinds", {})
-          expected_runtime_indirect_vas = ["0x0054E226", "0x0054E201"]
-          if (runtime_indirect.get("seed_count") != 2 or
+          expected_runtime_indirect_vas = ["0x0054E226", "0x0054E201", "0x0053E9CA"]
+          if (runtime_indirect.get("seed_count") != 3 or
                   runtime_indirect_vas != expected_runtime_indirect_vas or
-                  runtime_indirect_kinds != {"0x0054E226": "start", "0x0054E201": "start"} or
+                  runtime_indirect_kinds != {"0x0054E226": "start", "0x0054E201": "start", "0x0053E9CA": "alias"} or
                   not set(expected_runtime_indirect_vas).issubset(safe_vas)):
-              raise SystemExit("RUNTIME_INDIRECT_CLOSURE_GATE_FAIL: both runtime-proven callback targets must be zero-TODO lifted")
-          print("RUNTIME_INDIRECT_CLOSURE_GATE_PASS callbacks=0x0054E226,0x0054E201 zero_todo=2")
+              raise SystemExit("RUNTIME_INDIRECT_CLOSURE_GATE_FAIL: all three runtime-proven callback targets must be zero-TODO lifted")
+          print("RUNTIME_INDIRECT_CLOSURE_GATE_PASS callbacks=0x0054E226,0x0054E201,0x0053E9CA zero_todo=3")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
