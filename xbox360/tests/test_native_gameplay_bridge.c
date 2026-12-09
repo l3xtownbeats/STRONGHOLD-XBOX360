@@ -6,9 +6,9 @@
 
 typedef struct {
     unsigned camera_calls, focus_calls, menu_calls, build_calls, squad_calls;
-    unsigned context_calls, cancel_calls, reset_calls;
+    unsigned center_calls, context_calls, cancel_calls, reset_calls;
     uint32_t last_menu, last_build, last_squad, last_context;
-    int32_t camera_x, camera_y, cursor_x, cursor_y;
+    int32_t camera_x, camera_y, cursor_x, cursor_y, center_x, center_y;
     bool fail_build;
 } FakeHost;
 
@@ -21,6 +21,10 @@ static bool camera_tick(void *opaque, int32_t x, int32_t y,
 static bool focus_tick(void *opaque, int32_t x, int32_t y)
 {
     FakeHost *f = opaque; ++f->focus_calls; f->cursor_x = x; f->cursor_y = y; return true;
+}
+static bool center_camera(void *opaque, int32_t x, int32_t y)
+{
+    FakeHost *f = opaque; ++f->center_calls; f->center_x = x; f->center_y = y; return true;
 }
 static bool menu_actions(void *opaque, uint32_t a)
 { FakeHost *f = opaque; ++f->menu_calls; f->last_menu = a; return true; }
@@ -42,6 +46,7 @@ static StrongholdNativeGameplayHost full_host(FakeHost *f)
     StrongholdNativeGameplayHost h;
     memset(&h, 0, sizeof(h)); h.context = f;
     h.camera_tick = camera_tick; h.focus_tick = focus_tick;
+    h.center_camera = center_camera;
     h.menu_actions = menu_actions; h.build_actions = build_actions;
     h.squad_actions = squad_actions; h.context_actions = context_actions;
     h.cancel = cancel_action; h.reset = reset_action;
@@ -131,7 +136,15 @@ static void test_confirm_is_routed_by_active_context(void)
     assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
         STRONGHOLD_NATIVE_BRIDGE_OK);
     assert(f.menu_calls == 1u && f.last_menu == STRONGHOLD_ACTION_CONFIRM);
-    assert(f.squad_calls == 1u && f.build_calls == 0u);
+
+    out.context = STRONGHOLD_PAD_CONTEXT_MAP;
+    out.actions = STRONGHOLD_ACTION_OPEN_MAP;
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_OK);
+    assert(f.menu_calls == 2u && f.last_menu == STRONGHOLD_ACTION_OPEN_MAP);
+    assert(d.delivered_actions == STRONGHOLD_ACTION_OPEN_MAP);
+    assert(d.unsupported_actions == 0u);
+    assert(f.squad_calls == 2u && f.build_calls == 0u);
 }
 
 static void test_unrouted_context_and_unknown_bits_are_reported(void)
@@ -150,6 +163,29 @@ static void test_unrouted_context_and_unknown_bits_are_reported(void)
     assert(d.unsupported_actions == out.actions);
     assert(d.delivered_actions == 0u && d.failed_actions == 0u);
     assert(f.menu_calls == 0u && f.build_calls == 0u && f.squad_calls == 0u);
+}
+
+static void test_center_camera_is_dispatched_to_real_host(void)
+{
+    StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
+    pad.cursor_x_fp = 321 * 65536;
+    pad.cursor_y_fp = 654 * 65536;
+    StrongholdPadCommandOutput out; memset(&out, 0, sizeof(out));
+    out.actions = STRONGHOLD_ACTION_CENTER_CAMERA;
+    FakeHost f; memset(&f, 0, sizeof(f));
+    StrongholdNativeGameplayHost h = full_host(&f);
+    StrongholdNativeGameplayDispatch d;
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_OK);
+    assert(f.center_calls == 1u);
+    assert(f.center_x == pad.cursor_x_fp && f.center_y == pad.cursor_y_fp);
+    assert(d.delivered_actions == STRONGHOLD_ACTION_CENTER_CAMERA);
+    assert(d.unsupported_actions == 0u);
+
+    h.center_camera = NULL;
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_PARTIAL);
+    assert(d.unsupported_actions == STRONGHOLD_ACTION_CENTER_CAMERA);
 }
 
 static void test_zoom_intents_are_acknowledged_by_camera_host(void)
@@ -176,6 +212,7 @@ int main(void)
     test_confirm_is_routed_by_active_context();
     test_unrouted_context_and_unknown_bits_are_reported();
     test_zoom_intents_are_acknowledged_by_camera_host();
+    test_center_camera_is_dispatched_to_real_host();
     puts("PASS: native gameplay bridge routes only to supplied host callbacks");
     return 0;
 }
