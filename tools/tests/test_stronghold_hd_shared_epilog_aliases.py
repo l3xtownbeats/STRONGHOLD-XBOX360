@@ -141,7 +141,7 @@ def main() -> None:
     assert workflow_marker in closure_workflow, "final shared-epilog closure gate is missing"
     workflow_start = closure_workflow.index(workflow_marker) + len(workflow_marker)
     workflow_end = closure_workflow.index("]", workflow_start)
-    workflow_vas = tuple(re.findall(r'"(0x[0-9A-Fa-f]+)"', closure_workflow[workflow_start:workflow_end]))
+    workflow_vas = tuple(int(value, 16) for value in re.findall(r'"(0x[0-9A-Fa-f]+)"', closure_workflow[workflow_start:workflow_end]))
     assert workflow_vas == manifest_vas, (
         f"final closure gate differs from manifest: workflow={workflow_vas!r} manifest={manifest_vas!r}"
     )
