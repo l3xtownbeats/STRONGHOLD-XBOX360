@@ -271,6 +271,22 @@ static void log_full_closure_guest_fault_context(
                 "FULL_CLOSURE_DISPATCH_TRACE ordinal=%u guest_va=0x%08X",
                 (unsigned)(total - count + i),
                 (unsigned)cpu->dispatch_trace[slot]);
+            xsdk_log_write(
+                "FULL_CLOSURE_DISPATCH_REGS ordinal=%u va=0x%08X "
+                "ebx=%08X->%08X esi=%08X->%08X edi=%08X->%08X "
+                "esp=%08X->%08X ebp=%08X->%08X",
+                (unsigned)(total - count + i),
+                (unsigned)cpu->dispatch_trace[slot],
+                (unsigned)cpu->dispatch_trace_ebx_before[slot],
+                (unsigned)cpu->dispatch_trace_ebx_after[slot],
+                (unsigned)cpu->dispatch_trace_esi_before[slot],
+                (unsigned)cpu->dispatch_trace_esi_after[slot],
+                (unsigned)cpu->dispatch_trace_edi_before[slot],
+                (unsigned)cpu->dispatch_trace_edi_after[slot],
+                (unsigned)cpu->dispatch_trace_esp_before[slot],
+                (unsigned)cpu->dispatch_trace_esp_after[slot],
+                (unsigned)cpu->dispatch_trace_ebp_before[slot],
+                (unsigned)cpu->dispatch_trace_ebp_after[slot]);
         }
         const uint32_t active_count =
             cpu->dispatch_fault_depth < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
