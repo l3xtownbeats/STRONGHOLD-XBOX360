@@ -464,6 +464,33 @@
         "exception_code": "0xE0000003"
       },
       "entry_kind": "alias"
+    },
+    {
+      "va": "0x00548EA2",
+      "kind": "PE32_CRT_SEH_CLEANUP_FUNCLET_ALIAS",
+      "host_va": "0x00548E62",
+      "size_bytes": 16,
+      "instruction_count": 4,
+      "bytes": "c745fcfeffffff8b45e4e81865ffffc3",
+      "branch_evidence": [
+        {
+          "host_va": "0x00548E62",
+          "site_va": "0x00548E7D",
+          "bytes": "eb23",
+          "mnemonic": "jmp",
+          "op_str": "0x548ea2",
+          "target_va": "0x00548EA2"
+        }
+      ],
+      "evidence": "Xenia Full Closure run 48338245085 reached this exact interior CRT/SEH cleanup entry from the exception/CRT dispatcher. The pinned CFG catalog classifies 0x00548EA2 as a 16-byte/4-instruction alias within the surrounding helper. The parent path at 0x00548E62 contains a short JMP at 0x00548E7D (EB 23) to this boundary. The entry sets the VC8 scope state to -2, loads the return state, calls the verified CRT cleanup helper 0x0053F3C9, and returns. Every byte and the incoming branch are independently verified against the locked PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48338245085,
+        "source_commit": "b2a9e8ed0e9a243428fbfe42111db6164eea0451",
+        "preceding_guest_va": "0xF0000070",
+        "dispatch_fault_target": "0x00548EA2",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
     }
   ]
 }
