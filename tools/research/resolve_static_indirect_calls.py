@@ -86,12 +86,29 @@ def resolve_function(pe: pefile.PE, row: dict, by_va: dict[int, dict], md: Cs):
     consts: dict[str, int] = {}
     resolved = []
     unresolved = []
+    direct_calls = []
     for insn in disassemble_function(pe, row, md):
         m = insn.mnemonic.lower()
         ops = insn.operands
 
         if m == "call" and ops:
             op = ops[0]
+            # Direct CALL rel32/imm targets are already traversed by the
+            # bounded direct-call closure. Do not misreport them as unresolved
+            # indirect calls merely because their operand is not REG or MEM.
+            if op.type == CS_OP_IMM:
+                target = op.imm & 0xFFFFFFFF
+                direct_calls.append({
+                    "caller_va": f"0x{int(row['address']):08X}",
+                    "site_va": f"0x{insn.address:08X}",
+                    "operand": insn.op_str,
+                    "target_va": f"0x{target:08X}",
+                    "target_in_text": in_text(target),
+                    "target_in_catalog": target in by_va,
+                })
+                for reg in CALLER_SAVED:
+                    consts.pop(reg, None)
+                continue
             target = None
             shape = None
             if op.type == CS_OP_REG:
@@ -174,7 +191,7 @@ def resolve_function(pe: pefile.PE, row: dict, by_va: dict[int, dict], md: Cs):
         if ops and ops[0].type == CS_OP_REG:
             consts.pop(insn.reg_name(ops[0].reg), None)
 
-    return resolved, unresolved
+    return resolved, unresolved, direct_calls
 
 
 def main() -> int:
@@ -191,27 +208,48 @@ def main() -> int:
     md = Cs(CS_ARCH_X86, CS_MODE_32)
     md.detail = True
 
-    resolved, unresolved = [], []
+    resolved, unresolved, direct_calls = [], [], []
     for row in rows:
         try:
-            r, u = resolve_function(pe, row, by_va, md)
+            r, u, d = resolve_function(pe, row, by_va, md)
         except Exception as exc:
             unresolved.append({"caller_va": f"0x{int(row['address']):08X}", "error": f"{type(exc).__name__}: {exc}"})
             continue
         resolved.extend(r)
         unresolved.extend(u)
+        direct_calls.extend(d)
 
     unique = {}
     for item in resolved:
         key = (item["site_va"], item["target_va"])
         unique[key] = item
     resolved = list(unique.values())
+
+    # CFG aliases can expose the same physical CALL instruction more than once.
+    # Count direct sites once, preserving one exact operand/target record.
+    unique_direct = {}
+    for item in direct_calls:
+        key = (item["site_va"], item["target_va"])
+        unique_direct[key] = item
+    direct_calls = sorted(
+        unique_direct.values(),
+        key=lambda x: (x["site_va"], x["target_va"]),
+    )
+    direct_text_missing = [
+        item for item in direct_calls
+        if item["target_in_text"] and not item["target_in_catalog"]
+    ]
     target_counts = Counter(item["target_va"] for item in resolved)
     shape_counts = Counter(item["shape"] for item in resolved)
     unresolved_shape_counts = Counter(item.get("shape", "error") for item in unresolved)
     report = {
         "source_sha256": __import__("hashlib").sha256(args.exe.read_bytes()).hexdigest(),
         "catalog_rows": len(rows),
+        "direct_call_sites": len(direct_calls),
+        "direct_call_unique_targets": len({item["target_va"] for item in direct_calls}),
+        "direct_call_text_targets_missing_from_catalog": len(direct_text_missing),
+        "direct_call_records": direct_calls[:200],
+        "direct_call_missing_catalog_examples": direct_text_missing[:100],
         "resolved_sites": len(resolved),
         "resolved_unique_targets": len(target_counts),
         "resolved_shape_counts": dict(shape_counts),
