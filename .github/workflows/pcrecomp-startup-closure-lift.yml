@@ -133,7 +133,7 @@ env:
 
 concurrency:
   group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   lift-direct-call-closure:
