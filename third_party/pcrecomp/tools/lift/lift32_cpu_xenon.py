@@ -235,7 +235,7 @@ class Lifter:
         self.md = Cs(CS_ARCH_X86, CS_MODE_32)
         self.md.detail = True
 
-    def resolve_jumptable(self, table_va):
+    def resolve_jumptable(self, table_va, valid_targets=None):
         """Read consecutive dword targets from a jump table.
 
         The old rule - stop at the first entry outside the *current function* -
@@ -268,6 +268,28 @@ class Lifter:
                 targets.append(t)
             else:
                 break
+        if not targets and valid_targets is not None and table_va in valid_targets:
+            # Some optimized x86 switch tables are indexed with a negative
+            # displacement from the first epilogue label. In that layout the
+            # table occupies the dwords immediately BEFORE table_va, while
+            # table_va itself is a valid code label. Recover only a contiguous
+            # run of exact instruction-boundary targets in this function;
+            # arbitrary preceding image data is never accepted.
+            reverse_targets = []
+            for index in range(1, 17):
+                address = table_va - 4 * index
+                if address < self.image_lo:
+                    break
+                try:
+                    raw = self.read_va(address, 4)
+                except Exception:
+                    break
+                target = int.from_bytes(raw, "little")
+                if target not in valid_targets:
+                    break
+                reverse_targets.append(target)
+            if len(reverse_targets) >= 2:
+                targets = list(reversed(reverse_targets))
         return targets
 
     def in_image(self, a):
@@ -1575,7 +1597,7 @@ class Lifter:
                         # thousands of branch targets out of hint RVAs.
                         if (op.mem.index and op.mem.scale == 4 and
                                 self.in_image(d)):
-                            tgts = self.resolve_jumptable(d)
+                            tgts = self.resolve_jumptable(d, insn_addrs)
                             if tgts:
                                 self.jumptables[ins.address] = tgts
                                 # Only the arms that are instruction boundaries
