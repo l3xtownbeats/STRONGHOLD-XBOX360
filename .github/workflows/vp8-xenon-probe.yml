@@ -1,0 +1,226 @@
+name: Xenon VP8 decoder feasibility probe
+
+on:
+  push:
+    branches:
+      - audit/hd-video-21-volume-intake
+    paths:
+      - ".github/workflows/vp8-xenon-probe.yml"
+      - "xbox360/VP8_*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vp8-xenon-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
+  XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
+  LIBVPX_REV: 1024874c5919305883187e2953de8fcb4c3d7fa6
+
+jobs:
+  xenon-vp8:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout port sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git
+
+      - name: Restore pinned Xenon toolchain
+        id: xsdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Fetch exact XSDK source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$HOME/xsdk"
+          git -C "$HOME/xsdk" remote add origin https://github.com/xenosworks/xsdk.git
+          git -C "$HOME/xsdk" fetch --depth 1 origin "$XSDK_REV"
+          git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
+
+      - name: Build C-only Xenon compiler when cache is absent
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$HOME/xsdk"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path.home() / "xsdk/tools/toolchain/build.sh"
+          script = source.with_name("build-c-only.sh")
+          text = source.read_text()
+          final_cpp_stage = 'configure_and_make gcc "$WORK/src/$GCC" all install -- "${GCC_COMMON[@]}" --enable-languages=c,c++ --enable-threads=posix'
+          if final_cpp_stage not in text:
+              raise SystemExit("Pinned XSDK toolchain script changed; refusing an unverified edit")
+          text = text.replace(final_cpp_stage, "# C-only VP8 probe: skip GCC C++/libstdc++ stage.")
+          script.write_text(text)
+          script.chmod(0o755)
+          PY
+          PREFIX="$XSDK_PREFIX" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS="$(nproc)" bash tools/toolchain/build-c-only.sh
+
+      - name: Verify Xenon compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc"
+          test -x "$XSDK_PREFIX/bin/powerpc-xsdk-elf-ar"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" --version
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-gcc" -dumpmachine | tee "$RUNNER_TEMP/xenon-triplet.txt"
+
+      - name: Save toolchain cache
+        if: steps.xsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/xsdk-gcc
+          key: ${{ runner.os }}-xsdk-gcc-${{ env.XSDK_REV }}
+
+      - name: Fetch and verify pinned libvpx source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/libvpx"
+          git -C "$RUNNER_TEMP/libvpx" remote add origin https://github.com/webmproject/libvpx.git
+          git -C "$RUNNER_TEMP/libvpx" fetch --depth 1 origin "$LIBVPX_REV"
+          git -C "$RUNNER_TEMP/libvpx" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/libvpx" rev-parse HEAD)" = "$LIBVPX_REV"
+          test -s "$RUNNER_TEMP/libvpx/LICENSE"
+          test -s "$RUNNER_TEMP/libvpx/PATENTS"
+          test -s "$RUNNER_TEMP/libvpx/AUTHORS"
+          sha256sum "$RUNNER_TEMP/libvpx/LICENSE" "$RUNNER_TEMP/libvpx/PATENTS" "$RUNNER_TEMP/libvpx/AUTHORS" | tee "$RUNNER_TEMP/libvpx-license-sha256.txt"
+
+      - name: Configure C-only VP8 decoder for generic GNU target
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/libvpx-build"
+          cd "$RUNNER_TEMP/libvpx-build"
+          export CROSS="$XSDK_PREFIX/bin/powerpc-xsdk-elf-"
+          export CC="${CROSS}gcc"
+          export AR="${CROSS}ar"
+          export AS="${CROSS}as"
+          export LD="${CROSS}gcc"
+          export STRIP="${CROSS}strip"
+          "$RUNNER_TEMP/libvpx/configure" --help > configure-help.txt
+          grep -q -- '--disable-vp8-encoder' configure-help.txt
+          grep -q -- '--disable-vp9' configure-help.txt
+          grep -q -- '--disable-multithread' configure-help.txt
+          grep -q -- '--disable-postproc' configure-help.txt
+          "$RUNNER_TEMP/libvpx/configure" \
+            --target=generic-gnu \
+            --disable-vp8-encoder \
+            --disable-vp9 \
+            --disable-multithread \
+            --disable-postproc \
+            --disable-examples \
+            --disable-tools \
+            --disable-unit-tests \
+            --disable-docs \
+            --disable-install-docs \
+            --disable-shared \
+            --enable-static 2>&1 | tee configure.log
+          grep -E '^(CC|AR|AS|LD)=' config.mk | tee toolchain-config.txt
+          grep -q 'powerpc-xsdk-elf-gcc' config.mk
+          grep -Eq '^#define CONFIG_VP8_DECODER 1$' vpx_config.h
+          grep -Eq '^#define CONFIG_VP8_ENCODER 0$' vpx_config.h
+          grep -Eq '^#define CONFIG_VP9_DECODER 0$' vpx_config.h
+          grep -Eq '^#define CONFIG_VP9_ENCODER 0$' vpx_config.h
+          grep -Eq '^#define CONFIG_MULTITHREAD 0$' vpx_config.h
+          grep -Eq '^#define CONFIG_POSTPROC 0$' vpx_config.h
+
+      - name: Build libvpx static decoder archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C "$RUNNER_TEMP/libvpx-build" -j"$(nproc)" V=1 2>&1 | tee "$RUNNER_TEMP/libvpx-build/build.log"
+          test -s "$RUNNER_TEMP/libvpx-build/libvpx.a"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-ar" t "$RUNNER_TEMP/libvpx-build/libvpx.a" > "$RUNNER_TEMP/libvpx-build/archive-members.txt"
+          "$XSDK_PREFIX/bin/powerpc-xsdk-elf-nm" -u "$RUNNER_TEMP/libvpx-build/libvpx.a" > "$RUNNER_TEMP/libvpx-build/undefined-symbols.txt" || true
+          file "$RUNNER_TEMP/libvpx-build/libvpx.a"
+          sha256sum "$RUNNER_TEMP/libvpx-build/libvpx.a" | tee "$RUNNER_TEMP/libvpx-build/libvpx.sha256"
+
+      - name: Link decoder into isolated diagnostic XEX
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed 's/-lstdc++ //' "$HOME/xsdk/cmake/xsdk.cmake" > "$HOME/xsdk/cmake/xsdk-c-only.cmake"
+          mkdir -p "$RUNNER_TEMP/vp8-xex"
+          cat > "$RUNNER_TEMP/vp8-xex/probe.c" <<'EOF'
+          #include <vpx/vpx_decoder.h>
+          #include <vpx/vp8dx.h>
+          int main(void) {
+            vpx_codec_ctx_t codec;
+            vpx_codec_dec_cfg_t cfg = {0};
+            vpx_codec_err_t result = vpx_codec_dec_init(
+                &codec, vpx_codec_vp8_dx(), &cfg, 0);
+            if (result != VPX_CODEC_OK) return 2;
+            return vpx_codec_destroy(&codec) == VPX_CODEC_OK ? 0 : 3;
+          }
+          EOF
+          cat > "$RUNNER_TEMP/vp8-xex/CMakeLists.txt" <<EOF
+          cmake_minimum_required(VERSION 3.25)
+          project(VP8XenonLinkProbe C)
+          add_executable(VP8XenonLinkProbe probe.c)
+          set_target_properties(VP8XenonLinkProbe PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+          target_include_directories(VP8XenonLinkProbe PRIVATE
+            "$RUNNER_TEMP/libvpx"
+            "$RUNNER_TEMP/libvpx-build")
+          target_link_libraries(VP8XenonLinkProbe PRIVATE "$RUNNER_TEMP/libvpx-build/libvpx.a")
+          xsdk_add_xex(VP8XenonLinkProbe TITLE_ID 0x53545248 NAME "Stronghold VP8 Link Probe" VERSION 0.1.0.0)
+          EOF
+          cmake -S "$RUNNER_TEMP/vp8-xex" -B "$RUNNER_TEMP/vp8-xex/build" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/vp8-xex/build" --verbose
+          test -s "$RUNNER_TEMP/vp8-xex/build/VP8XenonLinkProbe.xex"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["RUNNER_TEMP"]) / "vp8-xex/build/VP8XenonLinkProbe.xex"
+          data = p.read_bytes()
+          if data[:4] != b"XEX2":
+              raise SystemExit(f"Unexpected XEX signature: {data[:4]!r}")
+          print(f"PASS: isolated VP8 link probe XEX2 ({len(data):,} bytes)")
+          PY
+
+      - name: Collect auditable outputs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/vp8-xenon-probe/libvpx-build dist/vp8-xenon-probe/xex-build
+          cp -a "$RUNNER_TEMP/libvpx-build/." dist/vp8-xenon-probe/libvpx-build/ 2>/dev/null || true
+          cp -a "$RUNNER_TEMP/vp8-xex/build/." dist/vp8-xenon-probe/xex-build/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/libvpx-license-sha256.txt" dist/vp8-xenon-probe/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/xenon-triplet.txt" dist/vp8-xenon-probe/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/libvpx-build/libvpx.a" dist/vp8-xenon-probe/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/vp8-xex/build/VP8XenonLinkProbe.xex" dist/vp8-xenon-probe/ 2>/dev/null || true
+          (cd dist && zip -qr Stronghold_VP8_Xenon_Probe.zip vp8-xenon-probe)
+
+      - name: Upload feasibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stronghold-VP8-Xenon-Probe-${{ github.sha }}
+          path: |
+            dist/Stronghold_VP8_Xenon_Probe.zip
+            dist/vp8-xenon-probe/
+          if-no-files-found: warn
+          retention-days: 14
