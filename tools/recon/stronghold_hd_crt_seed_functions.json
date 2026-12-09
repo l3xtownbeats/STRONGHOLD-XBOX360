@@ -4,7 +4,7 @@
     "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
     "executable_bytes": 2787616
   },
-  "policy": "Verified indirect CRT roots. The original PE .CRT$XIA initializer table at VA 0x0055272C contains a null sentinel followed by six function pointers. The initterm_e routine at 0x00538134 calls these entries indirectly; direct-call closure cannot discover them. Explicitly seed all six table targets so CRT initialization (including the onexit table allocator at 0x00534337) is present in the lifted guest. The PE resolves FlsAlloc dynamically; when GetProcAddress returns NULL, the CRT stores fallback thunk 0x0053EE75 in global 0x01641A30 and calls it indirectly at 0x0053F282. The thunk calls the original PE IAT slot 0x005520F0 (TlsAlloc) and returns with stdcall cleanup of the FLS callback argument.",
+  "policy": "Verified indirect CRT roots. The original PE .CRT$XIA initializer table at VA 0x0055272C contains a null sentinel followed by six function pointers. The initterm_e routine at 0x00538134 calls these entries indirectly; direct-call closure cannot discover them. Explicitly seed all six table targets so CRT initialization (including the onexit table allocator at 0x00534337) is present in the lifted guest. The PE resolves FlsAlloc dynamically; when GetProcAddress returns NULL, the CRT stores fallback thunk 0x0053EE75 in global 0x01641A30 and calls it indirectly at 0x0053F282. The thunk calls the original PE IAT slot 0x005520F0 (TlsAlloc) and returns with stdcall cleanup of the FLS callback argument. The critical-section cleanup funclet at 0x00542897 is called from 0x00542706 at 0x00542889 after acquiring lock id 0x0B; this nine-byte interior code entry releases that lock through 0x0053F6C9 and must be explicitly seeded because it is not a recovered CFG start.",
   "seeds": [
     {
       "va": "0x0053EE75",
@@ -81,6 +81,41 @@
       "instruction_count": 4,
       "prefix_bytes": "68707b5400",
       "evidence": "Exact .CRT$XIA initializer table entry at 0x0055272C; recovered CFG start in the pinned PE32 catalog. The table is traversed by the indirect call loop at 0x00538134."
+    },
+    {
+      "va": "0x00542897",
+      "kind": "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET",
+      "entry_kind": "start",
+      "size_bytes": 9,
+      "instruction_count": 4,
+      "bytes": "6a0be82bceffff59c3",
+      "instructions": [
+        {
+          "va": "0x00542897",
+          "bytes": "6a0b",
+          "mnemonic": "push",
+          "operand": "0xb"
+        },
+        {
+          "va": "0x00542899",
+          "bytes": "e82bceffff",
+          "mnemonic": "call",
+          "operand": "0x53f6c9"
+        },
+        {
+          "va": "0x0054289e",
+          "bytes": "59",
+          "mnemonic": "pop",
+          "operand": "ecx"
+        },
+        {
+          "va": "0x0054289f",
+          "bytes": "c3",
+          "mnemonic": "ret",
+          "operand": ""
+        }
+      ],
+      "evidence": "Pinned PE32 disassembly of 0x00542700:0x00542920 verifies the direct call at 0x00542889 targets this interior cleanup funclet. Its exact bytes are push 0x0B; call 0x0053F6C9; pop ecx; ret. The caller acquires critical-section lock id 0x0B through 0x0053F6DE, and this funclet releases the same lock before the SEH epilog."
     }
   ],
   "crt_init_table": {
