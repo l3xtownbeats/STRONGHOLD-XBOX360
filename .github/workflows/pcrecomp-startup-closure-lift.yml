@@ -65,7 +65,7 @@ env:
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
 
 concurrency:
-  group: stronghold-hd111-direct-call-closure-lift
+  group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
