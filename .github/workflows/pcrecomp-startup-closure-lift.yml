@@ -233,7 +233,7 @@ jobs:
           from pathlib import Path
           rows = json.loads(Path("build/closure/catalog/functions.json").read_text(encoding="utf-8"))["functions"]
           kinds = {int(row["address"]): row.get("entry_kind") for row in rows}
-          required = {0x00542897: "start", 0x00542891: "alias"}
+          required = {0x00542897: "start", 0x00542891: "alias", 0x00544DA1: "alias"}
           raise SystemExit(0 if all(kinds.get(va) == kind for va, kind in required.items()) else 1)
           PY
           then
@@ -298,7 +298,7 @@ jobs:
               "0x0054042A", "0x00548F12", "0x00547BAD",
               "0x00542897",
           ]
-          expected_crt_aliases = ["0x00542891"]
+          expected_crt_aliases = ["0x00542891", "0x00544DA1"]
           if len(aliases) != 105 or len(starts) != 4:
               raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
           if crt_starts != expected_crt_starts:
