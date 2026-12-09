@@ -1005,6 +1005,7 @@ jobs:
             build/closure-xenia-logs/StrongholdHD.log
             build/closure-xenia-logs/original-pe32-seh-disassembly.txt
             build/closure-xenia-logs/runtime-dispatch-fault-disassembly.txt
+            build/closure-xenia-logs/runtime-dispatch-fault-disassembly.txt
             build/closure-xenia-logs/original-pe32.sha256
           if-no-files-found: warn
           retention-days: 14
