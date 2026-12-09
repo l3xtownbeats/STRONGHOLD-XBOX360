@@ -120,8 +120,8 @@ assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
 assert "shared_block_seed_rows_by_va" in closure_lift
 assert 'if seed_row.get("call_return_evidence"):' in closure_lift
 assert 'allowed_kinds.add("start")' in closure_lift
-assert 'expected_shared_block_kinds["0x0053E9C3"] = "start"' in closure_workflow
-assert "call_return_start=1" in closure_workflow
+assert 'expected_shared_block_kinds["0x0053E9C3"] = {"alias", "start"}' in closure_workflow
+assert "call_return_entry=1" in closure_workflow
 assert "RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch" in closure_lift
 assert '"runtime_dispatch_seed_manifest"' in closure_lift
 
