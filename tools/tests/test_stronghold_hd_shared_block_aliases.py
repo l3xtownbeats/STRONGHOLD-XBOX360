@@ -34,6 +34,17 @@ EXPECTED_ROWS = [
         "terminator": "ret",
         "evidence": "The fallthrough continuation from 0x0054841C calls the verified CRT cleanup helper at 0x0053F3C9 and returns.",
     },
+    {
+        "va": "0x00540B38",
+        "kind": "PE32_CRT_SEH_RETURN_CONTINUATION_ALIAS",
+        "host_va": "0x005408EA",
+        "size_bytes": 6,
+        "instruction_count": 2,
+        "bytes": "e88ce8ffffc3",
+        "call_target_va": "0x0053F3C9",
+        "terminator": "ret",
+        "evidence": "The pinned PE32 CFG catalog recovers 0x00540B38 as an alias instruction boundary with a six-byte cleanup continuation: CALL 0x0053F3C9 followed by RET. Xenia's exact unresolved-dispatch trace lands at this VA after the CRT startup path.",
+    },
 ]
 
 
@@ -86,14 +97,18 @@ def main():
 
     if 0x0054841C + 2 != 0x0054841E:
         raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: branch-block fallthrough mismatch")
-    call_bytes = read_va(pe, 0x0054841E, 5)
-    if call_bytes[0] != 0xE8:
-        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: expected relative CALL at 0x0054841E")
-    call_target = 0x0054841E + 5 + struct.unpack("<i", call_bytes[1:])[0]
-    if call_target != 0x0053F3C9:
-        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: CRT cleanup call target mismatch")
-    if read_va(pe, 0x00548423, 1) != b"\xC3":
-        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: continuation block does not end in RET")
+    for expected in EXPECTED_ROWS:
+        if "call_target_va" not in expected:
+            continue
+        va = int(expected["va"], 16)
+        call_bytes = read_va(pe, va, 5)
+        if call_bytes[0] != 0xE8:
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: expected relative CALL at 0x{va:08X}")
+        call_target = va + 5 + struct.unpack("<i", call_bytes[1:])[0]
+        if call_target != int(expected["call_target_va"], 16):
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: cleanup call target mismatch at 0x{va:08X}")
+        if expected.get("terminator") == "ret" and read_va(pe, va + 5, 1) != bytes([0xC3]):
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: continuation does not end in RET at 0x{va:08X}")
 
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
     by_va = {int(row["address"]): row for row in catalog.get("functions", [])}
@@ -153,6 +168,23 @@ def main():
         ins = host_instructions.get(site)
         if ins is None or ins.get("mnemonic") != mnemonic or ins.get("op_str", "").lower() != operand:
             raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG branch evidence mismatch at 0x{site:08X}")
+
+    runtime_host = by_va.get(0x005408EA)
+    if runtime_host is None or runtime_host.get("entry_kind") != "start":
+        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: CRT continuation host 0x005408EA missing")
+    runtime_host_instructions = {
+        int(ins["address"]): ins
+        for block in runtime_host.get("blocks", [])
+        for ins in block.get("instructions", [])
+    }
+    for site, mnemonic, operand in (
+        (0x00540B35, "or", "eax, 0xffffffff"),
+        (0x00540B38, "call", "0x53f3c9"),
+        (0x00540B3D, "ret", ""),
+    ):
+        ins = runtime_host_instructions.get(site)
+        if ins is None or ins.get("mnemonic") != mnemonic or ins.get("op_str", "").lower() != operand:
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CRT host CFG evidence mismatch at 0x{site:08X}")
 
     print("SHARED_BLOCK_ALIAS_PASS=2")
     print("SHARED_BLOCK_ALIAS_TARGETS=0x0054841C,0x0054841E")
