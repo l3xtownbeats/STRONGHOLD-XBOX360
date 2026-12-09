@@ -120,6 +120,8 @@ on:
 
   workflow_dispatch:
 
+# CI replay after adding the PE32 allocator shared-epilog alias and
+# separating unsupported-dispatch from normal process-exit status codes.
 permissions:
   contents: read
 
