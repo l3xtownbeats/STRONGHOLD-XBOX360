@@ -120,6 +120,7 @@ assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226)" in closure_lift
 assert '"crt_cpp_init_table_manifest"' in closure_lift
+assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
 assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
 assert "shared_block_seed_rows_by_va" in closure_lift
 assert 'if seed_row.get("call_return_evidence"):' in closure_lift

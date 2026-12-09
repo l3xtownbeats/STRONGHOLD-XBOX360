@@ -158,7 +158,7 @@ if len(crt_cpp_init_vas) != 258:
 
 text_sections = [
     section for section in init_pe.sections
-    if section.Name.rstrip(b"\\x00") == b".text"
+    if bytes(section.Name).split(bytes([0]), 1)[0] == b".text"
 ]
 if len(text_sections) != 1:
     raise SystemExit("CRT_CPP_INIT_TABLE_FAIL: expected one PE .text section")
