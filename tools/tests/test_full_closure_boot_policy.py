@@ -110,7 +110,7 @@ assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
 assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=19 zero_todo=19" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=2 zero_todo=2" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=3 zero_todo=3" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -119,13 +119,15 @@ assert "shared_block_vas +" in closure_lift
 assert "0x00534413, 0x00548EA2, 0x005485F8," in closure_lift
 assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
-assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226)" in closure_lift
+assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66)" in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
 assert "0x0054E201:" in runtime_root_specs
 assert "0x0054E226:" in runtime_root_specs
-assert "0x00550E66:" not in runtime_root_specs
+assert "0x00550E66:" in runtime_root_specs
+assert '"bytes": "b9e0146401e8ea1dfeff687a175500e82835feff59c3"' in runtime_root_specs
+assert "TLS-resolved function pointer" in closure_lift
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
