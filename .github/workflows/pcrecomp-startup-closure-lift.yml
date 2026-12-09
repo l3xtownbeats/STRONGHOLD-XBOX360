@@ -1,9 +1,8 @@
 name: Stronghold HD 1.11 — direct-call closure lift coverage
-# Shared PE32 epilog aliases are validated against the pinned source executable below.
 
 on:
   push:
-    branches: [main, work/win32-codepage-cpinfo-20261207, fix/memmove-shared-epilog-aliases]
+    branches: [main, work/win32-codepage-cpinfo-20261207]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
