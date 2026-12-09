@@ -102,6 +102,13 @@ int main(void)
     assert(context.critical_section_diagnostics.initialize_successes == 1u);
     assert(context.critical_section_diagnostics.initialize_failures == 0u);
     assert(context.critical_section_diagnostics.active_slots == 1u);
+    assert(context.critical_section_diagnostics.leave_calls == 2u);
+    assert(context.critical_section_diagnostics.leave_failures == 0u);
+    assert(context.critical_section_diagnostics.leave_last_guest_address == cs);
+    assert(context.critical_section_diagnostics.leave_last_slot_found == 1u);
+    assert(context.critical_section_diagnostics.leave_last_owner_thread_id == 0u);
+    assert(context.critical_section_diagnostics.leave_last_recursion_count == 0u);
+    assert(context.critical_section_diagnostics.leave_last_failure_reason == 0u);
 
     invoke(&cpu, &memory, &dispatch, 0x00400014u, stack, ret, args, 1u);
     for (uint32_t offset = 0u; offset < 24u; offset += 4u)
@@ -110,6 +117,14 @@ int main(void)
     cpu.exception_code = 0u;
     invoke(&cpu, &memory, &dispatch, 0x00400018u, stack, ret, args, 1u);
     assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+    cpu.exception_code = 0u;
+    invoke(&cpu, &memory, &dispatch, 0x0040001Cu, stack, ret, args, 1u);
+    assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+    assert(context.critical_section_diagnostics.leave_calls == 3u);
+    assert(context.critical_section_diagnostics.leave_failures == 1u);
+    assert(context.critical_section_diagnostics.leave_last_guest_address == cs);
+    assert(context.critical_section_diagnostics.leave_last_slot_found == 0u);
+    assert(context.critical_section_diagnostics.leave_last_failure_reason == 1u);
 
     /* Kernel32 CreateMutexA must preserve all nonvolatile x86 registers. */
     const uint32_t mutex_args[3] = {0u, 0u, 0u};
