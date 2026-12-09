@@ -25,12 +25,20 @@ def main() -> None:
     access_violation = macro_value(
         "xbox360/recomp_cpu.h", "STRONGHOLD_X86_STATUS_ACCESS_VIOLATION"
     )
+    clock_unavailable = macro_value(
+        "xbox360/win32_hle.h", "STRONGHOLD_WIN32_STATUS_CLOCK_UNAVAILABLE"
+    )
 
     assert unsupported != process_exit, (
         "unresolved dispatch must not be classified as a normal process exit"
     )
     assert unsupported != access_violation
     assert process_exit != access_violation
+    assert unsupported != clock_unavailable, (
+        "unsupported dispatch must not collide with the clock-unavailable status"
+    )
+    assert process_exit != clock_unavailable
+    assert access_violation != clock_unavailable
 
     dispatch = (ROOT / "xbox360/recomp_dispatch.c").read_text(encoding="utf-8")
     bootstrap = (ROOT / "xbox360/pe32_bootstrap.c").read_text(encoding="utf-8")
@@ -39,8 +47,8 @@ def main() -> None:
     assert "STRONGHOLD_WIN32_STATUS_PROCESS_EXIT" in bootstrap
 
     print(
-        "PASS: unsupported dispatch, process exit, and access violation "
-        "use distinct status codes"
+        "PASS: unsupported dispatch, process exit, access violation, and "
+        "clock-unavailable statuses are pairwise distinct"
     )
 
 
