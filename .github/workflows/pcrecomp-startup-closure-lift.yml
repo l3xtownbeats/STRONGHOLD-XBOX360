@@ -423,7 +423,7 @@ jobs:
           block_alias_vas = block_aliases.get("seed_vas", [])
           block_alias_kinds = block_aliases.get("entry_kinds", {})
           expected_block_alias_vas = ["0x0054841C", "0x0054841E", "0x00540B38"]
-          if (block_aliases.get("seed_count") != 2 or
+          if (block_aliases.get("seed_count") != 3 or
                   block_alias_vas != expected_block_alias_vas or
                   block_alias_kinds != {va: "alias" for va in expected_block_alias_vas} or
                   not set(expected_block_alias_vas).issubset(safe_vas)):
