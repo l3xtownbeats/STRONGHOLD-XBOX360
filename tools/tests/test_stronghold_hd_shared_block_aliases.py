@@ -85,9 +85,9 @@ def main():
             )
 
         if expected.get("catalog_span_verified"):
-            # Larger runtime-observed aliases can contain multiple basic blocks.
-            # Verify the complete CFG span and every decoded instruction directly
-            # against the pinned PE bytes instead of storing a 310-byte hex literal.
+            # The alias row may include predecessor/successor block context past
+            # its declared entry interval. Verify every CFG instruction against
+            # the PE, then prove byte-for-byte coverage of the exact entry span.
             catalog_end = catalog_row.get("end")
             if isinstance(catalog_end, str):
                 catalog_end = int(catalog_end, 0)
@@ -98,22 +98,51 @@ def main():
                 ins for block in catalog_row.get("blocks", [])
                 for ins in block.get("instructions", [])
             ]
-            if (catalog_span_size != size or
-                    len(span_instructions) != int(expected["instruction_count"])):
+            expected_count = int(expected["instruction_count"])
+            if (catalog_span_size < size or len(span_instructions) != expected_count):
                 raise SystemExit(
                     "SHARED_BLOCK_ALIAS_FAIL: CFG span/count mismatch "
-                    f"at 0x{va:08X} expected_size={size} actual_size={catalog_span_size} "
-                    f"expected_instructions={int(expected['instruction_count'])} "
-                    f"actual_instructions={len(span_instructions)}"
+                    f"at 0x{va:08X} expected_entry_span={size} actual_catalog_span={catalog_span_size} "
+                    f"expected_instructions={expected_count} actual_instructions={len(span_instructions)}"
+                )
+
+            span_bytes = read_va(pe, va, size)
+            reconstructed = bytearray(size)
+            covered = bytearray(size)
+            if not any(int(ins["address"]) == va for ins in span_instructions):
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CFG alias has no instruction at entry 0x{va:08X}"
                 )
             for ins in span_instructions:
                 ins_va = int(ins["address"])
                 ins_bytes = bytes.fromhex(ins.get("bytes", ""))
-                if (not ins_bytes or ins_va < va or ins_va + len(ins_bytes) > va + size or
-                        read_va(pe, ins_va, len(ins_bytes)) != ins_bytes):
+                if not ins_bytes or read_va(pe, ins_va, len(ins_bytes)) != ins_bytes:
                     raise SystemExit(
                         f"SHARED_BLOCK_ALIAS_FAIL: CFG instruction bytes mismatch at 0x{ins_va:08X}"
                     )
+                if va <= ins_va < va + size:
+                    rel = ins_va - va
+                    if ins_va + len(ins_bytes) > va + size:
+                        raise SystemExit(
+                            f"SHARED_BLOCK_ALIAS_FAIL: instruction crosses entry-span end at 0x{ins_va:08X}"
+                        )
+                    for offset, value in enumerate(ins_bytes):
+                        pos = rel + offset
+                        if covered[pos] and reconstructed[pos] != value:
+                            raise SystemExit(
+                                f"SHARED_BLOCK_ALIAS_FAIL: overlapping CFG byte conflict at 0x{ins_va:08X}"
+                            )
+                        reconstructed[pos] = value
+                        covered[pos] = 1
+            missing = next((index for index, value in enumerate(covered) if not value), None)
+            if missing is not None:
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CFG byte coverage gap at 0x{va + missing:08X}"
+                )
+            if bytes(reconstructed) != span_bytes:
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: reconstructed entry-span bytes differ at 0x{va:08X}"
+                )
         else:
             expected_bytes = bytes.fromhex(expected["bytes"])
             if len(expected_bytes) != size or read_va(pe, va, size) != expected_bytes:
