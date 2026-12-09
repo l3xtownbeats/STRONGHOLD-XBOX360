@@ -54,10 +54,15 @@ bool stronghold_gamepad_win32_apply(
 
     /* D-pad remains discrete guest/UI navigation. The right stick pans the
      * camera directly; synthesizing arrow keys would double camera motion. */
-    set_key(guest, VK_LEFT, dpad_left);
-    set_key(guest, VK_UP, dpad_up);
-    set_key(guest, VK_RIGHT, dpad_right);
-    set_key(guest, VK_DOWN, dpad_down);
+    const bool ui_context =
+        commands->context == STRONGHOLD_PAD_CONTEXT_MENU ||
+        commands->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+        commands->context == STRONGHOLD_PAD_CONTEXT_SETTINGS ||
+        commands->context == STRONGHOLD_PAD_CONTEXT_MAP;
+    set_key(guest, VK_LEFT, ui_context && dpad_left);
+    set_key(guest, VK_UP, ui_context && dpad_up);
+    set_key(guest, VK_RIGHT, ui_context && dpad_right);
+    set_key(guest, VK_DOWN, ui_context && dpad_down);
 
     const uint32_t mouse_buttons =
         ((buttons & STRONGHOLD_PAD_A) != 0u ? MOUSE_LEFT : 0u) |
@@ -67,8 +72,7 @@ bool stronghold_gamepad_win32_apply(
     stronghold_user32_hle_set_host_mouse_state(
         guest, cursor_x, cursor_y, mouse_buttons);
 
-    /* LT tap/hold gestures are already arbitrated by pad_commands.c. Forward
-     * those resolved zoom actions as real WM_MOUSEWHEEL deltas. */
+    /* LT/RT pressure is rate-limited by pad_commands.c into native wheel notches. */
     if ((commands->actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u) {
         stronghold_user32_hle_set_host_mouse_wheel(
             guest, cursor_x, cursor_y, WHEEL_DELTA, 0u);
