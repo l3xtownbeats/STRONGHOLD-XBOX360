@@ -38,6 +38,10 @@ assert "FULL_CLOSURE_NULL_GUARD_CALL ordinal=%u" in source
 assert "dispatch_trace_stack_words_before" in Path("xbox360/recomp_cpu.h").read_text(encoding="utf-8")
 assert "stronghold_guest_read32(" in Path("xbox360/recomp_dispatch.c").read_text(encoding="utf-8")
 assert "FULL_CLOSURE_GUEST_CONTEXT reason=%s" in source
+assert '"005392F0:005394E0"' in closure_workflow
+assert '"00548000:00548500"' in closure_workflow
+for address in ("  5392f4:", "  548079:", "  548306:", "  54841c:", "  548424:"):
+    assert address in closure_workflow
 worker_start = source.index("static uint32_t runtime_full_closure_guest_worker(void *user)\n{")
 worker_end = source.index("\nstatic bool pump_experimental_full_closure_pe_boot", worker_start)
 worker = source[worker_start:worker_end]
