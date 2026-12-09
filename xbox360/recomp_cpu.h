@@ -173,6 +173,7 @@ typedef struct StrongholdX86CpuState {
     uint32_t dispatch_trace_ebx_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_esi_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_edi_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_eax_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_stack_words_before[
         STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY]
         [STRONGHOLD_X86_DISPATCH_TRACE_STACK_WORDS];
