@@ -45,6 +45,8 @@ def main():
     actual_vas = tuple(row.get("va") for row in rows)
     if actual_vas != EXPECTED_VAS:
         raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: unexpected alias target set: {actual_vas}")
+    if any(row.get("entry_kind") != "alias" for row in rows):
+        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: every manifest seed must be entry_kind=alias")
 
     pe = pefile.PE(str(args.exe), fast_load=True)
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
