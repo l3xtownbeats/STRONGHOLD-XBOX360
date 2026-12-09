@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def macro_value(path: str, name: str) -> int:
     source = (ROOT / path).read_text(encoding="utf-8")
     match = re.search(
-        rf"^#define\\s+{re.escape(name)}\\s+UINT32_C\\(0x([0-9A-Fa-f]+)\\)",
+        rf"^#define++{re.escape(name)}++UINT32_C(0x([0-9A-Fa-f]+))",
         source,
         re.MULTILINE,
     )
