@@ -6,7 +6,7 @@
     "executable_bytes": 2787616,
     "source": "Stronghold HD 1.11 PE32"
   },
-  "policy": "PE-hash-bound CFG aliases for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes across its full lifted span must be reconstructed from the pinned CFG and match the original PE. Runtime-observed dispatch continuations and their branch/fallthrough closure are registered without changing game resources.",
+  "policy": "PE-hash-bound CFG aliases and call-return continuations for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes and call/branch provenance across its lifted span must match the pinned PE. Runtime-observed dispatch continuations are registered without changing game resources.",
   "seeds": [
     {
       "va": "0x0054841C",
@@ -111,6 +111,46 @@
         }
       ],
       "evidence": "CFG branch 0x0053EB54 (JNE) re-enters the shared CRT callback region at this exact 7-byte alias.",
+      "entry_kind": "alias"
+    },
+    {
+      "va": "0x0053E9C3",
+      "kind": "PE32_CRT_CALLBACK_CALL_RETURN_CONTINUATION_ALIAS",
+      "host_va": "0x0053E993",
+      "size_bytes": 7,
+      "instruction_count": 2,
+      "bytes": "33c0e993010000",
+      "return_from_call": {
+        "site_va": "0x0053E9BE",
+        "bytes": "e8d3fcffff",
+        "target_va": "0x0053E696",
+        "return_va": "0x0053E9C3"
+      },
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E993",
+          "site_va": "0x0053E9BE",
+          "bytes": "e8d3fcffff",
+          "mnemonic": "call",
+          "op_str": "0x53e696",
+          "target_va": "0x0053E696"
+        },
+        {
+          "host_va": "0x0053E993",
+          "site_va": "0x0053E9C5",
+          "bytes": "e993010000",
+          "mnemonic": "jmp",
+          "op_str": "0x53eb5d",
+          "target_va": "0x0053EB5D"
+        }
+      ],
+      "evidence": "The call at 0x0053E9BE returns to this exact continuation at 0x0053E9C3. The continuation zeroes EAX and jumps to the already verified shared CRT epilog at 0x0053EB5D; all seven bytes and both control-transfer instructions are checked against the pinned PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48325080612,
+        "source_commit": "e592490715a00d0733bfbd92b38b83bc443afbd1",
+        "dispatch_fault_target": "0x0053E9C3",
+        "exception_code": "0xE0000003"
+      },
       "entry_kind": "alias"
     },
     {
