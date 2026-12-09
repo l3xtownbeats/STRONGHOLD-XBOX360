@@ -62,7 +62,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *commands,
     StrongholdGamepadState *pad, uint32_t frame_number,
     uint32_t selected_unit_count, const StrongholdGamepadSample *sample,
     StrongholdPadCommandOutput *output);
-/* Query before camera update so fine zoom on RS-Y does not also move the camera. */
+/* Compatibility query: V8 never consumes RS-Y, so camera pan remains independent. */
 bool stronghold_pad_commands_will_consume_right_y(
     const StrongholdPadCommands *commands, uint32_t frame_number,
     const StrongholdGamepadSample *sample);
