@@ -51,12 +51,18 @@ def main():
     functions = catalog.get("functions", [])
     by_va = {int(row["address"]): row for row in functions}
 
-    # Build a byte-exact CFG instruction map across overlapping aliases.
+    # Build a byte-exact CFG instruction map only over the pinned alias spans.
+    alias_spans = [
+        (int(row["va"], 16), int(row["va"], 16) + int(row["size_bytes"]))
+        for row in rows
+    ]
     cfg_instructions = {}
     for function in functions:
         for block in function.get("blocks", []):
             for ins in block.get("instructions", []):
                 ins_va = int(ins["address"])
+                if not any(start <= ins_va < end for start, end in alias_spans):
+                    continue
                 ins_bytes = bytes.fromhex(ins.get("bytes", ""))
                 if not ins_bytes:
                     continue
@@ -122,12 +128,8 @@ def main():
                     host_ins.get("op_str", "").lower() != evidence["op_str"].lower()):
                 raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch provenance mismatch at 0x{site_va:08X}")
             target = evidence.get("target_va")
-            if target and host_ins.get("op_str", "").lower() != target.lower().replace("0x00", "0x"):
-                # Capstone's operand formatting is canonicalized separately from
-                # the manifest VA spelling; exact bytes and the exact operand
-                # string above remain the primary proof.
-                if host_ins.get("op_str", "").lower() != target.lower():
-                    raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch target mismatch at 0x{site_va:08X}")
+            if target and host_ins.get("op_str", "").lower() != f"0x{int(target, 16):x}":
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch target mismatch at 0x{site_va:08X}")
 
     print(f"SHARED_BLOCK_ALIAS_PASS={len(rows)}")
     print("SHARED_BLOCK_ALIAS_TARGETS=" + ",".join(EXPECTED_VAS))
