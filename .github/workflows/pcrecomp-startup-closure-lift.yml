@@ -350,12 +350,15 @@ jobs:
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
           alias_seeds = aliases + shared_aliases
-          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(alias_seeds), encoding="utf-8")
-          Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
+          Path("build/closure/eh3-alias-seeds.json").write_text(json.dumps(alias_seeds), encoding="utf-8")
+          Path("build/closure/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
           print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
           print(f"SHARED_EPILOG_ALIAS_SEED_PASS alias={len(shared_aliases)}")
           crt_init_count = sum(row.get("kind") == "CRT_INIT_ARRAY_FUNCTION" for row in crt_manifest.get("seeds", []))
           crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_manifest.get("seeds", []))
+          if not Path("build/closure/startup-function-seeds.json").is_file() or not Path("build/closure/eh3-alias-seeds.json").is_file():
+              raise SystemExit("EH3_SEED_FAIL: workspace seed files were not created")
+          print("EH3_SEED_WORKSPACE_FILES_PASS")
           print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
           PY
 
@@ -370,8 +373,8 @@ jobs:
             rm -rf build/closure/catalog
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
               --out-dir build/closure/catalog --full \
-              --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
-              --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
+              --seed-functions "build/closure/startup-function-seeds.json" \
+              --seed-aliases "build/closure/eh3-alias-seeds.json"
           else
             echo "CFG_CATALOG_SHARED_EPILOG_ALIAS_CACHE_HIT=PASS"
           fi
