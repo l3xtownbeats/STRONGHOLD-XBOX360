@@ -143,6 +143,8 @@ Use the pinned `powerpc-xsdk-elf-gcc` toolchain. Do not substitute an unrelated 
 - Original game data must be supplied from a legally acquired source and verified against the project’s source-lock manifest.
 - Keep the original game corpus intact; convert or repack only where target compatibility requires it, with source/output hashes and a reversible manifest.
 - The release gate stays fail-closed until gameplay, packaging and hardware acceptance evidence is complete.
+- The port does not access NAND: neither reading nor writing.
+- порт не обращается к NAND: ни чтение, ни запись.
 - The project does not access or modify console NAND/flash.
 
 ## PROJECT LINKS
