@@ -306,7 +306,7 @@ def build():
         '        for ins in insns:\n'
         '            if ins.address in labels:\n'
         '                out.append(f"L_{ins.address:08X}:")\n'
-        '            if start in (0x00460D20, 0x00530960, 0x00536003, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x00542706, 0x00542A3C, 0x00543195):\n'
+        '            if start in (0x00460D20, 0x00530960, 0x00536003, 0x00539E35, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053F6DE, 0x0053F7A1, 0x00540885, 0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C, 0x00543195, 0x00544CEC):\n'
         '                out.append(f"    c->eip = 0x{ins.address:08X}u;")\n'
         '            for line in self.translate(ins, labels):'
     )
@@ -323,7 +323,7 @@ def build():
         "cpuid": "if m == \"cpuid\":",
         "sse_128bit_moves": "if m in SSE_MOV128:",
         "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
-        "fault_path_instruction_eip": "if start in (0x00460D20, 0x00530960, 0x00536003, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x00542706, 0x00542A3C, 0x00543195)",
+        "fault_path_instruction_eip": "if start in (0x00460D20, 0x00530960, 0x00536003, 0x00539E35, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053F6DE, 0x0053F7A1, 0x00540885, 0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C, 0x00543195, 0x00544CEC)",
         "eh3_instruction_eip_emit": 'out.append(f"    c->eip = 0x{ins.address:08X}u;")',
     }
     missing = [name for name, needle in required_patterns.items() if needle not in text]
