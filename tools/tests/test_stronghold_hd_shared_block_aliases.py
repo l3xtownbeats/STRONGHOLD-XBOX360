@@ -13,7 +13,7 @@ EXPECTED_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be
 EXPECTED_BYTES = 2787616
 EXPECTED_VAS = (
     "0x0054841C", "0x0054841E", "0x00540B38",
-    "0x0053E9BC", "0x0053EB00", "0x0053EB12", "0x0053EB22",
+    "0x0053E9BC", "0x0053E9CA", "0x0053EB00", "0x0053EB12", "0x0053EB22",
     "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
 )
 
@@ -76,9 +76,6 @@ def main():
     for expected in rows:
         va = int(expected["va"], 16)
         size = int(expected["size_bytes"])
-        expected_bytes = bytes.fromhex(expected["bytes"])
-        if len(expected_bytes) != size or read_va(pe, va, size) != expected_bytes:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: PE bytes mismatch at 0x{va:08X}")
         catalog_row = by_va.get(va)
         if catalog_row is None or catalog_row.get("entry_kind") != "alias":
             actual = None if catalog_row is None else catalog_row.get("entry_kind")
@@ -87,18 +84,48 @@ def main():
                 f"actual_entry_kind={actual!r} expected='alias'"
             )
 
-        cursor = va
-        encoded = bytearray()
-        instruction_count = 0
-        while cursor < va + size:
-            ins_bytes = cfg_instructions.get(cursor)
-            if ins_bytes is None or cursor + len(ins_bytes) > va + size:
-                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG instruction gap at 0x{cursor:08X}")
-            encoded.extend(ins_bytes)
-            cursor += len(ins_bytes)
-            instruction_count += 1
-        if bytes(encoded) != expected_bytes or instruction_count != int(expected["instruction_count"]):
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG byte reconstruction mismatch at 0x{va:08X}")
+        if expected.get("catalog_span_verified"):
+            # Larger runtime-observed aliases can contain multiple basic blocks.
+            # Verify the complete CFG span and every decoded instruction directly
+            # against the pinned PE bytes instead of storing a 310-byte hex literal.
+            if (int(catalog_row.get("size", 0)) != size or
+                    int(catalog_row.get("num_instructions", 0)) != int(expected["instruction_count"])):
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CFG span/count mismatch at 0x{va:08X}"
+                )
+            span_instructions = [
+                ins for block in catalog_row.get("blocks", [])
+                for ins in block.get("instructions", [])
+            ]
+            if len(span_instructions) != int(expected["instruction_count"]):
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CFG instruction count mismatch at 0x{va:08X}"
+                )
+            for ins in span_instructions:
+                ins_va = int(ins["address"])
+                ins_bytes = bytes.fromhex(ins.get("bytes", ""))
+                if (not ins_bytes or ins_va < va or ins_va + len(ins_bytes) > va + size or
+                        read_va(pe, ins_va, len(ins_bytes)) != ins_bytes):
+                    raise SystemExit(
+                        f"SHARED_BLOCK_ALIAS_FAIL: CFG instruction bytes mismatch at 0x{ins_va:08X}"
+                    )
+        else:
+            expected_bytes = bytes.fromhex(expected["bytes"])
+            if len(expected_bytes) != size or read_va(pe, va, size) != expected_bytes:
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: PE bytes mismatch at 0x{va:08X}")
+
+            cursor = va
+            encoded = bytearray()
+            instruction_count = 0
+            while cursor < va + size:
+                ins_bytes = cfg_instructions.get(cursor)
+                if ins_bytes is None or cursor + len(ins_bytes) > va + size:
+                    raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG instruction gap at 0x{cursor:08X}")
+                encoded.extend(ins_bytes)
+                cursor += len(ins_bytes)
+                instruction_count += 1
+            if bytes(encoded) != expected_bytes or instruction_count != int(expected["instruction_count"]):
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG byte reconstruction mismatch at 0x{va:08X}")
 
         fallthrough = expected.get("fallthrough_va")
         if fallthrough and va + size != int(fallthrough, 16):

@@ -114,6 +114,33 @@
       "entry_kind": "alias"
     },
     {
+      "va": "0x0053E9CA",
+      "kind": "PE32_CRT_CALLBACK_REENTRY_ALIAS",
+      "host_va": "0x0053E993",
+      "size_bytes": 310,
+      "instruction_count": 141,
+      "catalog_span_verified": true,
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E993",
+          "site_va": "0x0053E9BA",
+          "bytes": "750e",
+          "mnemonic": "jne",
+          "op_str": "0x53e9ca",
+          "target_va": "0x0053E9CA"
+        }
+      ],
+      "evidence": "This is a full 310-byte/141-instruction CFG alias entered by the JNE at 0x0053E9BA. The 0x0054E201 delay-load thunk reaches this exact VA at runtime (workflow run 48317933182, fault 0xE0000003). The parent 0x0053E993 function has this branch successor; keeping the alias as a separate dispatchable entry is required for the taken path.",
+      "runtime_evidence": {
+        "workflow_run_id": 48317933182,
+        "source_commit": "d24ffff37679412525dfb41e48279feff6dd621f",
+        "caller_guest_va": "0x0054E201",
+        "dispatch_fault_target": "0x0053E9CA",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
+    },
+    {
       "va": "0x0053EB00",
       "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
       "host_va": "0x0053EB44",
