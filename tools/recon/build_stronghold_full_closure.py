@@ -49,6 +49,15 @@ shared_block_manifest = json.loads(Path(
 ).read_text(encoding="utf-8"))
 if shared_block_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
     raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: source PE hash mismatch")
+runtime_indirect_manifest = json.loads(Path(
+    "tools/recon/stronghold_hd_runtime_indirect_seeds.json"
+).read_text(encoding="utf-8"))
+if runtime_indirect_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
+    raise SystemExit("RUNTIME_INDIRECT_SEED_FAIL: source PE hash mismatch")
+runtime_indirect_rows = runtime_indirect_manifest.get("seeds", [])
+runtime_indirect_vas = tuple(int(row["va"], 16) for row in runtime_indirect_rows)
+if runtime_indirect_vas != (0x0054E226,) or len(set(runtime_indirect_vas)) != len(runtime_indirect_vas):
+    raise SystemExit("RUNTIME_INDIRECT_SEED_FAIL: unexpected callback target set")
 crt_seed_rows = crt_seed_manifest.get("seeds", [])
 crt_seed_vas = tuple(int(row["va"], 16) for row in crt_seed_rows)
 shared_epilog_rows = shared_epilog_manifest.get("seeds", [])
@@ -169,6 +178,38 @@ if (actual_cleanup_instructions != expected_cleanup_instructions or
         pe_cleanup_bytes != cleanup_bytes):
     raise SystemExit("CRT_SEED_FAIL: cleanup funclet bytes/instructions mismatch")
 
+for runtime_seed in runtime_indirect_rows:
+    target_va = int(runtime_seed["va"], 16)
+    host_va = int(runtime_seed["host_va"], 16)
+    slot_va = int(runtime_seed["pointer_slot_va"], 16)
+    load_va = int(runtime_seed["load_site_va"], 16)
+    call_va = int(runtime_seed["call_site_va"], 16)
+    target_row = by_va.get(target_va)
+    host_row = by_va.get(host_va)
+    expected_size = int(runtime_seed["function_size_bytes"])
+    expected_bytes = bytes.fromhex(runtime_seed["bytes"])
+    pe_target_bytes = init_pe.get_data(target_va - init_image_base, expected_size)
+    if (target_row is None or target_row.get("entry_kind") != "start" or
+            int(target_row.get("size", 0)) != expected_size or
+            len(expected_bytes) != expected_size or pe_target_bytes != expected_bytes):
+        raise SystemExit(f"RUNTIME_INDIRECT_SEED_FAIL: target PE/catalog mismatch at 0x{target_va:08X}")
+    if host_row is None or host_row.get("entry_kind") != "start":
+        raise SystemExit(f"RUNTIME_INDIRECT_SEED_FAIL: caller CFG row missing at 0x{host_va:08X}")
+    host_instructions = {
+        int(ins["address"]): ins
+        for block in host_row.get("blocks", [])
+        for ins in block.get("instructions", [])
+    }
+    load_ins = host_instructions.get(load_va)
+    call_ins = host_instructions.get(call_va)
+    if (load_ins is None or load_ins.get("bytes", "").lower() != "8b3df0fd6300" or
+            load_ins.get("mnemonic") != "mov" or
+            load_ins.get("op_str", "").lower() != f"edi, dword ptr [{slot_va:#x}]" or
+            call_ins is None or call_ins.get("bytes", "").lower() != "ffd7" or
+            call_ins.get("mnemonic") != "call" or call_ins.get("op_str", "").lower() != "edi"):
+        raise SystemExit(f"RUNTIME_INDIRECT_SEED_FAIL: indirect call provenance mismatch at 0x{call_va:08X}")
+print(f"RUNTIME_INDIRECT_SEED_PE_CATALOG_PASS count={len(runtime_indirect_rows)} target=0x0054E226 slot=0x0063FDF0")
+
 for seed in crt_init_rows:
     seed_va = int(seed["va"], 16)
     seed_row = by_va.get(seed_va)
@@ -240,7 +281,7 @@ parallel_dispatch_targets = tuple(
 )
 seeds = (startup_seeds + seh_handler_seeds + eh3_funclet_seeds +
          crt_seed_vas + shared_epilog_vas + shared_block_vas +
-         static_indirect_targets + parallel_dispatch_targets)
+         runtime_indirect_vas + static_indirect_targets + parallel_dispatch_targets)
 seeds = tuple(dict.fromkeys(seeds))
 missing = [va for va in seeds if va not in by_va]
 if missing:
@@ -432,6 +473,13 @@ report = {
         "host_vas": [row.get("host_va") for row in shared_block_rows],
         "fallthrough_vas": [row.get("fallthrough_va") for row in shared_block_rows],
         "evidence": [row.get("evidence", "") for row in shared_block_rows]
+    },
+    "runtime_indirect_seed_manifest": {
+        "schema": runtime_indirect_manifest.get("schema"),
+        "seed_count": len(runtime_indirect_vas),
+        "seed_vas": [f"0x{x:08X}" for x in runtime_indirect_vas],
+        "entry_kinds": {f"0x{x:08X}": by_va[x].get("entry_kind", "unknown") for x in runtime_indirect_vas},
+        "evidence": [row.get("evidence", "") for row in runtime_indirect_rows]
     },
     "closure": {
         "reachable_start_rows": len(reachable),
