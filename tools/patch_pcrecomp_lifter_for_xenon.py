@@ -305,8 +305,8 @@ def build():
                         labels.add(op.imm)
                     elif op.type == X86_OP_MEM and ins.mnemonic == "jmp":
                         d = op.mem.disp & 0xffffffff      # jump table base
-                        # A switch indexes: \`jmp [reg*4 + table]\`. Without the
-                        # scaled index this is \`jmp [__imp_memcpy]\` - an IAT
+                        # A switch indexes: `jmp [reg*4 + table]`. Without the
+                        # scaled index this is `jmp [__imp_memcpy]` - an IAT
                         # thunk, of which a PE has hundreds - and walking the
                         # import table as if it were a jump table invents
                         # thousands of branch targets out of hint RVAs.
