@@ -690,6 +690,40 @@ static void log_full_closure_guest_context(
         (unsigned)ptd_word_1f8, (unsigned)ptd_word_1f8_readable,
         (unsigned)ptd_word_1fc, (unsigned)ptd_word_1fc_readable);
 
+    /*
+     * The current CRT string-helper fault is at 0x00462FB4, immediately after
+     * CMP [ESI+0x18],0x10 / JB. Capture the object words and the still-live
+     * x86 condition bits so SSO-capacity corruption can be distinguished from
+     * a translated CMP/JB flags error. This is diagnostic-only and bounded.
+     */
+    static const int32_t fault_object_offsets[] = {
+        -8, -4, 0, 4, 8, 12, 16, 20, 24, 28, 32, 36
+    };
+    const uint32_t fault_object_va = cpu->gpr[STRONGHOLD_X86_ESI];
+    xsdk_log_write(
+        "FULL_CLOSURE_FAULT_X86_FLAGS cf=%u zf=%u sf=%u of=%u eflags=0x%08X",
+        (unsigned)cpu->cf, (unsigned)cpu->zf, (unsigned)cpu->sf,
+        (unsigned)cpu->of, (unsigned)cpu->eflags);
+    for (size_t object_word = 0u;
+         object_word < sizeof(fault_object_offsets) /
+                       sizeof(fault_object_offsets[0]);
+         ++object_word) {
+        const int32_t offset = fault_object_offsets[object_word];
+        const int64_t address =
+            (int64_t)(uint64_t)fault_object_va + (int64_t)offset;
+        uint32_t value = 0u;
+        const bool readable =
+            address >= 0 && address <= INT64_C(0xFFFFFFFC) &&
+            stronghold_guest_read32(
+                memory, (uint32_t)address, &value);
+        xsdk_log_write(
+            "FULL_CLOSURE_FAULT_OBJECT base=0x%08X offset=%d "
+            "va=0x%08X value=0x%08X readable=%u",
+            (unsigned)fault_object_va, offset,
+            (unsigned)(readable ? (uint32_t)address : 0u),
+            (unsigned)value, (unsigned)readable);
+    }
+
     const uint32_t esp = cpu->gpr[STRONGHOLD_X86_ESP];
     enum { FAULT_STACK_WORDS = 16u };
     uint32_t stack[FAULT_STACK_WORDS] = {0u};
