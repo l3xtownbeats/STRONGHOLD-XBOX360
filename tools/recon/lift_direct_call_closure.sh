@@ -480,14 +480,24 @@ report = {
         "seed_count": len(runtime_dispatch_seeds),
         "seed_vas": [f"0x{x:08X}" for x in runtime_dispatch_seeds],
         "entry_kinds": runtime_dispatch_entry_kinds,
-        "runtime_evidence": {
-            "workflow_run_id": 48312993803,
-            "source_commit": "d6f8430d67f40a625e866744d029bb6883021a37",
-            "caller_guest_va": "0x00547F44",
-            "dispatch_fault_target": "0x0054E226",
-            "exception_code": "0xE0000003",
-            "classification": "PE32 delay-load thunk: CALL 0x0053163D then JMP [0x0063FDF0]"
-        }
+        "runtime_evidence": [
+            {
+                "workflow_run_id": 48312993803,
+                "source_commit": "d6f8430d67f40a625e866744d029bb6883021a37",
+                "caller_guest_va": "0x00547F44",
+                "dispatch_fault_target": "0x0054E226",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 delay-load thunk: CALL 0x0053163D then JMP [0x0063FDF0]"
+            },
+            {
+                "workflow_run_id": 48315765469,
+                "source_commit": "183e3e5697c8e3196b4d771fec1340fdf694f108",
+                "caller_guest_va": "0x00547F44",
+                "dispatch_fault_target": "0x0054E201",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 delay-load thunk: CALL 0x0053163D then JMP [0x0063FDE8]"
+            }
+        ]
     },
     "eh3_seed_manifest": {
         "schema": eh3_seed_manifest.get("schema"),
