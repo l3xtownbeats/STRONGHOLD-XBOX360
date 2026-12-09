@@ -132,8 +132,10 @@ env:
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
 
 concurrency:
-  group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}
-  cancel-in-progress: true
+  # Full guest closure/Xenia evidence is expensive and must not be discarded
+  # merely because a later commit pushes another candidate run.
+  group: stronghold-hd111-direct-call-closure-lift
+  cancel-in-progress: false
 
 jobs:
   lift-direct-call-closure:
