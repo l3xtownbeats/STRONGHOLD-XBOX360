@@ -189,9 +189,19 @@ for runtime_seed in runtime_indirect_rows:
     expected_size = int(runtime_seed["function_size_bytes"])
     expected_bytes = bytes.fromhex(runtime_seed["bytes"])
     pe_target_bytes = init_pe.get_data(target_va - init_image_base, expected_size)
+    target_instructions = sorted(
+        (ins for block in (target_row or {}).get("blocks", [])
+         for ins in block.get("instructions", [])
+         if target_va <= int(ins["address"]) < target_va + expected_size),
+        key=lambda ins: int(ins["address"]),
+    )
+    catalog_target_bytes = bytes.fromhex("".join(
+        ins.get("bytes", "") for ins in target_instructions
+    ))
     if (target_row is None or target_row.get("entry_kind") != "start" or
             int(target_row.get("size", 0)) != expected_size or
-            len(expected_bytes) != expected_size or pe_target_bytes != expected_bytes):
+            len(expected_bytes) != expected_size or pe_target_bytes != expected_bytes or
+            catalog_target_bytes != expected_bytes):
         raise SystemExit(f"RUNTIME_INDIRECT_SEED_FAIL: target PE/catalog mismatch at 0x{target_va:08X}")
     if host_row is None or host_row.get("entry_kind") != "start":
         raise SystemExit(f"RUNTIME_INDIRECT_SEED_FAIL: caller CFG row missing at 0x{host_va:08X}")
