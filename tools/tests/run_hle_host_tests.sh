@@ -18,6 +18,7 @@ cc -std=c17 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Ixbox360 
 /tmp/test_x87_offline
 
 python3 -m py_compile tools/recon/audit_stronghold_media_assets.py
+python3 tools/tests/test_full_closure_workflow_expression_limit.py
 python3 tools/tests/test_full_closure_boot_policy.py
 python3 tools/tests/test_stronghold_hd_shared_epilog_aliases.py
 python3 tools/tests/test_full_closure_call_abi_diagnostics.py
