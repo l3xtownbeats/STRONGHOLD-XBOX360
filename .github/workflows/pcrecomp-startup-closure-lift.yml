@@ -27,6 +27,7 @@ on:
       - "docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json"
       - "tools/audit_startup_direct_call_closure.py"
       - "tools/research/resolve_static_indirect_calls.py"
+      - "tools/tests/test_resolve_static_indirect_calls.py"
       - "tools/recon/audit_parallel_dispatch_roots.py"
       - "tools/tests/test_audit_parallel_dispatch_roots.py"
       - "tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h"
@@ -84,6 +85,7 @@ on:
       - "docs/stronghold_hd_startup_direct_call_closure_2026-12-06.json"
       - "tools/audit_startup_direct_call_closure.py"
       - "tools/research/resolve_static_indirect_calls.py"
+      - "tools/tests/test_resolve_static_indirect_calls.py"
       - "tools/recon/audit_parallel_dispatch_roots.py"
       - "tools/tests/test_audit_parallel_dispatch_roots.py"
       - "tools/experimental/pcrecomp_abi/recomp_pcrecomp_abi_guestmem.h"
@@ -154,6 +156,7 @@ jobs:
             tools/tests/test_stronghold_hd_shared_epilog_aliases.py
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
             tools/research/resolve_static_indirect_calls.py
+            tools/tests/test_resolve_static_indirect_calls.py
             tools/recon/audit_parallel_dispatch_roots.py
             tools/tests/test_audit_parallel_dispatch_roots.py
             tools/tests/test_full_closure_boot_policy.py
@@ -402,6 +405,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m unittest -v tools.tests.test_resolve_static_indirect_calls
           python3 tools/research/resolve_static_indirect_calls.py \
             "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
             build/closure/catalog/functions.json \
