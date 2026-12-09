@@ -30,6 +30,7 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
+    0x00551740, 0x00408750, 0x004083A0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -434,6 +435,65 @@ runtime_dispatch_root_specs = {
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "0x53ee07",
         },
+    },
+    # Run 48384732634: CRT helper 0x0053EE07 returned EAX=0x00551740,
+    # then caller 0x005382D7 invoked it. Its thunk jumps to a short trampoline
+    # at 0x00408750, which in turn jumps to the 25-byte function 0x004083A0.
+    0x00551740: {
+        "instructions": [
+            (0x00551740, "b998533d01", "mov"),
+            (0x00551745, "e90670ebff", "jmp"),
+        ],
+        "bytes": "b998533d01e90670ebff",
+        "tailcall_evidence": {
+            "host_va": 0x00551740,
+            "site_va": 0x00551745,
+            "bytes": "e90670ebff",
+            "mnemonic": "jmp",
+            "target_va": 0x00408750,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    0x00408750: {
+        "instructions": [
+            (0x00408750, "e94bfcffff", "jmp"),
+        ],
+        "bytes": "e94bfcffff",
+        "tailcall_evidence": {
+            "host_va": 0x00408750,
+            "site_va": 0x00408750,
+            "bytes": "e94bfcffff",
+            "mnemonic": "jmp",
+            "target_va": 0x004083A0,
+        },
+    },
+    0x004083A0: {
+        "instructions": [
+            (0x004083A0, "56", "push"),
+            (0x004083A1, "57", "push"),
+            (0x004083A2, "8bf9", "mov"),
+            (0x004083A4, "33f6", "xor"),
+            (0x004083A6, "56", "push"),
+            (0x004083A7, "8bcf", "mov"),
+            (0x004083A9, "e872ffffff", "call"),
+            (0x004083AE, "83c601", "add"),
+            (0x004083B1, "83fe02", "cmp"),
+            (0x004083B4, "7cf0", "jl"),
+            (0x004083B6, "5f", "pop"),
+            (0x004083B7, "5e", "pop"),
+            (0x004083B8, "c3", "ret"),
+        ],
+        "bytes": "56578bf933f6568bcfe872ffffff83c60183fe027cf05f5ec3",
     },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
@@ -1001,6 +1061,34 @@ report = {
                 "branch_bytes": "e946adf0ff",
                 "derived_target_va": "0x0045C4A0",
                 "classification": "PE32 adjustor thunk 0x00551750 moves ECX=0x009DDE20 and jumps to already zero-TODO-lifted RET function 0x0045C4A0"
+            },
+            {
+                "workflow_run_id": 48384732634,
+                "source_commit": "4dcadcdfbb570b55fb3672c5b4f47f73a6b22d0b",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551740",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returned EAX=0x00551740; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48384732634,
+                "source_commit": "4dcadcdfbb570b55fb3672c5b4f47f73a6b22d0b",
+                "branch_site_va": "0x00551745",
+                "branch_bytes": "e90670ebff",
+                "derived_target_va": "0x00408750",
+                "classification": "PE32 adjustor thunk 0x00551740 moves ECX=0x013D5398 and JMPs to the five-byte branch veneer 0x00408750"
+            },
+            {
+                "workflow_run_id": 48384732634,
+                "source_commit": "4dcadcdfbb570b55fb3672c5b4f47f73a6b22d0b",
+                "branch_site_va": "0x00408750",
+                "branch_bytes": "e94bfcffff",
+                "derived_target_va": "0x004083A0",
+                "classification": "PE32 five-byte JMP veneer 0x00408750 reaches the separate 25-byte function 0x004083A0"
             }
         ]
     },
