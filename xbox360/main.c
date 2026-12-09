@@ -3931,8 +3931,11 @@ int main(void)
             if (((v6_output.actions & STRONGHOLD_ACTION_CENTER_CAMERA) != 0u ||
                  (v6_output.actions & STRONGHOLD_ACTION_RESET) != 0u) &&
                 active_image != NULL && active_image->loaded)
-                stronghold_camera_center(
-                    &camera_state, v6_camera_max_x, v6_camera_max_y);
+                stronghold_camera_center_on_screen_point(
+                    &camera_state,
+                    v6_gamepad.cursor_x_fp >> 16,
+                    v6_gamepad.cursor_y_fp >> 16,
+                    width, height, v6_camera_max_x, v6_camera_max_y);
             if (v6_output.actions != 0u) {
                 xsdk_log_write(
                     "V8_PAD frame=%u actions=0x%08X context=%u group=%u "
