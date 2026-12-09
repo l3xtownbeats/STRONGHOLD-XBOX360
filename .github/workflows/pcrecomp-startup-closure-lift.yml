@@ -2,7 +2,7 @@ name: Stronghold HD 1.11 — direct-call closure lift coverage
 
 on:
   push:
-    branches: [main, work/win32-codepage-cpinfo-20261207]
+    branches: [main, work/win32-codepage-cpinfo-20261207, fix/memmove-shared-epilog-aliases]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
@@ -11,7 +11,9 @@ on:
       - "tools/stronghold_hd_recomp_prepare.py"
       - "tools/recon/stronghold_hd_eh3_seed_functions.json"
       - "tools/recon/stronghold_hd_crt_seed_functions.json"
+      - "tools/recon/stronghold_hd_shared_epilog_aliases.json"
       - "tools/tests/test_stronghold_hd_crt_seed_manifest.py"
+      - "tools/tests/test_stronghold_hd_shared_epilog_aliases.py"
       - "tools/research/audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_full_closure_boot_policy.py"
@@ -86,8 +88,10 @@ jobs:
             tools/stronghold_hd_recomp_prepare.py
             tools/recon/stronghold_hd_eh3_seed_functions.json
             tools/recon/stronghold_hd_crt_seed_functions.json
+            tools/recon/stronghold_hd_shared_epilog_aliases.json
             tools/tests/test_stronghold_hd_eh3_seed_manifest.py
             tools/tests/test_stronghold_hd_crt_seed_manifest.py
+            tools/tests/test_stronghold_hd_shared_epilog_aliases.py
             tools/research/audit_stronghold_hd_msvc_eh_metadata.py
             tools/research/resolve_static_indirect_calls.py
             tools/recon/audit_parallel_dispatch_roots.py
@@ -170,6 +174,7 @@ jobs:
           set -euo pipefail
           python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
           python3 tools/tests/test_stronghold_hd_crt_seed_manifest.py
+          python3 tools/tests/test_stronghold_hd_shared_epilog_aliases.py
           python3 tools/tests/test_full_closure_boot_policy.py
           python3 tools/tests/test_full_closure_tls_diagnostics.py
       - name: Restore exact historical CFG catalog cache (same PE hash/revision)
@@ -228,15 +233,21 @@ jobs:
           print("CFG_CATALOG_CACHE_HIT=PASS")
           PY
           ) || true
-          if ! grep -qi '^0x00542897 ' build/closure/catalog/funcs.txt 2>/dev/null; then
-            echo "CFG_CATALOG_REBUILD_FOR_CRT_CLEANUP_FUNCLET=PASS"
+          missing_aliases=0
+          for va in 0x00542897 0x00542891 0x00544DA1 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
+            if ! grep -qi "^$va " build/closure/catalog/funcs.txt 2>/dev/null; then
+              missing_aliases=1
+            fi
+          done
+          if [[ "$missing_aliases" -ne 0 ]]; then
+            echo "CFG_CATALOG_REBUILD_FOR_SHARED_EPILOG_ALIASES=PASS"
             rm -rf build/closure/catalog
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
               --out-dir build/closure/catalog --full \
               --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
               --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
           else
-            echo "CFG_CATALOG_CRT_CLEANUP_FUNCLET_CACHE_HIT=PASS"
+            echo "CFG_CATALOG_SHARED_EPILOG_ALIAS_CACHE_HIT=PASS"
           fi
           python3 - <<'PY'
           from pathlib import Path
@@ -259,15 +270,28 @@ jobs:
           from pathlib import Path
           manifest = json.loads(Path("tools/recon/stronghold_hd_eh3_seed_functions.json").read_text(encoding="utf-8"))
           crt_manifest = json.loads(Path("tools/recon/stronghold_hd_crt_seed_functions.json").read_text(encoding="utf-8"))
+          shared_manifest = json.loads(Path("tools/recon/stronghold_hd_shared_epilog_aliases.json").read_text(encoding="utf-8"))
           expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           if manifest.get("input", {}).get("executable_sha256") != expected_sha:
               raise SystemExit("EH3_SEED_FAIL: source PE hash mismatch")
           if crt_manifest.get("input", {}).get("executable_sha256") != expected_sha:
               raise SystemExit("CRT_SEED_FAIL: source PE hash mismatch")
+          if shared_manifest.get("input", {}).get("executable_sha256") != expected_sha:
+              raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: source PE hash mismatch")
           alias_kinds = {"EH3_FRAME_HANDLER_STUB", "EH3_UNWIND_ACTION_FUNCLET", "EH3_CATCH_HANDLER"}
           aliases = [row["va"] for row in manifest["seeds"] if row["kind"] in alias_kinds]
           starts = [row["va"] for row in manifest["seeds"] if row["kind"] not in alias_kinds]
           crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
+          shared_aliases = [row["va"] for row in shared_manifest.get("seeds", [])]
+          expected_shared_aliases = [
+              "0x00542891", "0x00544DA1",
+              "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
+              "0x00536CB0", "0x00536CB8", "0x00536CC8", "0x00536CDC",
+          ]
+          if shared_aliases != expected_shared_aliases or any(
+              row.get("entry_kind") != "alias" for row in shared_manifest.get("seeds", [])
+          ):
+              raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: expected exact ten alias roots")
           expected_crt_starts = [
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
@@ -281,9 +305,11 @@ jobs:
           function_starts = starts + crt_starts
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
-          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases), encoding="utf-8")
+          alias_seeds = aliases + shared_aliases
+          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(alias_seeds), encoding="utf-8")
           Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
           print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
+          print(f"SHARED_EPILOG_ALIAS_SEED_PASS alias={len(shared_aliases)}")
           crt_init_count = sum(row.get("kind") == "CRT_INIT_ARRAY_FUNCTION" for row in crt_manifest.get("seeds", []))
           crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_manifest.get("seeds", []))
           print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
@@ -353,8 +379,24 @@ jobs:
           ).read_text(encoding="utf-8"))
           if crt_seed_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
               raise SystemExit("CRT_SEED_FAIL: source PE hash mismatch")
+          shared_epilog_manifest = json.loads(Path(
+              "tools/recon/stronghold_hd_shared_epilog_aliases.json"
+          ).read_text(encoding="utf-8"))
+          if shared_epilog_manifest.get("input", {}).get("executable_sha256") != hashlib.sha256(exe.read_bytes()).hexdigest():
+              raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: source PE hash mismatch")
           crt_seed_rows = crt_seed_manifest.get("seeds", [])
           crt_seed_vas = tuple(int(row["va"], 16) for row in crt_seed_rows)
+          shared_epilog_rows = shared_epilog_manifest.get("seeds", [])
+          shared_epilog_vas = tuple(int(row["va"], 16) for row in shared_epilog_rows)
+          expected_shared_epilog_vas = (
+              0x00542891, 0x00544DA1,
+              0x00536B14, 0x00536B1C, 0x00536B28, 0x00536B3C,
+              0x00536CB0, 0x00536CB8, 0x00536CC8, 0x00536CDC,
+          )
+          if shared_epilog_vas != expected_shared_epilog_vas:
+              raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: unexpected alias VA order")
+          if len(set(shared_epilog_vas)) != len(shared_epilog_vas):
+              raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: duplicate alias VA")
           crt_fallback_seed = next(
               (row for row in crt_seed_rows
                if row.get("kind") == "CRT_FLSALLOC_TLS_FALLBACK_THUNK"), None
@@ -473,6 +515,37 @@ jobs:
               pe_prefix = init_pe.get_data(seed_va - init_image_base, len(prefix_bytes))
               if catalog_prefix != prefix_bytes or pe_prefix != prefix_bytes:
                   raise SystemExit(f"CRT_SEED_FAIL: initializer byte prefix mismatch {seed['va']}")
+          for alias_seed in shared_epilog_rows:
+              alias_va = int(alias_seed["va"], 16)
+              alias_size = int(alias_seed["size_bytes"])
+              alias_count = int(alias_seed["instruction_count"])
+              alias_row = by_va.get(alias_va)
+              if (alias_seed.get("entry_kind") != "alias" or alias_row is None or
+                      alias_row.get("entry_kind") != "alias" or
+                      int(alias_row.get("size", 0)) != alias_size or
+                      int(alias_row.get("num_instructions", 0)) != alias_count):
+                  raise SystemExit(f"SHARED_EPILOG_ALIAS_FAIL: invalid alias catalog row {alias_seed['va']}")
+              alias_instructions = sorted(
+                  (ins for block in alias_row.get("blocks", [])
+                   for ins in block.get("instructions", [])
+                   if alias_va <= int(ins["address"]) < alias_va + alias_size),
+                  key=lambda ins: int(ins["address"]),
+              )
+              cursor = alias_va
+              for ins in alias_instructions:
+                  if int(ins["address"]) != cursor:
+                      raise SystemExit(f"SHARED_EPILOG_ALIAS_FAIL: instruction gap at {alias_seed['va']}")
+                  cursor += len(bytes.fromhex(ins.get("bytes", "")))
+              expected_alias_bytes = bytes.fromhex(alias_seed.get("bytes", ""))
+              catalog_alias_bytes = bytes.fromhex("".join(ins.get("bytes", "") for ins in alias_instructions))
+              pe_alias_bytes = init_pe.get_data(alias_va - init_image_base, alias_size)
+              if (len(alias_instructions) != alias_count or cursor != alias_va + alias_size or
+                      len(expected_alias_bytes) != alias_size or
+                      catalog_alias_bytes != expected_alias_bytes or
+                      pe_alias_bytes != expected_alias_bytes):
+                  raise SystemExit(f"SHARED_EPILOG_ALIAS_FAIL: PE/catalog byte mismatch {alias_seed['va']}")
+          print(f"SHARED_EPILOG_ALIAS_PE_CATALOG_PASS count={len(shared_epilog_rows)}")
+
           static_indirect_report = json.loads(
               Path("build/closure/static-indirect-resolution.json").read_text(encoding="utf-8")
           )
@@ -494,7 +567,7 @@ jobs:
               int(value, 16) for value in parallel_dispatch_report["dispatch"]["targets"]
           )
           seeds = (startup_seeds + seh_handler_seeds + eh3_funclet_seeds +
-                   crt_seed_vas + static_indirect_targets + parallel_dispatch_targets)
+                   crt_seed_vas + shared_epilog_vas + static_indirect_targets + parallel_dispatch_targets)
           seeds = tuple(dict.fromkeys(seeds))
           missing = [va for va in seeds if va not in by_va]
           if missing:
@@ -509,6 +582,12 @@ jobs:
           }
           if any(kind not in {"start", "alias"} for kind in eh3_seed_aliases.values()):
               raise SystemExit("EH3_SEED_FAIL: unexpected catalog entry_kind")
+          shared_alias_entry_kinds = {
+              f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
+              for va in shared_epilog_vas
+          }
+          if any(kind != "alias" for kind in shared_alias_entry_kinds.values()):
+              raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: alias seed catalog entry_kind mismatch")
 
           def bounded_instructions(row):
               lo, hi = int(row["address"]), int(row["end"])
@@ -656,6 +735,15 @@ jobs:
                   "initializer_table_entries": list(crt_init_table.get("entries", [])),
                   "initializer_seed_vas": [row.get("va") for row in crt_init_rows],
                   "cleanup_funclet_seed_vas": [row.get("va") for row in crt_cleanup_rows]
+              },
+              "shared_epilog_alias_manifest": {
+                  "schema": shared_epilog_manifest.get("schema"),
+                  "seed_count": len(shared_epilog_vas),
+                  "seed_vas": [f"0x{x:08X}" for x in shared_epilog_vas],
+                  "entry_kinds": shared_alias_entry_kinds,
+                  "host_vas": [row.get("host_va") for row in shared_epilog_rows],
+                  "dispatch_table_vas": [row.get("dispatch_table_va") for row in shared_epilog_rows],
+                  "evidence": [row.get("evidence", "") for row in shared_epilog_rows]
               },
               "closure": {
                   "reachable_start_rows": len(reachable),
