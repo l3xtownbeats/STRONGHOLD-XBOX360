@@ -221,6 +221,42 @@ stronghold_win32_seh_invoke_guest_handler(
     (void)stronghold_guest_read32(
         cpu->memory, establisher_frame_guest_va + 12u,
         &last_handler_diagnostic.frame_state_guest_va);
+    /*
+     * EH3 handler 0x0053F3E0 executes:
+     *   ESI = *(uint32_t *)(EstablisherFrame + 8) ^ *(uint32_t *)0x0063E8C0;
+     *   EAX = *(uint32_t *)ESI;
+     * Snapshot those exact values without changing guest state or weakening
+     * the cookie check. This distinguishes a bad frame/cookie from an unmapped
+     * decoded scope pointer in the Xenia fault report.
+     */
+    if (handler_guest_va == UINT32_C(0x0053F3E0)) {
+        uint32_t cookie = 0u;
+        uint32_t scope_pointer_value = 0u;
+        const bool cookie_readable = stronghold_guest_read32(
+            cpu->memory, UINT32_C(0x0063E8C0), &cookie);
+        last_handler_diagnostic.eh3_cookie_global_readable =
+            cookie_readable ? 1u : 0u;
+        if (cookie_readable) {
+            const uint32_t scope_pointer =
+                last_handler_diagnostic.frame_cookie_guest_va ^ cookie;
+            last_handler_diagnostic.eh3_cookie_global_value = cookie;
+            last_handler_diagnostic.eh3_decoded_scope_pointer =
+                scope_pointer;
+            const bool scope_mapped = stronghold_guest_memory_contains(
+                cpu->memory, scope_pointer, sizeof(uint32_t));
+            last_handler_diagnostic.eh3_scope_pointer_mapped =
+                scope_mapped ? 1u : 0u;
+            if (scope_mapped) {
+                const bool scope_readable = stronghold_guest_read32(
+                    cpu->memory, scope_pointer, &scope_pointer_value);
+                last_handler_diagnostic.eh3_scope_pointer_readable =
+                    scope_readable ? 1u : 0u;
+                if (scope_readable)
+                    last_handler_diagnostic.eh3_scope_pointer_value =
+                        scope_pointer_value;
+            }
+        }
+    }
     enum {
         HandlerCallFrameBytes = 6u * sizeof(uint32_t)
     };
