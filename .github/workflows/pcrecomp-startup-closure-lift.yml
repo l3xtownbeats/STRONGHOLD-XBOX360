@@ -829,6 +829,110 @@ jobs:
           if test -n "$TITLE_LOG"; then
             cp "$TITLE_LOG" build/closure-xenia-logs/StrongholdHD.log
           fi
+
+          # When the guest fails closed on an unresolved translated CALL/JMP,
+          # preserve the exact PE32 instructions and CFG provenance at that VA.
+          # This is diagnostic only: it never adds guessed functions or alters code.
+          DISPATCH_DIAG="build/closure-xenia-logs/runtime-dispatch-fault-disassembly.txt"
+          : > "$DISPATCH_DIAG"
+          if test -n "$TITLE_LOG" && grep -Eq 'FULL_CLOSURE_DISPATCH_FAULT target=0x[0-9A-Fa-f]+' "$TITLE_LOG"; then
+            TARGET="$(sed -nE 's/.*FULL_CLOSURE_DISPATCH_FAULT target=(0x[0-9A-Fa-f]+).*/\1/p' "$TITLE_LOG" | head -n 1)"
+            TARGET_VALUE=$((TARGET))
+            START_VALUE=$((TARGET_VALUE > 0x80 ? TARGET_VALUE - 0x80 : 0x00401000))
+            STOP_VALUE=$((TARGET_VALUE + 0x100))
+            printf 'RUNTIME_DISPATCH_FAULT_TARGET=%s\n' "$TARGET" | tee -a "$DISPATCH_DIAG"
+            printf 'PE32_DISASSEMBLY_WINDOW=0x%08X-0x%08X\n' "$START_VALUE" "$STOP_VALUE" | tee -a "$DISPATCH_DIAG"
+            objdump -d -Mintel --start-address="$START_VALUE" --stop-address="$STOP_VALUE" "${exe_files[0]}" >> "$DISPATCH_DIAG" 2>&1 || true
+            python3 - "$TARGET" <<'PY' >> "$DISPATCH_DIAG"
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          target = int(sys.argv[1], 0)
+          catalog_path = Path("build/closure/catalog/functions.json")
+          if not catalog_path.is_file():
+              print("CFG_CATALOG_AVAILABLE=NO")
+              raise SystemExit(0)
+
+          rows = json.loads(catalog_path.read_text(encoding="utf-8")).get("functions", [])
+          exact = []
+          containing = []
+          incoming = []
+          for row in rows:
+              address = int(row["address"])
+              end = int(row.get("end", address + int(row.get("size", 0))))
+              if address == target:
+                  exact.append(row)
+              if address <= target < end:
+                  containing.append(row)
+              for block in row.get("blocks", []):
+                  for ins in block.get("instructions", []):
+                      mnemonic = str(ins.get("mnemonic", "")).lower()
+                      operand = str(ins.get("op_str", "")).strip()
+                      match = re.fullmatch(r"0x([0-9a-fA-F]+)", operand)
+                      if match and int(match.group(1), 16) == target:
+                          if mnemonic.startswith("j") or mnemonic in {"call", "jmp"}:
+                              incoming.append({
+                                  "caller_va": f"0x{address:08X}",
+                                  "site_va": f"0x{int(ins['address']):08X}",
+                                  "mnemonic": mnemonic,
+                                  "operand": operand,
+                                  "entry_kind": row.get("entry_kind", "unknown"),
+                              })
+                  for successor in block.get("successors", []):
+                      if int(successor) == target:
+                          incoming.append({
+                              "caller_va": f"0x{address:08X}",
+                              "site_va": f"0x{int(block.get('start', address)):08X}",
+                              "mnemonic": "CFG_SUCCESSOR",
+                              "operand": f"0x{target:08X}",
+                              "entry_kind": row.get("entry_kind", "unknown"),
+                          })
+
+          print(f"CFG_CATALOG_ROWS={len(rows)}")
+          print(f"CFG_TARGET_EXACT_ROWS={len(exact)}")
+          for row in exact:
+              print(
+                  "CFG_TARGET_EXACT "
+                  f"address=0x{int(row['address']):08X} "
+                  f"entry_kind={row.get('entry_kind', 'unknown')} "
+                  f"size={row.get('size', 0)} end=0x{int(row.get('end', 0)):08X} "
+                  f"blocks={row.get('num_blocks', 0)} "
+                  f"instructions={row.get('num_instructions', 0)}"
+              )
+          print(f"CFG_TARGET_CONTAINING_ROWS={len(containing)}")
+          for row in containing:
+              print(
+                  "CFG_TARGET_CONTAINED "
+                  f"host=0x{int(row['address']):08X} "
+                  f"entry_kind={row.get('entry_kind', 'unknown')} "
+                  f"size={row.get('size', 0)} end=0x{int(row.get('end', 0)):08X}"
+              )
+          unique_incoming = {
+              (item["caller_va"], item["site_va"], item["mnemonic"], item["operand"]): item
+              for item in incoming
+          }
+          incoming = sorted(
+              unique_incoming.values(),
+              key=lambda item: (item["site_va"], item["caller_va"], item["mnemonic"])
+          )
+          print(f"CFG_TARGET_INCOMING_BRANCHES={len(incoming)}")
+          for item in incoming[:100]:
+              print(
+                  "CFG_TARGET_INCOMING "
+                  f"host={item['caller_va']} site={item['site_va']} "
+                  f"kind={item['entry_kind']} op={item['mnemonic']} {item['operand']}"
+              )
+          safe_list = Path("build/closure/closure_safe_list.h")
+          if safe_list.is_file():
+              lifted = f"X({target:08X})" in safe_list.read_text(encoding="utf-8")
+              print(f"CFG_TARGET_IN_ZERO_TODO_CLOSURE={'YES' if lifted else 'NO'}")
+          PY
+          else
+            echo "RUNTIME_DISPATCH_FAULT_NOT_RECORDED" | tee -a "$DISPATCH_DIAG"
+          fi
+
           if test "$status" -ne 124 && test "$status" -ne 137; then
             tail -n 240 "$HOST_LOG"
             test -z "$TITLE_LOG" || tail -n 240 "$TITLE_LOG"
@@ -900,6 +1004,7 @@ jobs:
             build/closure-xenia-logs/xenia-full-closure.log
             build/closure-xenia-logs/StrongholdHD.log
             build/closure-xenia-logs/original-pe32-seh-disassembly.txt
+            build/closure-xenia-logs/runtime-dispatch-fault-disassembly.txt
             build/closure-xenia-logs/original-pe32.sha256
           if-no-files-found: warn
           retention-days: 14
