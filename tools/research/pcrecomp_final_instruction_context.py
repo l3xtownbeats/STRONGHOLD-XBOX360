@@ -4,7 +4,11 @@ import argparse, json, hashlib, struct
 from pathlib import Path
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 
-TARGETS=(0x004035D0,0x00536990,0x0053F3E0)
+TARGETS=(
+    0x004035D0, 0x00530960, 0x00530A4E, 0x00536990, 0x0053F3E0,
+    0x0047D010, 0x0047D05D, 0x00464600, 0x00462F00,
+    0x00535706, 0x00536B14,
+)
 
 def parse_pe(pe: bytes):
     """Parse PE32 headers and return bounded section metadata.
@@ -124,7 +128,7 @@ def main():
             unresolved.append(f"0x{target:08X}")
             report["targets"][f"0x{target:08X}"]={"status":"NOT_MAPPED"}
             continue
-        context=disassemble_context(md,data,image_base,sec,target)
+        context=disassemble_context(md,data,image_base,sec,target,after=96)
         report["targets"][f"0x{target:08X}"]={
             "status":"MAPPED","section":sec["name"],"section_va_start":sec["va_start"],
             **context
