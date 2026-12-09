@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate exact CRT roots: FLS fallback, .CRT$XIA initializers, and cleanup funclet."""
+"""Validate exact CRT roots, lock cleanup funclet, and shared-frame SEH epilog alias."""
 from __future__ import annotations
 
 import json
@@ -15,6 +15,8 @@ FLS_BYTES = "ff15f0205500c20400"
 INIT_TABLE_VA = "0x0055272C"
 CLEANUP_VAS = ["0x00542897"]
 CLEANUP_BYTES = "6a0be82bceffff59c3"
+EPILOG_ALIAS_VAS = ["0x00542891"]
+EPILOG_ALIAS_BYTES = "e833cbffffc3"
 INIT_VAS = [
     "0x00534337",
     "0x0053BFCA",
@@ -92,12 +94,28 @@ def main() -> None:
         ("0x0054289f", "c3", "ret", ""),
     ]
     assert "0x00542897" not in [row.get("va") for row in eh3.get("seeds", [])]
+
+    epilog_rows = [row for row in seeds if row.get("kind") == "CRT_SEH_EPILOG_ALIAS"]
+    assert [row.get("va") for row in epilog_rows] == EPILOG_ALIAS_VAS
+    epilog = epilog_rows[0]
+    assert epilog.get("entry_kind") == "alias"
+    assert epilog.get("size_bytes") == 6
+    assert epilog.get("instruction_count") == 2
+    assert epilog.get("bytes") == EPILOG_ALIAS_BYTES
+    assert [
+        (i.get("va"), i.get("bytes"), i.get("mnemonic"), i.get("operand"))
+        for i in epilog.get("instructions", [])
+    ] == [
+        ("0x00542891", "e833cbffff", "call", "0x53f3c9"),
+        ("0x00542896", "c3", "ret", ""),
+    ]
+    assert "0x00542891" not in [row.get("va") for row in eh3.get("seeds", [])]
     assert "0x01641A30" in data.get("policy", "")
     assert "0x0053F282" in data.get("policy", "")
     assert "0x005520F0" in data.get("policy", "")
     assert "0x0055272C" in data.get("policy", "")
     assert "0x00538134" in data.get("policy", "")
-    print("CRT_SEED_MANIFEST_PASS fls=0x0053EE75 crt_init_roots=6 cleanup_funclets=1 table=0x0055272C")
+    print("CRT_SEED_MANIFEST_PASS fls=0x0053EE75 crt_init_roots=6 cleanup_funclets=1 epilog_aliases=1 table=0x0055272C")
 
 
 if __name__ == "__main__":
