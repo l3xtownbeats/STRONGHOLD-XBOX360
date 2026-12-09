@@ -56,6 +56,7 @@ typedef struct {
     uint32_t thread_id;
     uint32_t last_error;
     uint32_t values[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
+    uint32_t fls_values[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     bool active;
 } StrongholdWin32HleTlsThread;
 
@@ -320,6 +321,7 @@ typedef struct StrongholdWin32HleContext {
     StrongholdWin32HleCriticalSectionDiagnostics critical_section_diagnostics;
     StrongholdWin32HlePrivateHeap private_heaps[STRONGHOLD_WIN32_HLE_MAX_PRIVATE_HEAPS];
     bool tls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
+    bool fls_used[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     uint32_t fls_callbacks[STRONGHOLD_WIN32_HLE_TLS_SLOTS];
     StrongholdWin32HleTlsThread tls_threads[STRONGHOLD_WIN32_HLE_TLS_THREADS];
     StrongholdWin32HleCriticalSection critical_sections[64];
