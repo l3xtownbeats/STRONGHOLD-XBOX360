@@ -343,12 +343,31 @@ shared_alias_entry_kinds = {
 }
 if any(kind != "alias" for kind in shared_alias_entry_kinds.values()):
     raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: alias seed catalog entry_kind mismatch")
+shared_block_seed_rows_by_va = {
+    int(row["va"], 16): row for row in shared_block_rows
+}
 shared_block_entry_kinds = {
     f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
     for va in shared_block_vas
 }
-if any(kind != "alias" for kind in shared_block_entry_kinds.values()):
-    raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: block seed catalog entry_kind mismatch")
+shared_block_entry_kind_failures = []
+for va, actual_kind in shared_block_entry_kinds.items():
+    seed_row = shared_block_seed_rows_by_va[int(va, 16)]
+    allowed_kinds = {"alias"}
+    # A CALL-return continuation can also be emitted as an independently
+    # recovered CFG function start. The pinned PE return-site proof is the
+    # only permitted exception; ordinary shared-block seeds remain aliases.
+    if seed_row.get("call_return_evidence"):
+        allowed_kinds.add("start")
+    if actual_kind not in allowed_kinds:
+        shared_block_entry_kind_failures.append(
+            f"{va}: actual={actual_kind!r} allowed={sorted(allowed_kinds)!r}"
+        )
+if shared_block_entry_kind_failures:
+    raise SystemExit(
+        "SHARED_BLOCK_ALIAS_FAIL: block seed catalog entry_kind mismatch: " +
+        repr(shared_block_entry_kind_failures)
+    )
 
 def bounded_instructions(row):
     lo, hi = int(row["address"]), int(row["end"])
