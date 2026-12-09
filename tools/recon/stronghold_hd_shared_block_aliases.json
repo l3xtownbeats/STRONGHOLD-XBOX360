@@ -144,6 +144,45 @@
       "instruction_count_scope": "full_cfg_row_including_control_flow_blocks"
     },
     {
+      "va": "0x0053986E",
+      "kind": "PE32_CRT_SHARED_EPILOG_ALIAS",
+      "host_va": "0x005394DE",
+      "size_bytes": 18,
+      "instruction_count": 9,
+      "bytes": "8d65e05f5e5b8b4dfc33cde817a8ffffc9c3",
+      "branch_evidence": [
+        {
+          "host_va": "0x005394DE",
+          "site_va": "0x00539710",
+          "bytes": "e959010000",
+          "mnemonic": "jmp",
+          "op_str": "0x53986e",
+          "target_va": "0x0053986E"
+        },
+        {
+          "host_va": "0x005394DE",
+          "site_va": "0x00539748",
+          "bytes": "e921010000",
+          "mnemonic": "jmp",
+          "op_str": "0x53986e",
+          "target_va": "0x0053986E"
+        }
+      ],
+      "evidence": "The 18-byte/9-instruction shared CRT epilog is a CFG-confirmed alias entry. Two unconditional branches in the parent function at 0x00539710 and 0x00539748 target this exact VA. The epilog bytes were disassembled directly from the locked Stronghold HD 1.11 PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48322988619,
+        "source_commit": "aa8f3a70c7e4450abbcba82e27c34107c3508226",
+        "caller_guest_vas": [
+          "0x0053E9CA",
+          "0x005394DE",
+          "0x0054E148"
+        ],
+        "dispatch_fault_target": "0x0053986E",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
+    },
+    {
       "va": "0x0053EB00",
       "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
       "host_va": "0x0053EB44",
