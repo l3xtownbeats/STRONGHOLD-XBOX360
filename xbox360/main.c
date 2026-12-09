@@ -966,6 +966,7 @@ static void log_full_closure_guest_context(
                 trace_va == UINT32_C(0x00542A3C) ||
                 trace_va == UINT32_C(0x00542706) ||
                 trace_va == UINT32_C(0x005426E4) ||
+                trace_va == UINT32_C(0x018084D0) ||
                 trace_va == UINT32_C(0xF00002F0)) {
                 const uint32_t mask =
                     cpu->dispatch_trace_stack_read_mask_before[slot];
