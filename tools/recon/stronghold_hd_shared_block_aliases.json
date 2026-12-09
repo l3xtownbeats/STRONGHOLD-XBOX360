@@ -436,6 +436,34 @@
       ],
       "evidence": "The callback wrapper's unconditional jump at 0x0053E9C5 reaches this 15-byte common epilog.",
       "entry_kind": "alias"
+    },
+    {
+      "va": "0x00534413",
+      "kind": "PE32_CRT_SHARED_BLOCK_ALIAS",
+      "host_va": "0x005343B4",
+      "size_bytes": 1,
+      "instruction_count": 1,
+      "bytes": "56",
+      "branch_evidence": [
+        {
+          "host_va": "0x005343B4",
+          "site_va": "0x005343CE",
+          "bytes": "7543",
+          "mnemonic": "jne",
+          "op_str": "0x534413",
+          "target_va": "0x00534413"
+        }
+      ],
+      "fallthrough_va": "0x00534414",
+      "evidence": "The exact one-byte PUSH ESI alias at 0x00534413 is a CFG-confirmed interior entry inside the Stronghold HD 1.11 callback/function beginning at 0x005343B4. The parent conditional branch at 0x005343CE (75 43) targets this exact entry. CI verifies the single entry byte, branch provenance, fallthrough and CFG entry_kind against the locked PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48334911588,
+        "source_commit": "5090483be4c6993a6e9b236455b9539bf62cde34",
+        "preceding_guest_va": "0x0053F384",
+        "dispatch_fault_target": "0x00534413",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
     }
   ]
 }
