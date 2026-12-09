@@ -127,8 +127,8 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
 
     /* Equal numeric indices must still address independent TLS/FLS values. */
-    invoke(&cpu, &memory, &dispatch, 0x00400040u, NULL, 0u);
-    const uint32_t independent_tls_index = cpu.gpr[STRONGHOLD_X86_EAX];
+    /* TLS index 0 is already allocated by the preceding TlsAlloc call. */
+    const uint32_t independent_tls_index = 0u;
     args[0] = 0u; /* FlsAlloc(NULL) still consumes its callback argument. */
     invoke(&cpu, &memory, &dispatch, 0x0040005Cu, args, 1u);
     const uint32_t fls_index = cpu.gpr[STRONGHOLD_X86_EAX];
