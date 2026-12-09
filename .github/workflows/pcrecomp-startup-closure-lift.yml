@@ -14,6 +14,7 @@ on:
       - "tools/recon/stronghold_hd_crt_seed_functions.json"
       - "tools/recon/stronghold_hd_shared_epilog_aliases.json"
       - "tools/recon/stronghold_hd_shared_block_aliases.json"
+      - "tools/recon/stronghold_hd_runtime_indirect_seeds.json"
       - "tools/recon/build_stronghold_full_closure.py"
       - "tools/tests/test_stronghold_hd_crt_seed_manifest.py"
       - "tools/tests/test_stronghold_hd_shared_epilog_aliases.py"
@@ -95,6 +96,7 @@ jobs:
             tools/recon/stronghold_hd_crt_seed_functions.json
             tools/recon/stronghold_hd_shared_epilog_aliases.json
             tools/recon/stronghold_hd_shared_block_aliases.json
+            tools/recon/stronghold_hd_runtime_indirect_seeds.json
             tools/recon/build_stronghold_full_closure.py
             tools/tests/test_stronghold_hd_eh3_seed_manifest.py
             tools/tests/test_stronghold_hd_crt_seed_manifest.py
