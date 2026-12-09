@@ -343,11 +343,11 @@ def build():
                                     t not in insn_addrs
                                 )
 
-        # A PE may place a jump table in .text immediately before its arm code.
-        # Linear decoding then lets a bogus table instruction consume the first
-        # byte of a real arm. Re-decode those mid-instruction in-function arms
-        # as bounded side blocks. Inline only a block that reaches a terminator
-        # or joins a known instruction boundary; unknown blocks still dispatch.
+        # Some PE jump-table arms begin in the middle of a linear decode.
+        # Decode those entries as out-of-line side blocks. Do not merge their
+        # instructions into insns: the bogus linear instruction may overlap the
+        # real block, and sorted merging would emit both versions of the bytes.
+        side_blocks = []
         side_insns = {}
         pending_side_targets = sorted(switch_targets)
         decoded_side_targets = set()
@@ -363,14 +363,24 @@ def build():
             offset = target - start
             if offset < 0 or offset >= len(code):
                 continue
+            if target in insn_addrs:
+                labels.add(target)
+                continue
+            if target in side_insns:
+                labels.add(target)
+                continue
 
             block = []
+            join_addr = None
             terminated = False
             for item in self.md.disasm(code[offset:], target):
                 if item.address >= image_code_end:
                     break
-                if item.address != target and item.address in insn_addrs:
-                    labels.add(item.address)
+                if item.address != target and (
+                        item.address in insn_addrs or
+                        item.address in side_insns):
+                    join_addr = item.address
+                    labels.add(join_addr)
                     terminated = True
                     break
                 block.append(item)
@@ -382,7 +392,8 @@ def build():
                         branch_target = int(item.operands[0].imm)
                         if start <= branch_target < image_code_end:
                             labels.add(branch_target)
-                            if branch_target not in insn_addrs:
+                            if (branch_target not in insn_addrs and
+                                    branch_target not in side_insns):
                                 pending_side_targets.append(branch_target)
                     terminated = True
                     break
@@ -393,29 +404,52 @@ def build():
                             branch_target = int(operand.imm)
                             if start <= branch_target < image_code_end:
                                 labels.add(branch_target)
-                                if branch_target not in insn_addrs:
+                                if (branch_target not in insn_addrs and
+                                        branch_target not in side_insns):
                                     pending_side_targets.append(branch_target)
                 if len(block) >= 64:
                     break
 
-            if not terminated:
+            if not terminated or not block:
                 continue
 
             labels.add(target)
             for item in block:
-                if item.address not in insn_addrs:
-                    side_insns[item.address] = item
-                    insn_addrs.add(item.address)
-
-        if side_insns:
-            insns.extend(side_insns.values())
-            insns.sort(key=lambda item: item.address)
+                side_insns[item.address] = item
+            side_blocks.append((target, block, join_addr))
 
         out = []
 """
     if text.count(jump_table_anchor) != 1:
         raise SystemExit("pcrecomp source drift: jump-table CFG anchors missing or ambiguous")
     text = text.replace(jump_table_anchor, jump_table_replacement, 1)
+
+    # Emit the recovered mid-instruction arms out of line. Each block either
+    # returns, jumps to another labelled block, or explicitly joins the main
+    # linear decode. This preserves the guest epilogue ABI and skips overlapped
+    # bogus instructions from the table's linear disassembly.
+    side_block_emit_anchor = (
+        '        out.append("}")\n'
+        '        return "\\n".join(out)\n'
+    )
+    side_block_emit_insert = (
+        '        for block_start, block_insns, join_addr in side_blocks:\n'
+        '            out.append(f"L_{block_start:08X}:")\n'
+        '            for side_ins in block_insns:\n'
+        '                if side_ins.address in labels and side_ins.address != block_start:\n'
+        '                    out.append(f"L_{side_ins.address:08X}:")\n'
+        '                if start in (0x00460D20, 0x00530960, 0x0047D010, 0x00533FA0, 0x00464600, 0x00462F00, 0x00464520, 0x00462D30, 0x00535701, 0x00534E0D, 0x0053490A, 0x00459EC0, 0x00460400, 0x005345F2, 0x00534095, 0x00536003, 0x00539E35, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053F6DE, 0x0053F7A1, 0x00540885, 0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C, 0x00543195, 0x00544CEC):\n'
+        '                    out.append(f"    c->eip = 0x{side_ins.address:08X}u;")\n'
+        '                for line in self.translate(side_ins, labels):\n'
+        '                    out.append(f"    {line:<60} /* {side_ins.address:08X}: {side_ins.mnemonic} {side_ins.op_str} */")\n'
+        '            if join_addr is not None:\n'
+        '                out.append(f"    goto L_{join_addr:08X};")\n'
+        '        out.append("}")\n'
+        '        return "\\n".join(out)\n'
+    )
+    if text.count(side_block_emit_anchor) != 1:
+        raise SystemExit("pcrecomp source drift: side-block emission anchors missing or ambiguous")
+    text = text.replace(side_block_emit_anchor, side_block_emit_insert, 1)
 
 
     # Track exact guest instruction addresses through the FLS capability
@@ -450,7 +484,7 @@ def build():
         "sse_128bit_moves": "if m in SSE_MOV128:",
         "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
         "fault_path_instruction_eip": "if start in (0x00460D20, 0x00530960, 0x0047D010, 0x00533FA0, 0x00464600, 0x00462F00, 0x00464520, 0x00462D30, 0x00535701, 0x00534E0D, 0x0053490A, 0x00459EC0, 0x00460400, 0x005345F2, 0x00534095, 0x00536003, 0x00539E35, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053F6DE, 0x0053F7A1, 0x00540885, 0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C, 0x00543195, 0x00544CEC)",
-        "mid_instruction_jump_table_side_blocks": "side_insns = {}",
+        "mid_instruction_jump_table_side_blocks": "side_blocks = []",
         "eh3_instruction_eip_emit": 'out.append(f"    c->eip = 0x{ins.address:08X}u;")',
     }
     missing = [name for name, needle in required_patterns.items() if needle not in text]
