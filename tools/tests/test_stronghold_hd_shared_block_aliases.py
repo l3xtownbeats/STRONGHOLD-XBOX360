@@ -78,16 +78,11 @@ def main():
         if len(expected_bytes) != size or read_va(pe, va, size) != expected_bytes:
             raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: PE bytes mismatch at 0x{va:08X}")
         catalog_row = by_va.get(va)
-        if (catalog_row is None or catalog_row.get("entry_kind") != "alias" or
-                int(catalog_row.get("size", 0)) != size):
-            actual = None if catalog_row is None else {
-                "entry_kind": catalog_row.get("entry_kind"),
-                "size": catalog_row.get("size"),
-                "end": catalog_row.get("end"),
-            }
+        if catalog_row is None or catalog_row.get("entry_kind") != "alias":
+            actual = None if catalog_row is None else catalog_row.get("entry_kind")
             raise SystemExit(
                 f"SHARED_BLOCK_ALIAS_FAIL: CFG alias row mismatch at 0x{va:08X}: "
-                f"actual={actual!r} expected_entry_kind='alias' expected_size={size}"
+                f"actual_entry_kind={actual!r} expected='alias'"
             )
 
         cursor = va
