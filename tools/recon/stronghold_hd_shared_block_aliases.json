@@ -117,7 +117,7 @@
       "va": "0x0053E9CA",
       "kind": "PE32_CRT_CALLBACK_REENTRY_ALIAS",
       "host_va": "0x0053E993",
-      "size_bytes": 418,
+      "size_bytes": 310,
       "instruction_count": 141,
       "catalog_span_verified": true,
       "branch_evidence": [
@@ -130,7 +130,7 @@
           "target_va": "0x0053E9CA"
         }
       ],
-      "evidence": "The complete 418-byte/141-instruction CFG alias runs from 0x0053E9CA through the function epilogue ending at 0x0053EB6B (exclusive end 0x0053EB6C). It is entered by the JNE at 0x0053E9BA. The full span is checked instruction-by-instruction against the pinned Stronghold HD 1.11 PE32.",
+      "evidence": "The dispatchable alias entry interval is 310 bytes [0x0053E9CA, 0x0053EB00), entered by the JNE at 0x0053E9BA. The CFG catalog row carries wider control-flow context through 0x0053EB6C and 141 decoded instructions; CI verifies each catalog instruction against the pinned PE and proves exact gapless byte coverage of this 310-byte entry interval.",
       "runtime_evidence": {
         "workflow_run_id": 48317933182,
         "source_commit": "d24ffff37679412525dfb41e48279feff6dd621f",
@@ -139,7 +139,9 @@
         "exception_code": "0xE0000003"
       },
       "entry_kind": "alias",
-      "catalog_end_va": "0x0053EB6C"
+      "catalog_end_va": "0x0053EB00",
+      "catalog_row_end_va": "0x0053EB6C",
+      "instruction_count_scope": "full_cfg_row_including_control_flow_blocks"
     },
     {
       "va": "0x0053EB00",
