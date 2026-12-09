@@ -100,10 +100,12 @@ assert "source=synthetic_kernel32_export" in source
 
 # The startup PE has a local CRT SEH handler installed by an immediate PUSH,
 # not a CALL. Keep its explicit closure seed and verified frame window in sync.
+closure_builder = Path("tools/recon/build_stronghold_full_closure.py").read_text(encoding="utf-8")
 closure_workflow = Path(".github/workflows/pcrecomp-startup-closure-lift.yml").read_text(encoding="utf-8")
 seh_dispatch = Path("xbox360/win32_seh_dispatch.c").read_text(encoding="utf-8")
 seh_test = Path("xbox360/tests/test_win32_seh.c").read_text(encoding="utf-8")
-assert "seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)" in closure_workflow
+assert "seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)" in closure_builder
+assert "python tools/recon/build_stronghold_full_closure.py" in closure_workflow
 assert "{ UINT32_C(0x0053F3E0), -0x04, 0x10 }" in seh_dispatch
 assert "LOCKED_LOCAL_HANDLER = 0x0053F3E0u" in seh_test
 assert "diagnostic.frame_minimum_offset == -4" in seh_test
