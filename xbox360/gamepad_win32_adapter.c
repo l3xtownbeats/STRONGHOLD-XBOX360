@@ -11,7 +11,7 @@ enum {
     VK_RIGHT = 0x27,
     VK_DOWN = 0x28,
     VK_P = 0x50,
-    VK_1 = 0x31,
+    VK_0 = 0x30,
     VK_9 = 0x39,
     MOUSE_LEFT = 1u,
     MOUSE_RIGHT = 2u,
@@ -37,8 +37,7 @@ static int32_t cursor_pixels(int32_t value_fp)
 
 static uint8_t group_virtual_key(uint8_t group)
 {
-    return group >= 1u && group <= 9u
-        ? (uint8_t)(VK_1 + group - 1u) : 0u;
+    return group <= 9u ? (uint8_t)(VK_0 + group) : 0u;
 }
 
 bool stronghold_gamepad_win32_apply(
@@ -64,7 +63,7 @@ bool stronghold_gamepad_win32_apply(
     /* Stronghold HD assigns groups with Ctrl+number and recalls them with
      * the number alone. Emit a one-frame key chord only on a resolved group
      * event; never turn a held D-pad direction into repeated keyboard input. */
-    for (uint8_t key = VK_1; key <= VK_9; ++key)
+    for (uint8_t key = VK_0; key <= VK_9; ++key)
         set_key(guest, key, false);
     const uint32_t group_actions = STRONGHOLD_ACTION_GROUP_SELECT |
         STRONGHOLD_ACTION_GROUP_PREV | STRONGHOLD_ACTION_GROUP_NEXT |
