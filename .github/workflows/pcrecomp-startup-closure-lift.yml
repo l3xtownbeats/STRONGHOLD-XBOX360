@@ -237,38 +237,6 @@ jobs:
           print("CFG_CATALOG_CACHE_HIT=PASS")
           PY
           ) || true
-          missing_aliases=0
-          for va in 0x00542897 0x00542891 0x00544DA1 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
-            if ! grep -qi "^$va " build/closure/catalog/funcs.txt 2>/dev/null; then
-              missing_aliases=1
-            fi
-          done
-          if [[ "$missing_aliases" -ne 0 ]]; then
-            echo "CFG_CATALOG_REBUILD_FOR_SHARED_EPILOG_ALIASES=PASS"
-            rm -rf build/closure/catalog
-            python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
-              --out-dir build/closure/catalog --full \
-              --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
-              --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
-          else
-            echo "CFG_CATALOG_SHARED_EPILOG_ALIAS_CACHE_HIT=PASS"
-          fi
-          python3 - <<'PY'
-          from pathlib import Path
-          text = Path("third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py").read_text(encoding="utf-8")
-          required = {
-              "fimul": "stronghold_x87_fimul_m32",
-              "sti": "c->eflags |= STRONGHOLD_X86_IF",
-              "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
-              "insb": "stronghold_x86_insb",
-          }
-          for name, needle in required.items():
-              ok = needle in text
-              print(f"FINAL_LIFTER_PATTERN_{name.upper()}={'PASS' if ok else 'FAIL'}")
-              if not ok:
-                  raise SystemExit(f"FINAL_LIFTER_PATTERN_FAIL:{name}:{needle}")
-          PY
-          sha256sum third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
           python - <<'PY'
           import json
           from pathlib import Path
@@ -318,6 +286,38 @@ jobs:
           crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_manifest.get("seeds", []))
           print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
           PY
+          missing_aliases=0
+          for va in 0x00542897 0x00542891 0x00544DA1 0x00536B14 0x00536B1C 0x00536B28 0x00536B3C 0x00536CB0 0x00536CB8 0x00536CC8 0x00536CDC; do
+            if ! grep -qi "^$va " build/closure/catalog/funcs.txt 2>/dev/null; then
+              missing_aliases=1
+            fi
+          done
+          if [[ "$missing_aliases" -ne 0 ]]; then
+            echo "CFG_CATALOG_REBUILD_FOR_SHARED_EPILOG_ALIASES=PASS"
+            rm -rf build/closure/catalog
+            python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+              --out-dir build/closure/catalog --full \
+              --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
+              --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
+          else
+            echo "CFG_CATALOG_SHARED_EPILOG_ALIAS_CACHE_HIT=PASS"
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path("third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py").read_text(encoding="utf-8")
+          required = {
+              "fimul": "stronghold_x87_fimul_m32",
+              "sti": "c->eflags |= STRONGHOLD_X86_IF",
+              "cli": "c->eflags &= ~STRONGHOLD_X86_IF",
+              "insb": "stronghold_x86_insb",
+          }
+          for name, needle in required.items():
+              ok = needle in text
+              print(f"FINAL_LIFTER_PATTERN_{name.upper()}={'PASS' if ok else 'FAIL'}")
+              if not ok:
+                  raise SystemExit(f"FINAL_LIFTER_PATTERN_FAIL:{name}:{needle}")
+          PY
+          sha256sum third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py
 
       - name: Resolve statically provable indirect CALL targets
         shell: bash
