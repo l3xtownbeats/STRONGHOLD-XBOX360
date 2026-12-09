@@ -635,3 +635,29 @@ A full playable port has NOT been achieved. The 1,559-function PCRecomp direct-c
 - Runtime root 0x00550E66 — это доказанное включение функции в closure, а не доказательство завершённой игры.
 - WinMain → полноценный игровой цикл, реальный первый игровой кадр с оригинальной логикой/рендером, игровой контроллер, звук, сохранения, продолжительная стабильность и физический запуск на FreeBoot/RGH/JTAG остаются отдельными незакрытыми критериями.
 - Никакая сборка не обозначается как 100% playable до прохождения этих критериев. Physical Xbox 360 test device в текущей сессии не подключён.
+
+
+---
+
+## REV.14 — Исполнение CRT C++ initializer table и следующий closure root (2026-12-09)
+
+### Результат Full Closure run #598
+
+- Run 48344488822, commit b534391f285729f0b12158f56ba73e3c33c3fb0f: точная PE32 CFG-подготовка, 18 shared-block aliases, статически доказанные indirect-call targets, аудит 70-slot dispatch table, fail-closed direct-call lift, zero-TODO проверки, host object compile, Xenon/PPC compile, XSDK build и isolated guest XEX link завершились PASS.
+- Xenia запустила оригинальный PE32 guest и дошла до исполнения C++ initializer loop в функции 0x005381C7. Первый вызов 0x00550E66 завершился нормально; следующий слот 0x00552324 содержал target 0x00550E88, который остановил dispatcher: exception 0xE0000003.
+- 0x00550E88 — точный CFG function start, 22 байта / 6 инструкций; байты b998156401e8c81dfeff688e175500e80635feff59c3. Отдельных direct incoming branch нет: вызов идёт из подтверждённого косвенного цикла CRT initializer table.
+- TLS/FLS namespaces, PTD, heap, static critical sections и CRT lock диагностика в том же Xenia run оставались валидными; проверка TLS/FLS gate стала fail только потому, что guest остановился после найденного dispatch target.
+
+### Исправленная модель CRT initializer roots в текущем main
+
+- Commit d9a0a0daeae30224dff90746ddf7ed84e1a56dd5 добавил независимую проверку PE `.CRT` initializer table: начало 0x0055231C, первый callable slot 0x00552320, конец exclusive 0x00552728, 259 DWORD slots (первый — null), 258 уникальных callable targets.
+- Таблица фиксируется по SHA-256 исходных PE-байтов: f3855469de7f8df92253aad86c6e5c21b215b4f2bac70921ec0ad3c4f06fb03c. Каждый target обязан существовать как CFG `start` в executable `.text`, иметь положительный размер и совпадающие entry bytes; call-loop opcode bytes также сверяются с оригинальным PE.
+- 0x00550E66 и 0x00550E88 теперь относятся к полной таблице из 258 CRT C++ initializer roots, а не к списку двух delay-load dispatch roots. Commit 2ad5bd276a1b10521504cabeaab9d0ea3e3a4e9c убрал 0x00550E66 из delay-load root list и закрепил это разделение тестом. Это заменяет упрощённую классификацию в REV.13.
+- Дополнительно commit f4610539e83ea5ea08204c88b9c50930324c5aa3 исправил нормализацию PE section name при аудите `.text`; актуальный скрипт сравнивает байты и диапазоны функции до добавления корней.
+- Full Closure run на актуальном commit 2ad5bd276a1b10521504cabeaab9d0ea3e3a4e9c поставлен в очередь/запущен отдельно; Xenia результат для полного 258-root table ещё не получен.
+
+### Что не менялось и что ещё не доказано
+
+- Исходные MAP, миссии, кампании, GM1/TGX, текстовые ресурсы, звук и архивы оригинальной игры не менялись.
+- Успешная компиляция и линковка полного PE32 closure подтверждена, но запуск guest пока не прошёл весь initializer table. Полноценный игровой цикл, первая игровая миссия, игровой ввод, игровой звук, сохранения/загрузка, длительный soak и физическая проверка FreeBoot/RGH/JTAG остаются незакрытыми.
+- Стандартный diagnostic XEX и 14-секундный Xenia survival smoke не считаются подтверждением играбельности. Физическая Xbox 360 в этой сессии не подключена.
