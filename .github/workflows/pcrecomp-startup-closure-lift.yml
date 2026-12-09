@@ -556,7 +556,7 @@ jobs:
                   any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
               raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: observed delay-load thunks must be zero-TODO lifted")
-          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=2 zero_todo=2")
+          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=3 zero_todo=3")
           expected_forward_vas = [
               "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
           ]
