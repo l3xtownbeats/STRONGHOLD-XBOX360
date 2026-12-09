@@ -41,9 +41,13 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
           sparse-checkout: |
             ARHIVE/Stronghold HD.part*.rar
+            ARHIVE_LOCK.json
             README.md
             tools/release/inspect_xex2.py
             tools/release/verify_split_release.py
+            tools/release/stage_hd_owner_media.py
+            tools/release/verify_hd_media_manifest.py
+            tools/research/audit_hd_source_media.py
           sparse-checkout-cone-mode: false
 
       - name: Install archive tools
@@ -51,8 +55,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq p7zip-full zip unzip
+          sudo apt-get install -y -qq p7zip-full zip unzip ffmpeg
           7z
+          ffprobe -version | head -n 1
           zip -v | head -2
 
       - name: Probe exact full-closure XEX artifact before download
@@ -78,11 +83,43 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
 
+      - name: Resolve and verify manual full-closure run artifact
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        id: manual_closure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.inputs.closure_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_json="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RUN_ID")"
+          read -r workflow_path head_branch conclusion head_sha < <(python3 -c '
+          import json,sys
+          r=json.load(sys.stdin)
+          print(r.get("path",""), r.get("head_branch",""), r.get("conclusion",""), r.get("head_sha",""))
+          ' <<< "$run_json")
+          test "$workflow_path" = ".github/workflows/pcrecomp-startup-closure-lift.yml"
+          test "$head_branch" = "main"
+          test "$conclusion" = "success"
+          [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]
+          expected="StrongholdHD-Direct-Call-Closure-Lift-$head_sha"
+          artifact_json="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RUN_ID/artifacts?per_page=100")"
+          EXPECTED_NAME="$expected" python3 -c '
+          import json,os,sys
+          d=json.load(sys.stdin)
+          name=os.environ["EXPECTED_NAME"]
+          if not any(a.get("name")==name and not a.get("expired",False) for a in d.get("artifacts",[])):
+              raise SystemExit("JTAG_MANUAL_CLOSURE_ARTIFACT_MISSING: "+name)
+          ' <<< "$artifact_json"
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$expected" >> "$GITHUB_OUTPUT"
       - name: Download successful full-closure XEX2 artifact for manual pack
         if: ${{ github.event_name == 'workflow_dispatch' }}
         uses: actions/download-artifact@v4
         with:
-          name: StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.inputs.closure_run_id }}
+          name: ${{ steps.manual_closure.outputs.artifact_name }}
           path: build-artifact
           run-id: ${{ github.event.inputs.closure_run_id }}
           github-token: ${{ github.token }}
@@ -91,7 +128,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -d build-artifact || { echo "JTAG_PACK_SKIP: triggering closure run had no downloadable XEX artifact"; exit 0; }
+          test -d build-artifact || { echo "JTAG_PACK_FAIL: no downloadable artifact from the verified full-closure run" >&2; exit 1; }
           test "$(find build-artifact -type f -name StrongholdHD.xex | wc -l)" -eq 1
       - name: Extract and validate primary XEX
         shell: bash
@@ -134,6 +171,26 @@ jobs:
           # (KERNEL32/USER32/DDRAW/MSS/Bink/etc.); never ship native PC DLLs.
           find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete
 
+      - name: Audit and stage exact HD-owned WAV/RAW/BIK source media
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/audit_hd_source_media.py \
+            --root hd-extract \
+            --lock ARHIVE_LOCK.json \
+            --output stage/hd-source-media-audit.json \
+            --revision "$GITHUB_SHA" \
+            --rar-tested
+          python3 tools/release/stage_hd_owner_media.py \
+            --source-root hd-extract \
+            --audit-json stage/hd-source-media-audit.json \
+            --data-root stage/StrongholdHD/GameData \
+            --output-manifest stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
+          python3 tools/release/verify_hd_media_manifest.py \
+            stage/StrongholdHD/GameData \
+            stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
+          test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256SUMS.txt
+
       - name: Assert GameData contains the real original HD runtime content
         shell: bash
         run: |
@@ -144,11 +201,13 @@ jobs:
           test -d stage/StrongholdHD/GameData/gm || true
           test -d stage/StrongholdHD/GameData/gfx || true
           test -d stage/StrongholdHD/GameData/maps || true
+          test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
+          test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256SUMS.txt
           files="$(find stage/StrongholdHD/GameData -type f | wc -l)"
           bytes="$(du -sb stage/StrongholdHD/GameData | cut -f1)"
           test "$files" -gt 100
           test "$bytes" -gt 1000000
-          echo "GAMEDATA_STAGE_PASS files=$files bytes=$bytes"
+          echo "GAMEDATA_STAGE_PASS files=$files bytes=$bytes original_hd_media=1933_WAV+41_RAW+95_BIK"
 
       - name: Generate release manifest and enforce one-XEX boundary
         shell: bash
