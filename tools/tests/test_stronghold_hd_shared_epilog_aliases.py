@@ -15,6 +15,7 @@ MANIFEST = ROOT / "tools/recon/stronghold_hd_shared_epilog_aliases.json"
 EXPECTED_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
 EXPECTED_SIZE = 2_787_616
 EXPECTED = {
+    "0x0054841C": ("PE32_ALLOCATOR_SHARED_EPILOG_ALIAS", "0x00548306", 8, 3, "8bc3e8a66fffffc3", None),
     "0x00542891": ("PE32_CRT_SEH_EPILOG_ALIAS", "0x00542706", 6, 2, "e833cbffffc3", None),
     "0x00544DA1": ("PE32_CRT_SEH_EPILOG_ALIAS", "0x00544CEC", 16, 4, "c745fcfeffffff8b45e0e819a6ffffc3", None),
     "0x00536B14": ("PE32_MEMMOVE_EPILOG_ALIAS", "0x00536990", 7, 5, "8b45085e5fc9c3", "0x00536B04"),
@@ -121,8 +122,22 @@ def main() -> None:
     policy = data.get("policy", "")
     assert "0x00536990" in policy
     assert "forward and backward indirect jump tables" in policy
-    print("SHARED_EPILOG_ALIAS_MANIFEST_PASS crt_aliases=2 memmove_aliases=8 total=10")
+    assert "0x0054841C" in policy
+    assert "four conditional branches" in policy
+    print("SHARED_EPILOG_ALIAS_MANIFEST_PASS crt_aliases=2 allocator_aliases=1 memmove_aliases=8 total=11")
     if args.exe is not None:
+        raw = args.exe.read_bytes()
+        if len(raw) != EXPECTED_SIZE or hashlib.sha256(raw).hexdigest() != EXPECTED_SHA256:
+            raise SystemExit("SHARED_EPILOG_ALIAS_FAIL: pinned PE32 identity mismatch")
+        for row in seeds:
+            actual = read_pe_va(raw, int(row["va"], 16), row["size_bytes"])
+            expected = bytes.fromhex(row["bytes"])
+            if actual != expected:
+                raise SystemExit(
+                    f"SHARED_EPILOG_ALIAS_FAIL: byte mismatch at {row['va']}: "
+                    f"expected={expected.hex()} actual={actual.hex()}"
+                )
+        print(f"SHARED_EPILOG_ALIAS_BYTES_PASS aliases={len(seeds)}")
         validate_forward_memmove_jump_table(args.exe)
 
 
