@@ -26,7 +26,15 @@ def main() -> None:
     assert "runtime log: NtCreateFile failed on all %u paths" in body
     assert 'runtime_log_line("INFO", "TITLE_START", STATUS_SUCCESS);' in body
 
-    print("PASS: runtime crash logger falls back to cache before optional device storage")
+    closure_workflow = (
+        ROOT / ".github/workflows/pcrecomp-startup-closure-lift.yml"
+    ).read_text(encoding="utf-8")
+    assert '--cache_root="$CACHE_ROOT"' in closure_workflow
+    assert "--mount_cache=true" in closure_workflow, (
+        "full-closure Xenia invocation must explicitly mount cache:"
+    )
+
+    print("PASS: runtime crash logger cache fallback and Xenia cache mount are guarded")
 
 
 if __name__ == "__main__":
