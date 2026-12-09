@@ -520,6 +520,57 @@ jobs:
                           found[ea] = ins
               return [found[ea] for ea in sorted(found)]
 
+          # Index every decoded instruction boundary so an out-of-range
+          # branch to a CFG block that lacks its own catalog row can be
+          # materialized as a minimal alias entry.
+          block_candidates = {}
+          for owner in rows:
+              for block in owner.get("blocks", []):
+                  for ins in block.get("instructions", []):
+                      block_candidates.setdefault(int(ins["address"]), []).append((owner, block))
+
+          synthetic_branch_aliases = []
+          def materialize_branch_alias(target, caller_va):
+              candidates = block_candidates.get(target, [])
+              if not candidates:
+                  return None
+              owner, block = next(
+                  ((candidate_owner, candidate_block)
+                   for candidate_owner, candidate_block in candidates
+                   if int(candidate_owner["address"]) == caller_va),
+                  candidates[0],
+              )
+              block_end = int(block["end"])
+              instructions = [
+                  ins for ins in block.get("instructions", [])
+                  if target <= int(ins["address"]) < block_end
+              ]
+              if block_end <= target or not instructions or int(instructions[0]["address"]) != target:
+                  return None
+              alias_block = {
+                  "start": target,
+                  "end": block_end,
+                  "instructions": instructions,
+              }
+              alias_row = dict(owner)
+              alias_row.update({
+                  "address": target,
+                  "end": block_end,
+                  "size": block_end - target,
+                  "entry_kind": "alias",
+                  "name": f"direct_branch_alias_{target:08X}",
+                  "blocks": [alias_block],
+              })
+              by_va[target] = alias_row
+              synthetic_branch_aliases.append({
+                  "target_va": f"0x{target:08X}",
+                  "owner_va": f"0x{int(owner['address']):08X}",
+                  "size_bytes": block_end - target,
+                  "instruction_count": len(instructions),
+                  "caller_va": f"0x{caller_va:08X}",
+              })
+              return alias_row
+
           reachable, pending = set(), list(seeds)
           indirect = 0
           direct_refs = 0
@@ -535,7 +586,7 @@ jobs:
                   continue
               row = by_va.get(va)
               if row is None:
-                  raise SystemExit(f"CLOSURE_FAIL: control-flow target {va:#010x} absent from start catalog")
+                  raise SystemExit(f"CLOSURE_FAIL: control-flow target {va:#010x} absent from catalog/CFG")
               reachable.add(va)
               row_lo, row_hi = int(row["address"]), int(row["end"])
               for ins in bounded_instructions(row):
@@ -559,10 +610,10 @@ jobs:
                           })
                       continue
 
-                  # A function may end in the catalog before a shared tail
-                  # block. If a direct JMP/Jcc leaves its declared range and
-                  # lands on another catalog entry, that entry is part of the
-                  # reachable control-flow closure and must be registered.
+                  # Shared tail blocks and split CFG blocks may lie outside
+                  # the row's contiguous size. Follow direct JMP/Jcc targets
+                  # and create a bounded alias from a catalogued instruction
+                  # when no standalone function row exists.
                   if mnemonic.startswith("j") or mnemonic in {"loop", "loope", "loopne"}:
                       if not re.fullmatch(r"0x[0-9a-fA-F]+", operand):
                           continue
@@ -573,14 +624,17 @@ jobs:
                           continue
                       direct_branch_refs += 1
                       direct_branch_target_counts[target] += 1
+                      target_row = by_va.get(target)
+                      if target_row is None:
+                          target_row = materialize_branch_alias(target, va)
                       direct_branch_sites.append({
                           "caller_va": f"0x{va:08X}",
                           "site_va": f"0x{int(ins['address']):08X}",
                           "target_va": f"0x{target:08X}",
                           "mnemonic": mnemonic,
-                          "target_entry_kind": by_va.get(target, {}).get("entry_kind"),
+                          "target_entry_kind": target_row.get("entry_kind") if target_row else None,
                       })
-                      if target in by_va:
+                      if target_row is not None:
                           if target not in reachable:
                               pending.append(target)
                       else:
@@ -593,7 +647,7 @@ jobs:
 
           if missing_direct_branch_targets:
               raise SystemExit(
-                  "CLOSURE_FAIL: out-of-range direct branch targets missing from catalog "
+                  "CLOSURE_FAIL: out-of-range direct branch targets missing from catalog and CFG "
                   + repr(missing_direct_branch_targets[:20])
               )
           if 0x00544DA1 not in reachable:
@@ -713,6 +767,8 @@ jobs:
                       for target, count in sorted(direct_branch_target_counts.items())
                   },
                   "direct_branch_target_records": direct_branch_sites,
+                  "synthetic_branch_alias_count": len(synthetic_branch_aliases),
+                  "synthetic_branch_aliases": synthetic_branch_aliases,
                   "indirect_call_sites": indirect,
                   "indirect_call_records": indirect_sites,
                   "static_indirect_resolution": {
