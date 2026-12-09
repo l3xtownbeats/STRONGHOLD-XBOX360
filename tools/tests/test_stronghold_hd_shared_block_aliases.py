@@ -80,7 +80,15 @@ def main():
         catalog_row = by_va.get(va)
         if (catalog_row is None or catalog_row.get("entry_kind") != "alias" or
                 int(catalog_row.get("size", 0)) != size):
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG alias row mismatch at 0x{va:08X}")
+            actual = None if catalog_row is None else {
+                "entry_kind": catalog_row.get("entry_kind"),
+                "size": catalog_row.get("size"),
+                "end": catalog_row.get("end"),
+            }
+            raise SystemExit(
+                f"SHARED_BLOCK_ALIAS_FAIL: CFG alias row mismatch at 0x{va:08X}: "
+                f"actual={actual!r} expected_entry_kind='alias' expected_size={size}"
+            )
 
         cursor = va
         encoded = bytearray()
