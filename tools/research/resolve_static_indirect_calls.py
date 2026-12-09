@@ -89,10 +89,13 @@ def in_text(va: int) -> bool:
     return IMAGE_LO <= va < IMAGE_HI
 
 
-def eff_addr(insn, consts: dict[str, int]) -> int | None:
-    if not insn.operands or insn.operands[0].type != CS_OP_MEM:
+def eff_addr(insn, consts: dict[str, int], op=None) -> int | None:
+    if op is None:
+        if not insn.operands:
+            return None
+        op = insn.operands[0]
+    if op.type != CS_OP_MEM:
         return None
-    op = insn.operands[0]
     mem = op.mem
     value = mem.disp & 0xFFFFFFFF
     if mem.base:
@@ -114,7 +117,7 @@ def source_constant(pe: pefile.PE, insn, src_op, consts: dict[str, int]) -> int 
     if src_op.type == CS_OP_REG:
         return consts.get(insn.reg_name(src_op.reg))
     if src_op.type == CS_OP_MEM:
-        addr = eff_addr(insn, consts)
+        addr = eff_addr(insn, consts, src_op)
         if addr is None:
             return None
         value = image_ptr(pe, addr)
@@ -167,6 +170,7 @@ def resolve_function(
                 })
                 for reg in CALLER_SAVED:
                     consts.pop(reg, None)
+                    iat_provenance.pop(reg, None)
                 continue
             iat_slot = None
             if op.type == CS_OP_REG:
@@ -239,18 +243,19 @@ def resolve_function(
         if m == "mov" and len(ops) == 2 and ops[0].type == CS_OP_REG:
             dst = insn.reg_name(ops[0].reg)
             src = ops[1]
+            # Resolve the source using the pre-instruction register state:
+            # MOV may overwrite its own base register (e.g. MOV EAX,[EAX+..]).
+            source_va = eff_addr(insn, consts, src) if src.type == CS_OP_MEM else None
             value = source_constant(pe, insn, src, consts)
+            inherited_iat_slot = None
+            if src.type == CS_OP_REG:
+                inherited_iat_slot = iat_provenance.get(insn.reg_name(src.reg))
+            elif source_va is not None and source_va in import_slots:
+                inherited_iat_slot = source_va
             if value is None:
                 consts.pop(dst, None)
             else:
                 consts[dst] = value
-            inherited_iat_slot = None
-            if src.type == CS_OP_REG:
-                inherited_iat_slot = iat_provenance.get(insn.reg_name(src.reg))
-            elif src.type == CS_OP_MEM:
-                source_va = eff_addr(insn, consts)
-                if source_va is not None and source_va in import_slots:
-                    inherited_iat_slot = source_va
             if inherited_iat_slot is None:
                 iat_provenance.pop(dst, None)
             else:
@@ -259,11 +264,12 @@ def resolve_function(
 
         if m == "lea" and len(ops) == 2 and ops[0].type == CS_OP_REG:
             dst = insn.reg_name(ops[0].reg)
-            addr = eff_addr(insn, consts)
+            addr = eff_addr(insn, consts, ops[1])
             if addr is None:
                 consts.pop(dst, None)
             else:
                 consts[dst] = addr
+            iat_provenance.pop(dst, None)
             continue
 
         if m in {"add", "sub"} and len(ops) == 2 and ops[0].type == CS_OP_REG:
