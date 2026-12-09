@@ -103,7 +103,9 @@ assert "source=synthetic_kernel32_export" in source
 closure_workflow = Path(".github/workflows/pcrecomp-startup-closure-lift.yml").read_text(encoding="utf-8")
 seh_dispatch = Path("xbox360/win32_seh_dispatch.c").read_text(encoding="utf-8")
 seh_test = Path("xbox360/tests/test_win32_seh.c").read_text(encoding="utf-8")
-assert "seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)" in closure_workflow
+assert "tools/recon/stronghold_hd_eh3_seed_functions.json" in closure_workflow
+assert "alias_seeds = aliases + shared_aliases" in closure_workflow
+assert "if len(aliases) != 105 or len(starts) != 4:" in closure_workflow
 assert "{ UINT32_C(0x0053F3E0), -0x04, 0x10 }" in seh_dispatch
 assert "LOCKED_LOCAL_HANDLER = 0x0053F3E0u" in seh_test
 assert "diagnostic.frame_minimum_offset == -4" in seh_test
