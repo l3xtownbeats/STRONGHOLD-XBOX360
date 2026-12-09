@@ -10,6 +10,7 @@ cc -std=c17 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Ixbox360 
 
 python3 -m py_compile tools/recon/audit_stronghold_media_assets.py
 python3 tools/tests/test_full_closure_boot_policy.py
+python3 tools/tests/test_full_closure_call_abi_diagnostics.py
 python3 tools/tests/test_live_hle_import_coverage_ordinals.py
 
 # Generated PCRecomp FS: accesses must use the bounded CPU helpers, not
