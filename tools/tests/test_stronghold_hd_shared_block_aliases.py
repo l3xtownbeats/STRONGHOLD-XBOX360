@@ -159,5 +159,43 @@ def main():
     print(f"PE_SHA256={digest}")
 
 
+
+    # Runtime follow-up: the latest Xenia trace reaches 0x00540B38 after
+    # executing the CRT startup routine at 0x005408EA. Emit the exact PE bytes
+    # and catalog ownership so the next alias decision is based on the pinned
+    # executable rather than guessing at CALL/RET or stack semantics.
+    import capstone
+    runtime_fault_va = 0x00540B38
+    runtime_bytes = read_va(pe, runtime_fault_va, 16)
+    decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    decoded = [
+        {
+            "va": f"0x{ins.address:08X}",
+            "size": ins.size,
+            "bytes": ins.bytes.hex(),
+            "mnemonic": ins.mnemonic,
+            "op_str": ins.op_str,
+        }
+        for ins in decoder.disasm(runtime_bytes, runtime_fault_va)
+    ]
+    print("RUNTIME_FAULT_ALIAS_DIAGNOSTIC=" + json.dumps({
+        "va": f"0x{runtime_fault_va:08X}",
+        "bytes": runtime_bytes.hex(),
+        "instructions": decoded,
+    }, sort_keys=True))
+    containing = [
+        row for row in catalog.get("functions", [])
+        if int(row.get("address", -1)) <= runtime_fault_va < int(row.get("end", -1))
+    ]
+    print("RUNTIME_FAULT_CATALOG_OWNERSHIP=" + json.dumps([
+        {
+            "address": f"0x{int(row['address']):08X}",
+            "end": f"0x{int(row['end']):08X}",
+            "entry_kind": row.get("entry_kind"),
+            "name": row.get("name"),
+        } for row in containing
+    ], sort_keys=True))
+
+
 if __name__ == "__main__":
     main()
