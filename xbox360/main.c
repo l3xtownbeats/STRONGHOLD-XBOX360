@@ -1184,11 +1184,16 @@ static void log_full_closure_guest_context(
     /* Re-run Xenia with the exact caller-frame probe for the invalid CRT output pointer. */
     if (cpu->eip == UINT32_C(0x00542C4B)) {
         uint32_t caller_ebp = 0u;
+        uint32_t parent_ebp = 0u;
         uint32_t caller_args[6] = {0u, 0u, 0u, 0u, 0u, 0u};
+        uint32_t parent_args[6] = {0u, 0u, 0u, 0u, 0u, 0u};
         uint32_t caller_args_mask = 0u;
+        uint32_t parent_args_mask = 0u;
         uint32_t fs_head = 0u;
         const bool caller_ebp_read =
             stronghold_guest_read32(memory, cpu->ebp, &caller_ebp);
+        const bool parent_ebp_read = caller_ebp_read &&
+            stronghold_guest_read32(memory, caller_ebp, &parent_ebp);
         if (caller_ebp_read) {
             for (uint32_t arg_index = 0u; arg_index < 6u; ++arg_index) {
                 const uint64_t arg_va = (uint64_t)caller_ebp + 8u +
@@ -1200,6 +1205,17 @@ static void log_full_closure_guest_context(
                 }
             }
         }
+        if (parent_ebp_read) {
+            for (uint32_t arg_index = 0u; arg_index < 6u; ++arg_index) {
+                const uint64_t arg_va = (uint64_t)parent_ebp + 8u +
+                    (uint64_t)arg_index * sizeof(uint32_t);
+                if (arg_va <= UINT32_MAX - 3u &&
+                    stronghold_guest_read32(
+                        memory, (uint32_t)arg_va, &parent_args[arg_index])) {
+                    parent_args_mask |= UINT32_C(1) << arg_index;
+                }
+            }
+        }
         const bool fs_head_read =
             stronghold_guest_read32(memory, UINT32_C(0x00001000), &fs_head);
         xsdk_log_write(
@@ -1208,6 +1224,9 @@ static void log_full_closure_guest_context(
             "saved_ebp=0x%08X/%u args_mask=0x%02X "
             "arg1=0x%08X arg2=0x%08X arg3=0x%08X "
             "arg4=0x%08X arg5=0x%08X arg6=0x%08X "
+            "parent_ebp=0x%08X/%u parent_mask=0x%02X "
+            "parent_arg1=0x%08X parent_arg2=0x%08X parent_arg3=0x%08X "
+            "parent_arg4=0x%08X parent_arg5=0x%08X parent_arg6=0x%08X "
             "fs_head=0x%08X/%u",
             (unsigned)cpu->eax, (unsigned)cpu->ecx,
             (unsigned)cpu->esi, (unsigned)cpu->edi,
@@ -1217,6 +1236,11 @@ static void log_full_closure_guest_context(
             (unsigned)caller_args[0], (unsigned)caller_args[1],
             (unsigned)caller_args[2], (unsigned)caller_args[3],
             (unsigned)caller_args[4], (unsigned)caller_args[5],
+            (unsigned)parent_ebp, (unsigned)parent_ebp_read,
+            (unsigned)parent_args_mask,
+            (unsigned)parent_args[0], (unsigned)parent_args[1],
+            (unsigned)parent_args[2], (unsigned)parent_args[3],
+            (unsigned)parent_args[4], (unsigned)parent_args[5],
             (unsigned)fs_head, (unsigned)fs_head_read);
     }
     xsdk_log_write(
