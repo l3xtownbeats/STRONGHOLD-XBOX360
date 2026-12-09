@@ -930,6 +930,19 @@ static void log_full_closure_guest_context(
             const uint32_t trace_va = cpu->dispatch_trace[slot];
             if (trace_va == UINT32_C(0x00542706) ||
                 trace_va == UINT32_C(0x00542A3C) ||
+                trace_va == UINT32_C(0x0053F6DE) ||
+                trace_va == UINT32_C(0x00540885) ||
+                trace_va == UINT32_C(0x005406E5) ||
+                trace_va == UINT32_C(0x005380F5) ||
+                trace_va == UINT32_C(0x00539E35) ||
+                trace_va == UINT32_C(0x00534974) ||
+                trace_va == UINT32_C(0x0053F3C9) ||
+                trace_va == UINT32_C(0x0053F384) ||
+                trace_va == UINT32_C(0x0053F7A1) ||
+                trace_va == UINT32_C(0x0053F6C9) ||
+                trace_va == UINT32_C(0x00542644) ||
+                trace_va == UINT32_C(0x005425D3) ||
+                trace_va == UINT32_C(0x00539E75) ||
                 (trace_va >= UINT32_C(0xF0000000) &&
                  trace_va <= UINT32_C(0xF0000FFF))) {
                 xsdk_log_write(
