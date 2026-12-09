@@ -228,10 +228,16 @@ jobs:
           print("CFG_CATALOG_CACHE_HIT=PASS")
           PY
           ) || true
-          test -s build/closure/catalog/functions.json || python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
-            --out-dir build/closure/catalog --full \
-            --seed-functions "${{ runner.temp }}/eh3-function-seeds.json" \
-            --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
+          if ! grep -qi '^0x00542897 ' build/closure/catalog/funcs.txt 2>/dev/null; then
+            echo "CFG_CATALOG_REBUILD_FOR_CRT_CLEANUP_FUNCLET=PASS"
+            rm -rf build/closure/catalog
+            python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
+              --out-dir build/closure/catalog --full \
+              --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
+              --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
+          else
+            echo "CFG_CATALOG_CRT_CLEANUP_FUNCLET_CACHE_HIT=PASS"
+          fi
           python3 - <<'PY'
           from pathlib import Path
           text = Path("third_party/pcrecomp/tools/lift/lift32_cpu_xenon.py").read_text(encoding="utf-8")
@@ -266,6 +272,7 @@ jobs:
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
               "0x0054042A", "0x00548F12", "0x00547BAD",
+              "0x00542897",
           ]
           if len(aliases) != 105 or len(starts) != 4:
               raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
@@ -277,7 +284,9 @@ jobs:
           Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases), encoding="utf-8")
           Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
           print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
-          print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={len(crt_starts) - 1}")
+          crt_init_count = sum(row.get("kind") == "CRT_INIT_ARRAY_FUNCTION" for row in crt_manifest.get("seeds", []))
+          crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_manifest.get("seeds", []))
+          print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
           PY
           if test ! -s build/closure/catalog/functions.json; then
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
@@ -360,6 +369,10 @@ jobs:
               row for row in crt_seed_rows
               if row.get("kind") == "CRT_INIT_ARRAY_FUNCTION"
           ]
+          crt_cleanup_rows = [
+              row for row in crt_seed_rows
+              if row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET"
+          ]
           crt_init_table = crt_seed_manifest.get("crt_init_table", {})
           crt_init_table_va = int(crt_init_table.get("va", "0"), 16)
           crt_init_table_values = tuple(
@@ -369,13 +382,16 @@ jobs:
               0x00534337, 0x0053BFCA, 0x0053ED06,
               0x0054042A, 0x00548F12, 0x00547BAD,
           )
+          expected_crt_cleanup_vas = (0x00542897,)
           if crt_fallback_seed is None:
               raise SystemExit("CRT_SEED_FAIL: missing FlsAlloc fallback thunk")
           if tuple(int(row["va"], 16) for row in crt_init_rows) != expected_crt_init_vas:
               raise SystemExit("CRT_SEED_FAIL: CRT initializer seed order/address mismatch")
+          if tuple(int(row["va"], 16) for row in crt_cleanup_rows) != expected_crt_cleanup_vas:
+              raise SystemExit("CRT_SEED_FAIL: CRT cleanup funclet seed order/address mismatch")
           if crt_init_table_values != (0, *expected_crt_init_vas):
               raise SystemExit("CRT_SEED_FAIL: .CRT$XIA table manifest mismatch")
-          if crt_seed_vas != (0x0053EE75, *expected_crt_init_vas):
+          if crt_seed_vas != (0x0053EE75, *expected_crt_init_vas, *expected_crt_cleanup_vas):
               raise SystemExit("CRT_SEED_FAIL: unexpected CRT indirect-root set")
           if len(set(crt_seed_vas)) != len(crt_seed_vas):
               raise SystemExit("CRT_SEED_FAIL: duplicate seed address")
@@ -414,6 +430,36 @@ jobs:
           ]
           if actual_crt_instructions != expected_crt_instructions:
               raise SystemExit(f"CRT_SEED_FAIL: fallback thunk bytes/instructions mismatch {actual_crt_instructions!r}")
+
+          if len(crt_cleanup_rows) != 1:
+              raise SystemExit("CRT_SEED_FAIL: expected exactly one critical-section cleanup funclet")
+          cleanup_seed = crt_cleanup_rows[0]
+          cleanup_va = int(cleanup_seed["va"], 16)
+          cleanup_row = by_va.get(cleanup_va)
+          if (cleanup_row is None or cleanup_row.get("entry_kind") != "start" or
+                  int(cleanup_row.get("size", 0)) != 9 or
+                  int(cleanup_row.get("num_instructions", 0)) != 4):
+              raise SystemExit("CRT_SEED_FAIL: cleanup funclet is not a recovered 9-byte/4-instruction start")
+          cleanup_instructions = sorted(
+              (ins for block in cleanup_row.get("blocks", []) for ins in block.get("instructions", [])),
+              key=lambda ins: int(ins["address"]),
+          )
+          expected_cleanup_instructions = [
+              (0x00542897, "6a0b", "push"),
+              (0x00542899, "e82bceffff", "call"),
+              (0x0054289E, "59", "pop"),
+              (0x0054289F, "c3", "ret"),
+          ]
+          actual_cleanup_instructions = [
+              (int(ins["address"]), ins.get("bytes", "").lower(), ins.get("mnemonic"))
+              for ins in cleanup_instructions
+          ]
+          cleanup_bytes = bytes.fromhex(cleanup_seed.get("bytes", ""))
+          pe_cleanup_bytes = init_pe.get_data(cleanup_va - init_image_base, 9)
+          if (actual_cleanup_instructions != expected_cleanup_instructions or
+                  cleanup_bytes != bytes.fromhex("6a0be82bceffff59c3") or
+                  pe_cleanup_bytes != cleanup_bytes):
+              raise SystemExit("CRT_SEED_FAIL: cleanup funclet bytes/instructions mismatch")
 
           for seed in crt_init_rows:
               seed_va = int(seed["va"], 16)
@@ -614,7 +660,8 @@ jobs:
                   "thunk_size_bytes": crt_fallback_seed.get("size_bytes"),
                   "initializer_table_va": crt_init_table.get("va"),
                   "initializer_table_entries": list(crt_init_table.get("entries", [])),
-                  "initializer_seed_vas": [row.get("va") for row in crt_init_rows]
+                  "initializer_seed_vas": [row.get("va") for row in crt_init_rows],
+                  "cleanup_funclet_seed_vas": [row.get("va") for row in crt_cleanup_rows]
               },
               "closure": {
                   "reachable_start_rows": len(reachable),
@@ -719,6 +766,7 @@ jobs:
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
               "0x0054042A", "0x00548F12", "0x00547BAD",
+              "0x00542897",
           ]
           expected_crt_entry_kinds = {va: "start" for va in expected_crt_vas}
           expected_init_table = [
@@ -731,9 +779,10 @@ jobs:
                   crt_entry_kinds != expected_crt_entry_kinds or
                   crt.get("initializer_table_va") != "0x0055272C" or
                   crt.get("initializer_table_entries") != expected_init_table or
+                  crt.get("cleanup_funclet_seed_vas") != ["0x00542897"] or
                   not set(expected_crt_vas).issubset(safe_vas)):
               raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback and all .CRT$XIA roots must be zero-TODO linked")
-          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 zero_todo=7")
+          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 zero_todo=8")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
