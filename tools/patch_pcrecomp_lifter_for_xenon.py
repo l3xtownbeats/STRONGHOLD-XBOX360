@@ -291,6 +291,132 @@ def build():
         '        if m in ("jmp", "call")'
     )
     text = text.replace(control_anchor, control_insert, 1)
+    # Resolve embedded jump-table arms that begin in the middle of the
+    # lifter's linear disassembly. Keep this as a reproducible source transform
+    # so the pinned upstream checkout cannot silently reintroduce the bug.
+    jump_table_anchor = """        insn_addrs = set(ins.address for ins in insns)   # only these can be goto labels
+        labels = set()
+        for ins in insns:
+            if ins.mnemonic.startswith("j") or ins.mnemonic in ("loop","loopne","loope","loopz","loopnz","loope"):
+                for op in ins.operands:
+                    # only label real instruction boundaries; targets that land
+                    # mid-instruction or outside the func are handled via dispatch
+                    if op.type == X86_OP_IMM and op.imm in insn_addrs:
+                        labels.add(op.imm)
+                    elif op.type == X86_OP_MEM and ins.mnemonic == "jmp":
+                        d = op.mem.disp & 0xffffffff      # jump table base
+                        # A switch indexes: \`jmp [reg*4 + table]\`. Without the
+                        # scaled index this is \`jmp [__imp_memcpy]\` - an IAT
+                        # thunk, of which a PE has hundreds - and walking the
+                        # import table as if it were a jump table invents
+                        # thousands of branch targets out of hint RVAs.
+                        if (op.mem.index and op.mem.scale == 4 and
+                                self.in_image(d)):
+                            tgts = self.resolve_jumptable(d)
+                            if tgts:
+                                self.jumptables[ins.address] = tgts
+                                # Only the arms that are instruction boundaries
+                                # in THIS function can be goto labels; the rest
+                                # are dispatched, see the emitter.
+                                labels.update(t for t in tgts if t in insn_addrs)
+        out = []
+"""
+    jump_table_replacement = """        insn_addrs = set(ins.address for ins in insns)   # only these can be goto labels
+        labels = set()
+        switch_targets = set()
+        for ins in insns:
+            if ins.mnemonic.startswith("j") or ins.mnemonic in ("loop","loopne","loope","loopz","loopnz","loope"):
+                for op in ins.operands:
+                    if op.type == X86_OP_IMM and op.imm in insn_addrs:
+                        labels.add(op.imm)
+                    elif op.type == X86_OP_MEM and ins.mnemonic == "jmp":
+                        d = op.mem.disp & 0xffffffff
+                        if (op.mem.index and op.mem.scale == 4 and
+                                self.in_image(d)):
+                            tgts = self.resolve_jumptable(d)
+                            if tgts:
+                                self.jumptables[ins.address] = tgts
+                                labels.update(t for t in tgts if t in insn_addrs)
+                                switch_targets.update(
+                                    t for t in tgts
+                                    if start <= t < start + len(code) and
+                                    t not in insn_addrs
+                                )
+
+        # A PE may place a jump table in .text immediately before its arm code.
+        # Linear decoding then lets a bogus table instruction consume the first
+        # byte of a real arm. Re-decode those mid-instruction in-function arms
+        # as bounded side blocks. Inline only a block that reaches a terminator
+        # or joins a known instruction boundary; unknown blocks still dispatch.
+        side_insns = {}
+        pending_side_targets = sorted(switch_targets)
+        decoded_side_targets = set()
+        image_code_end = start + len(code)
+        side_terminators = {
+            "ret", "retn", "retf", "iret", "iretd", "hlt", "int3"
+        }
+        while pending_side_targets:
+            target = pending_side_targets.pop(0)
+            if target in decoded_side_targets:
+                continue
+            decoded_side_targets.add(target)
+            offset = target - start
+            if offset < 0 or offset >= len(code):
+                continue
+
+            block = []
+            terminated = False
+            for item in self.md.disasm(code[offset:], target):
+                if item.address >= image_code_end:
+                    break
+                if item.address != target and item.address in insn_addrs:
+                    labels.add(item.address)
+                    terminated = True
+                    break
+                block.append(item)
+                if item.mnemonic in side_terminators:
+                    terminated = True
+                    break
+                if item.mnemonic == "jmp":
+                    if item.operands and item.operands[0].type == X86_OP_IMM:
+                        branch_target = int(item.operands[0].imm)
+                        if start <= branch_target < image_code_end:
+                            labels.add(branch_target)
+                            if branch_target not in insn_addrs:
+                                pending_side_targets.append(branch_target)
+                    terminated = True
+                    break
+                if (item.mnemonic.startswith("j") or
+                        item.mnemonic in ("loop", "loopne", "loope", "loopz", "loopnz")):
+                    for operand in item.operands:
+                        if operand.type == X86_OP_IMM:
+                            branch_target = int(operand.imm)
+                            if start <= branch_target < image_code_end:
+                                labels.add(branch_target)
+                                if branch_target not in insn_addrs:
+                                    pending_side_targets.append(branch_target)
+                if len(block) >= 64:
+                    break
+
+            if not terminated:
+                continue
+
+            labels.add(target)
+            for item in block:
+                if item.address not in insn_addrs:
+                    side_insns[item.address] = item
+                    insn_addrs.add(item.address)
+
+        if side_insns:
+            insns.extend(side_insns.values())
+            insns.sort(key=lambda item: item.address)
+
+        out = []
+"""
+    if text.count(jump_table_anchor) != 1:
+        raise SystemExit("pcrecomp source drift: jump-table CFG anchors missing or ambiguous")
+    text = text.replace(jump_table_anchor, jump_table_replacement, 1)
+
 
     # Track exact guest instruction addresses through the FLS capability
     # resolver, pointer-transform helpers, indirect FlsAlloc fallback thunk,
@@ -324,6 +450,7 @@ def build():
         "sse_128bit_moves": "if m in SSE_MOV128:",
         "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
         "fault_path_instruction_eip": "if start in (0x00460D20, 0x00530960, 0x0047D010, 0x00533FA0, 0x00464600, 0x00462F00, 0x00464520, 0x00462D30, 0x00535701, 0x00534E0D, 0x0053490A, 0x00459EC0, 0x00460400, 0x005345F2, 0x00534095, 0x00536003, 0x00539E35, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053F6DE, 0x0053F7A1, 0x00540885, 0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C, 0x00543195, 0x00544CEC)",
+        "mid_instruction_jump_table_side_blocks": "side_insns = {}",
         "eh3_instruction_eip_emit": 'out.append(f"    c->eip = 0x{ins.address:08X}u;")',
     }
     missing = [name for name, needle in required_patterns.items() if needle not in text]
