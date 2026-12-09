@@ -108,7 +108,7 @@ assert "tools/recon/stronghold_hd_eh3_seed_functions.json" in closure_workflow
 assert "tools/recon/stronghold_hd_shared_block_aliases.json" in closure_workflow
 assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
-assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=18 zero_todo=18" in closure_workflow
+assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=19 zero_todo=19" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=2 zero_todo=2" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
@@ -159,6 +159,26 @@ assert e9c3_alias.get("call_return_evidence") == [{
     "return_va": "0x0053E9C3",
 }]
 assert e9c3_alias.get("runtime_evidence", {}).get("dispatch_fault_target") == "0x0053E9C3"
+
+allocator_alias = next(
+    row for row in shared_block_manifest.get("seeds", [])
+    if row.get("va") == "0x005485F8"
+)
+assert allocator_alias.get("kind") == "PE32_RUNTIME_SHARED_BLOCK_ALIAS"
+assert allocator_alias.get("entry_kind") == "alias"
+assert allocator_alias.get("size_bytes") == 23
+assert allocator_alias.get("instruction_count") == 48
+assert allocator_alias.get("catalog_span_verified") is True
+assert allocator_alias.get("bytes") == "83fee076cd56e8c582ffff59e82e51ffffc7000c000000"
+assert allocator_alias.get("branch_evidence") == [{
+    "host_va": "0x00548424",
+    "site_va": "0x0054845F",
+    "bytes": "0f8593010000",
+    "mnemonic": "jne",
+    "op_str": "0x5485f8",
+    "target_va": "0x005485F8",
+}]
+assert allocator_alias.get("runtime_evidence", {}).get("dispatch_fault_target") == "0x005485F8"
 assert "shared_block_vas +" in closure_lift
 
 # The catalog rebuild consumes these JSON seed files. Keep seed generation

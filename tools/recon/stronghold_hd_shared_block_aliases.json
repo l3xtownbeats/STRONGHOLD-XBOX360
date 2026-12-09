@@ -6,7 +6,7 @@
     "executable_bytes": 2787616,
     "source": "Stronghold HD 1.11 PE32"
   },
-  "policy": "PE-hash-bound CFG aliases for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes across its full lifted span must be reconstructed from the pinned CFG and match the original PE. Runtime-observed dispatch continuations and their branch/fallthrough closure are registered without changing game resources.",
+  "policy": "PE-hash-bound CFG aliases for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes across its full lifted span must be reconstructed from the pinned CFG and match the original PE. Runtime-observed dispatch continuations and their branch/fallthrough closure are registered without changing game resources. The latest Xenia Full Closure trace also reaches the allocator shared-block alias at 0x005485F8. Its exact 23-byte entry interval is catalog-backed and is entered by the PE32 JNE at 0x0054845F; the full 48-instruction CFG row and every byte in the entry span are validated against the locked PE.",
   "seeds": [
     {
       "va": "0x0054841C",
@@ -495,6 +495,34 @@
           "0x00548E62"
         ],
         "dispatch_fault_target": "0x00548EA2",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
+    },
+    {
+      "va": "0x005485F8",
+      "kind": "PE32_RUNTIME_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0054859D",
+      "size_bytes": 23,
+      "instruction_count": 48,
+      "catalog_span_verified": true,
+      "bytes": "83fee076cd56e8c582ffff59e82e51ffffc7000c000000",
+      "branch_evidence": [
+        {
+          "host_va": "0x00548424",
+          "site_va": "0x0054845F",
+          "bytes": "0f8593010000",
+          "mnemonic": "jne",
+          "op_str": "0x5485f8",
+          "target_va": "0x005485F8"
+        }
+      ],
+      "evidence": "The locked Stronghold HD 1.11 PE32 CFG catalog recovers 0x005485F8 as an alias entry [0x005485F8, 0x0054860F) inside the containing 0x0054859D block. The 23-byte interval is CMP ESI,-0x20; JBE 0x005485CA; PUSH ESI; CALL 0x005408C8; POP ECX; CALL 0x0053D737; MOV DWORD PTR [EAX],0x0C. The original allocator path reaches this exact entry through JNE at 0x0054845F. The catalog row spans 48 decoded instructions across 14 blocks; CI verifies the full CFG row bytes and complete byte coverage of the 23-byte alias interval against the pinned PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48346004746,
+        "source_commit": "6b01b236937f6f3fcc929d408570de7407fb5799",
+        "caller_guest_va": "0x0054845F",
+        "dispatch_fault_target": "0x005485F8",
         "exception_code": "0xE0000003"
       },
       "entry_kind": "alias"
