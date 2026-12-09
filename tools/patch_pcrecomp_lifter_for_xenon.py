@@ -193,6 +193,9 @@ REPLACEMENTS = (
      'f" float _a = rdf32(c, _p), _b = rdf32(c, _p + 4u);"'),
     ('            for line in self.translate(ins, labels):\n                out.append(f"    {line:<60} /* {ins.address:08X}: {ins.mnemonic} {ins.op_str} */")\n',
      '            for line in self.translate(ins, labels):\n                out.append(f"    {line:<60} /* {ins.address:08X}: {ins.mnemonic} {ins.op_str} */")\n            out.append("    if (c->exception_code != 0u) return;")\n'),
+    ('    def resolve_jumptable(self, table_va):', '    def resolve_jumptable(self, table_va, valid_targets=None):'),
+    ('        return targets\\n\\n    def in_image(self, a):', "        if not targets and valid_targets is not None and table_va in valid_targets:\n            # The Stronghold CRT memmove routine has a backward-indexed\n            # switch table: ECX is negative and the table DWORDs precede\n            # table_va, which is also the first valid epilogue label. Recover\n            # only a contiguous run of exact instruction-boundary targets\n            # from this function; never interpret arbitrary image data as\n            # a jump target.\n            reverse_targets = []\n            for index in range(1, 17):\n                address = table_va - 4 * index\n                if address < self.image_lo:\n                    break\n                try:\n                    raw = self.read_va(address, 4)\n                except Exception:\n                    break\n                target = int.from_bytes(raw, \"little\")\n                if target not in valid_targets:\n                    break\n                reverse_targets.append(target)\n            if len(reverse_targets) >= 2:\n                targets = list(reversed(reverse_targets))\n        return targets\n\n    def in_image(self, a):"),
+    ('                            tgts = self.resolve_jumptable(d)', '                            tgts = self.resolve_jumptable(d, insn_addrs)'),
 )
 
 def build():
@@ -323,6 +326,7 @@ def build():
         "cpuid": "if m == \"cpuid\":",
         "sse_128bit_moves": "if m in SSE_MOV128:",
         "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
+        "negative_index_jump_table": "if not targets and valid_targets is not None and table_va in valid_targets:",
         "fault_path_instruction_eip": "if start in (0x00460D20, 0x00530960, 0x0047D010, 0x00533FA0, 0x00464600, 0x00462F00, 0x00464520, 0x00462D30, 0x00535701, 0x00534E0D, 0x0053490A, 0x00459EC0, 0x00460400, 0x005345F2, 0x00534095, 0x00536003, 0x00539E35, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053F6DE, 0x0053F7A1, 0x00540885, 0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C, 0x00543195, 0x00544CEC)",
         "eh3_instruction_eip_emit": 'out.append(f"    c->eip = 0x{ins.address:08X}u;")',
     }
