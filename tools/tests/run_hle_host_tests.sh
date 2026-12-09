@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ruby -e 'require "yaml"; d = YAML.load_file(".github/workflows/pcrecomp-startup-closure-lift.yml"); abort "CLOSURE_WORKFLOW_YAML_FAIL: top-level jobs missing" unless d.is_a?(Hash) && d["jobs"].is_a?(Hash) && d["jobs"].key?("lift-direct-call-closure"); puts "CLOSURE_WORKFLOW_YAML_PARSE_PASS jobs=#{d["jobs"].keys.join(",")}"'
+if command -v go >/dev/null 2>&1; then
+  mkdir -p "${RUNNER_TEMP:-/tmp}/actionlint-bin"
+  GOBIN="${RUNNER_TEMP:-/tmp}/actionlint-bin" go install github.com/rhysd/actionlint/cmd/actionlint@latest
+  "${RUNNER_TEMP:-/tmp}/actionlint-bin/actionlint" .github/workflows/pcrecomp-startup-closure-lift.yml
+else
+  echo "ACTIONLINT_UNAVAILABLE" >&2
+  exit 1
+fi
 
 # The raw-80 x87 state helpers are production runtime code. Keep their stack,
 # conversion, compare/status and exception-clear regressions in mandatory Gate-A.
