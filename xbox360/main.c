@@ -940,6 +940,9 @@ static void log_full_closure_guest_context(
                 trace_va == UINT32_C(0x0053F384) ||
                 trace_va == UINT32_C(0x0053F7A1) ||
                 trace_va == UINT32_C(0x0053F6C9) ||
+                trace_va == UINT32_C(0x00542644) ||
+                trace_va == UINT32_C(0x005425D3) ||
+                trace_va == UINT32_C(0x00539E75) ||
                 (trace_va >= UINT32_C(0xF0000000) &&
                  trace_va <= UINT32_C(0xF0000FFF))) {
                 xsdk_log_write(
