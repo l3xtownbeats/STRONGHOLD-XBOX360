@@ -16,7 +16,7 @@ by_va = {
 catalog_aliases = {
     int(r["address"]): r for r in rows if r.get("entry_kind") == "alias"
 }
-startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
+startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960, 0x0053E9C3)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -64,7 +64,7 @@ shared_epilog_rows = shared_epilog_manifest.get("seeds", [])
 shared_epilog_vas = tuple(int(row["va"], 16) for row in shared_epilog_rows)
 shared_block_rows = shared_block_manifest.get("seeds", [])
 shared_block_vas = tuple(int(row["va"], 16) for row in shared_block_rows)
-expected_shared_block_vas = (0x0054841C, 0x0054841E, 0x00540B38)
+expected_shared_block_vas = (0x0054841C, 0x0054841E, 0x00540B38, 0x0053E9BC, 0x0053EB00, 0x0053EB12, 0x0053EB22, 0x0053EB41, 0x0053EB44, 0x0053EB4E, 0x0053EB5A, 0x0053EB5D)
 if shared_block_vas != expected_shared_block_vas:
     raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: unexpected block alias VA order")
 if len(set(shared_block_vas)) != len(shared_block_vas):
