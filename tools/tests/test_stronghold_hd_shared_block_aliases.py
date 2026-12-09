@@ -13,7 +13,7 @@ EXPECTED_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be
 EXPECTED_BYTES = 2787616
 EXPECTED_VAS = (
     "0x0054841C", "0x0054841E", "0x00540B38",
-    "0x0053E9BC", "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22",
+    "0x0053E9BC", "0x0053E9C3", "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22",
     "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
 )
 
@@ -77,11 +77,17 @@ def main():
         va = int(expected["va"], 16)
         size = int(expected["size_bytes"])
         catalog_row = by_va.get(va)
-        if catalog_row is None or catalog_row.get("entry_kind") != "alias":
+        allowed_catalog_kinds = {"alias"}
+        # A CALL-return continuation can also be emitted as an independently
+        # recovered CFG function start. Its exact return-site proof below is
+        # what authorizes this one narrowly-scoped exception.
+        if expected.get("call_return_evidence"):
+            allowed_catalog_kinds.add("start")
+        if catalog_row is None or catalog_row.get("entry_kind") not in allowed_catalog_kinds:
             actual = None if catalog_row is None else catalog_row.get("entry_kind")
             raise SystemExit(
                 f"SHARED_BLOCK_ALIAS_FAIL: CFG alias row mismatch at 0x{va:08X}: "
-                f"actual_entry_kind={actual!r} expected='alias'"
+                f"actual_entry_kind={actual!r} expected_one_of={sorted(allowed_catalog_kinds)!r}"
             )
 
         if expected.get("catalog_span_verified"):
@@ -196,6 +202,35 @@ def main():
             target = evidence.get("target_va")
             if target and host_ins.get("op_str", "").lower() != f"0x{int(target, 16):x}":
                 raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch target mismatch at 0x{site_va:08X}")
+
+        for evidence in expected.get("call_return_evidence", []):
+            host_va = int(evidence["host_va"], 16)
+            site_va = int(evidence["site_va"], 16)
+            host = by_va.get(host_va)
+            host_ins = {
+                int(ins["address"]): ins
+                for block in (host or {}).get("blocks", [])
+                for ins in block.get("instructions", [])
+            }.get(site_va)
+            call_bytes = read_va(pe, site_va, 5)
+            expected_call = bytes.fromhex(evidence["bytes"])
+            if (host is None or host_ins is None or call_bytes != expected_call or
+                    call_bytes[0] != 0xE8 or
+                    host_ins.get("bytes", "").lower() != evidence["bytes"] or
+                    host_ins.get("mnemonic", "").lower() != "call"):
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CALL-return provenance mismatch at 0x{site_va:08X}"
+                )
+            displacement = struct.unpack("<i", call_bytes[1:])[0]
+            actual_target = site_va + 5 + displacement
+            expected_target = int(evidence["call_target_va"], 16)
+            return_va = site_va + 5
+            if (actual_target != expected_target or return_va != va or
+                    return_va != int(evidence["return_va"], 16) or
+                    host_ins.get("op_str", "").lower() != f"0x{expected_target:x}"):
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CALL-return address/target mismatch at 0x{site_va:08X}"
+                )
 
     print(f"SHARED_BLOCK_ALIAS_PASS={len(rows)}")
     print("SHARED_BLOCK_ALIAS_TARGETS=" + ",".join(EXPECTED_VAS))

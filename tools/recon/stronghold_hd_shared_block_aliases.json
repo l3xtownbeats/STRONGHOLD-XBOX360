@@ -114,6 +114,32 @@
       "entry_kind": "alias"
     },
     {
+      "va": "0x0053E9C3",
+      "kind": "PE32_CRT_CALLBACK_RETURN_CONTINUATION_ALIAS",
+      "host_va": "0x0053E993",
+      "size_bytes": 7,
+      "instruction_count": 2,
+      "bytes": "33c0e993010000",
+      "call_return_evidence": [
+        {
+          "host_va": "0x0053E993",
+          "site_va": "0x0053E9BE",
+          "bytes": "e8d3fcffff",
+          "call_target_va": "0x0053E696",
+          "return_va": "0x0053E9C3"
+        }
+      ],
+      "evidence": "The 7-byte continuation begins immediately after the original CALL at 0x0053E9BE. Its return address is 0x0053E9C3. The continuation executes XOR EAX,EAX then JMP 0x0053EB5D to the common CRT epilog; the CALL and return relationship plus both exact instruction bytes are checked against the pinned PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48325080612,
+        "source_commit": "e592490715a00d0733bfbd92b38b83bc443afbd1",
+        "caller_guest_va": "0x0053E9BE",
+        "dispatch_fault_target": "0x0053E9C3",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
+    },
+    {
       "va": "0x0053E9CA",
       "kind": "PE32_CRT_CALLBACK_REENTRY_ALIAS",
       "host_va": "0x0053E993",
