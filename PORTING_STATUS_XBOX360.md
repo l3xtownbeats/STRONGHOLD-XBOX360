@@ -610,3 +610,28 @@ The Reddit "Every Xbox 360 Port" post is a discovery index. Candidate projects a
 ### Current status remains
 
 A full playable port has NOT been achieved. The 1,559-function PCRecomp direct-call closure is compile/link evidence only; 627 indirect-call sites and the runtime/SEH fault remain key blockers. The standard 851,968-byte XEX is a diagnostic renderer, not the game. No complete downloadable release is available.
+
+
+---
+
+## REV.13 — Текущий runtime/CI статус (2026-12-09, supersedes REV.12 fault note)
+
+### Исправленная актуальная точка остановки оригинального PE32
+
+- Более поздний Full Closure Xenia run #594 (48341233303, исходный commit 0f8badacce1071e01e9b1b5eba83f15cf6577772) уже прошёл ранее исследованный участок CRT SEH и завершился на динамически вызванной PE32-функции 0x00550E66, exception=0xE0000003.
+- CFG подтверждает отдельную функцию start, 22 байта / 6 инструкций; точные байты: b9e0146401e8ea1dfeff687a175500e82835feff59c3.
+- Вызов пришёл через runtime dispatch trampoline; это не прежний SEH-handler fault 0x0053F3E0. Утверждение REV.12 о нём как о последней известной точке падения устарело.
+- Root 0x00550E66 уже добавлен в runtime_dispatch_seeds с byte-exact проверкой оригинального PE и обязательным inclusion в zero-TODO closure вместе с 0x0054E201 и 0x0054E226.
+
+### Снятая CI-регрессия
+
+- На main commit 1cf645c394a5859b453923bca66f5fb6cea79df7 runtime-root set стал 3 адреса, но test_full_closure_boot_policy.py ещё ожидал прежнюю пару, а workflow summary печатал 2/2.
+- Test expectation исправлен commit 1748729886750d6c376e7ef5eb03dfb8576088b2; workflow summary исправлен commit b534391f285729f0b12158f56ba73e3c33c3fb0f.
+- На HEAD b534391f285729f0b12158f56ba73e3c33c3fb0f Full Closure job прошёл EH3 metadata audit, EH3 seed manifest, CRT seed manifest, shared-epilog aliases и Full Closure boot-policy gate; точный CFG catalog rebuild выполняется. Новый Xenia результат на этой ревизии ещё не получен.
+
+### Граница подтверждений
+
+- Не менялись исходные карты, миссии, кампании, GM1/TGX, текстовые ресурсы, аудио и source archive corpus.
+- Runtime root 0x00550E66 — это доказанное включение функции в closure, а не доказательство завершённой игры.
+- WinMain → полноценный игровой цикл, реальный первый игровой кадр с оригинальной логикой/рендером, игровой контроллер, звук, сохранения, продолжительная стабильность и физический запуск на FreeBoot/RGH/JTAG остаются отдельными незакрытыми критериями.
+- Никакая сборка не обозначается как 100% playable до прохождения этих критериев. Physical Xbox 360 test device в текущей сессии не подключён.
