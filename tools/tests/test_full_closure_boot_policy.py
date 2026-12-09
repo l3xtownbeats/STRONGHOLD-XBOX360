@@ -109,8 +109,8 @@ assert "alias_seeds = aliases + shared_aliases" in closure_workflow
 # The catalog rebuild consumes these JSON seed files. Keep seed generation
 # earlier in the same step so a cache miss cannot invoke the disassembler
 # with nonexistent --seed-functions / --seed-aliases paths.
-seed_functions_write = 'Path("${{ runner.temp }}/startup-function-seeds.json").write_text'
-seed_aliases_write = 'Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text'
+seed_functions_write = 'Path("build/closure/startup-function-seeds.json").write_text'
+seed_aliases_write = 'Path("build/closure/eh3-alias-seeds.json").write_text'
 catalog_rebuild = 'CFG_CATALOG_REBUILD_FOR_SHARED_EPILOG_ALIASES=PASS'
 assert closure_workflow.index(seed_aliases_write) < closure_workflow.index(catalog_rebuild)
 assert closure_workflow.index(seed_functions_write) < closure_workflow.index(catalog_rebuild)
