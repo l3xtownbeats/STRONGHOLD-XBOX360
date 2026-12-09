@@ -230,7 +230,7 @@ int main(void)
         assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
         assert(context.fls_diagnostics.set_calls == 1u);
         assert(context.tls_threads[0].fls_values[0] == 0x02001060u);
-        assert(context.tls_threads[0].values[0] == 0u);
+        assert(context.tls_threads[0].values[0] == 0x12345678u);
 
         fls_args[0] = 0u;
         prepare_stdcall(&memory, &cpu, fls_stack, 0x0040601Cu,
