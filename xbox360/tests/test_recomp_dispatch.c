@@ -46,6 +46,7 @@ static void test_dispatch_crt_probe_snapshot(void)
     StrongholdRecompEntry storage[1];
     StrongholdX86CpuState cpu;
     const uint32_t ebp = 0x00400040u;
+    const uint32_t entry_esp = 0x00400020u;
     const uint32_t target = 0x00543195u;
     const uint32_t args[STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS] = {
         0x03001000u, 0x00558B7Cu, 0x00008000u,
@@ -56,12 +57,12 @@ static void test_dispatch_crt_probe_snapshot(void)
         &memory, arena, 0x00400000u, sizeof(arena)));
     for (size_t i = 0u; i < STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS; ++i)
         assert(stronghold_guest_write32(
-            &memory, ebp + 8u + (uint32_t)i * 4u, args[i]));
+            &memory, entry_esp + 4u + (uint32_t)i * 4u, args[i]));
     assert(stronghold_recomp_dispatch_init(&dispatch, storage, 1u));
     stronghold_x86_cpu_reset(&cpu);
     cpu.memory = &memory;
     cpu.ebp = ebp;
-    cpu.esp = 0x00400020u;
+    cpu.esp = entry_esp;
     cpu.eax = 0x48450001u;
     cpu.esi = 0x12345678u;
     cpu.edi = 0x87654321u;
@@ -73,6 +74,7 @@ static void test_dispatch_crt_probe_snapshot(void)
     assert(cpu.dispatch_probe_count == 1u);
     assert(cpu.dispatch_probes[0].guest_va == target);
     assert(cpu.dispatch_probes[0].ebp == ebp);
+    assert(cpu.dispatch_probes[0].esp == entry_esp);
     assert(cpu.dispatch_probes[0].gpr[STRONGHOLD_X86_EAX] == 0x48450001u);
     assert(cpu.dispatch_probes[0].gpr[STRONGHOLD_X86_ESI] == 0x12345678u);
     assert(cpu.dispatch_probes[0].gpr[STRONGHOLD_X86_EDI] == 0x87654321u);

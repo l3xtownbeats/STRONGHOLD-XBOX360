@@ -106,6 +106,7 @@ typedef struct {
     uint32_t esp;
     uint32_t ebp;
     uint32_t gpr[8];
+    /* At function entry ESP points to the return address; arguments start at ESP+4. */
     uint32_t stack_words[STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS];
     uint32_t stack_read_mask;
 } StrongholdX86DispatchProbe;

@@ -1006,7 +1006,7 @@ static void log_full_closure_guest_context(
             (unsigned)probe->gpr[STRONGHOLD_X86_EDI],
             (unsigned)probe->stack_read_mask);
         xsdk_log_write(
-            "FULL_CLOSURE_CRT_STACK_ARGS index=%u a0=0x%08X a1=0x%08X "
+            "FULL_CLOSURE_CRT_ENTRY_ARGS index=%u a0=0x%08X a1=0x%08X "
             "a2=0x%08X a3=0x%08X a4=0x%08X a5=0x%08X",
             (unsigned)i, (unsigned)probe->stack_words[0],
             (unsigned)probe->stack_words[1], (unsigned)probe->stack_words[2],

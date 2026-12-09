@@ -125,7 +125,11 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
             probe->stack_read_mask = 0u;
             for (size_t word = 0u;
                  word < STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS; ++word) {
-                const uint64_t address = (uint64_t)cpu->ebp + 8u +
+                /* A dispatch probe runs before the callee prologue. The
+                 * caller's EBP is not this callee's frame; x86 arguments
+                 * therefore begin immediately after the return address. */
+                const uint64_t address = (uint64_t)cpu->esp +
+                    sizeof(uint32_t) +
                     (uint64_t)word * sizeof(uint32_t);
                 uint32_t value = 0u;
                 if (address <= UINT32_MAX - 3u && cpu->memory != NULL &&
