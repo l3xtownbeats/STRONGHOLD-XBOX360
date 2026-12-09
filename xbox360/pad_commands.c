@@ -1,37 +1,7 @@
 #include "pad_commands.h"
 #include <string.h>
-#define DOUBLE_B_WINDOW_FRAMES 12u
-#define LT_TAP_MAX_FRAMES 8u
-#define RS_FINE_DEADZONE_RAW 3932u
 #define PAD_EVENT_MASK ((1u << STRONGHOLD_PAD_BUTTON_COUNT) - 1u)
-static int16_t normalize_zoom_axis(int16_t raw)
-{
-    int32_t value = raw, sign = value < 0 ? -1 : 1;
-    if (value < 0) value = -value;
-    if ((uint32_t)value <= RS_FINE_DEADZONE_RAW) return 0;
-    int32_t scaled = ((value - (int32_t)RS_FINE_DEADZONE_RAW) * 1000) /
-        (32767 - (int32_t)RS_FINE_DEADZONE_RAW);
-    if (scaled > 1000) scaled = 1000;
-    return (int16_t)(sign * scaled);
-}
-static bool stick_active(const StrongholdGamepadSample *s)
-{
-    /* Match the mandate-aligned movement deadzones: LS=8%, RS=12%. */
-    return s->left_x > 2621 || s->left_x < -2621 ||
-        s->left_y > 2621 || s->left_y < -2621 ||
-        s->right_x > 3932 || s->right_x < -3932 ||
-        s->right_y > 3932 || s->right_y < -3932;
-}
 static bool single_bit(uint32_t value) { return value != 0u && (value & (value - 1u)) == 0u; }
-static void suppress_lt_transition(StrongholdPadCommands *commands,
-    const StrongholdGamepadSample *sample)
-{
-    const bool down = sample->left_trigger >= 30u;
-    commands->lt_was_down = down;
-    commands->lt_suppressed_until_release = down;
-    if (down)
-        commands->lt_fine_used = true;
-}
 static void fill_output(const StrongholdPadCommands *c, StrongholdPadCommandOutput *o)
 {
     o->context = c->context; o->category = c->category;
@@ -44,24 +14,6 @@ void stronghold_pad_commands_init(StrongholdPadCommands *c, StrongholdPadContext
     if (c == NULL) return;
     memset(c, 0, sizeof(*c)); c->context = initial; c->return_context = initial;
     c->selected_group = 1u; c->zoom_level = 1u;
-}
-static StrongholdBuildCategory category_from_dpad(uint32_t e)
-{
-    if (e & STRONGHOLD_PAD_DPAD_UP) return STRONGHOLD_BUILD_CATEGORY_DEFENSE;
-    if (e & STRONGHOLD_PAD_DPAD_DOWN) return STRONGHOLD_BUILD_CATEGORY_FOOD;
-    if (e & STRONGHOLD_PAD_DPAD_LEFT) return STRONGHOLD_BUILD_CATEGORY_MILITARY;
-    if (e & STRONGHOLD_PAD_DPAD_RIGHT) return STRONGHOLD_BUILD_CATEGORY_SUPPORT;
-    return STRONGHOLD_BUILD_CATEGORY_NONE;
-}
-static StrongholdTemplateKind template_for_category(StrongholdBuildCategory c)
-{
-    switch (c) {
-    case STRONGHOLD_BUILD_CATEGORY_DEFENSE: return STRONGHOLD_TEMPLATE_TOWER;
-    case STRONGHOLD_BUILD_CATEGORY_FOOD: return STRONGHOLD_TEMPLATE_FARM;
-    case STRONGHOLD_BUILD_CATEGORY_MILITARY: return STRONGHOLD_TEMPLATE_BARRACKS;
-    case STRONGHOLD_BUILD_CATEGORY_SUPPORT: return STRONGHOLD_TEMPLATE_WORKSHOP;
-    default: return STRONGHOLD_TEMPLATE_NONE;
-    }
 }
 static uint8_t group_from_direction(uint32_t direction)
 {
@@ -240,8 +192,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
      * At full pressure this yields approximately four notches per 60 frames. */
     const int32_t zoom_axis = trigger_axis_q1000(sample);
     if (zoom_axis == 0) {
-        if (sample->left_trigger <= 18u && sample->right_trigger <= 18u)
-            c->zoom_accumulator_q1000 = 0;
+        c->zoom_accumulator_q1000 = 0;
     } else {
         c->zoom_accumulator_q1000 += zoom_axis * 8;
         if (c->zoom_accumulator_q1000 >= 120000) {
