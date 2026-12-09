@@ -370,8 +370,26 @@ if shared_block_entry_kind_failures:
         repr(shared_block_entry_kind_failures)
     )
 
+def lifted_span_size(row):
+    """Return the PE-byte-verified span for this dispatch entry.
+
+    Some CFG aliases are interior basic-block entries. The catalog's nominal
+    row size can stop at the first instruction (for example 0x00534413), while
+    the alias manifest proves a longer contiguous instruction sequence. Lift
+    the full proven span so the guest does not fall off the registered entry
+    immediately after its first instruction.
+    """
+    lo = int(row["address"])
+    size = int(row["size"])
+    alias_seed = shared_block_seed_rows_by_va.get(lo)
+    if alias_seed is not None:
+        size = max(size, int(alias_seed["size_bytes"]))
+    return size
+
+
 def bounded_instructions(row):
-    lo, hi = int(row["address"]), int(row["end"])
+    lo = int(row["address"])
+    hi = max(int(row["end"]), lo + lifted_span_size(row))
     found = {}
     for block in row.get("blocks", []):
         for ins in block.get("instructions", []):
@@ -444,7 +462,7 @@ safe, todo, errors = [], [], []
 todo_mnemonics = Counter()
 for va in targets:
     row = by_va[va]
-    size = int(row["size"])
+    size = lifted_span_size(row)
     raw = read_va(va, size)
     if len(raw) != size:
         errors.append({"va": f"0x{va:08X}", "error": "truncated PE bytes"})
