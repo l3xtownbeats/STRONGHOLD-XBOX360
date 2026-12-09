@@ -82,7 +82,6 @@ static void test_dispatch_crt_probe_snapshot(void)
 }
 
 static void test_dispatch_stack_argument_trace(void)
-static void test_dispatch_stack_argument_trace(void)
 {
     uint8_t arena[128] = { 0 };
     StrongholdGuestMemory memory;
