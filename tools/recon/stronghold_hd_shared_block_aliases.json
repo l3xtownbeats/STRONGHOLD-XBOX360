@@ -464,6 +464,40 @@
         "exception_code": "0xE0000003"
       },
       "entry_kind": "alias"
+    },
+    {
+      "va": "0x00548EA2",
+      "kind": "PE32_RUNTIME_SHARED_BLOCK_ALIAS",
+      "host_va": "0x00548E62",
+      "size_bytes": 16,
+      "instruction_count": 4,
+      "bytes": "c745fcfeffffff8b45e4e81865ffffc3",
+      "branch_evidence": [
+        {
+          "host_va": "0x00548E62",
+          "site_va": "0x00548E7D",
+          "bytes": "eb23",
+          "mnemonic": "jmp",
+          "op_str": "0x548ea2",
+          "target_va": "0x00548EA2"
+        }
+      ],
+      "terminator": "ret",
+      "evidence": "The exact 16-byte/4-instruction interior block at 0x00548EA2 is a CFG-confirmed alias inside the function beginning at 0x00548E62. The unconditional branch at 0x00548E7D (EB 23) enters this alias. The span is MOV [EBP-0x4],-2; MOV EAX,[EBP-0x1C]; CALL 0x0053F3C9; RET. CI verifies the full byte span, CFG entry_kind and branch provenance against the locked Stronghold HD 1.11 PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48338245085,
+        "source_commit": "b2a9e8ed0e9a243428fbfe42111db6164eea0451",
+        "preceding_guest_vas": [
+          "0x0053F384",
+          "0x00538134",
+          "0x0053BFCA",
+          "0x00548EB2",
+          "0x00548E62"
+        ],
+        "dispatch_fault_target": "0x00548EA2",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
     }
   ]
 }
