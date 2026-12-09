@@ -26,9 +26,10 @@ typedef struct {
     uint8_t buffered_age[STRONGHOLD_PAD_BUTTON_COUNT];
     uint64_t frame_number;
 } StrongholdGamepadState;
-/* Left stick = focus cursor (8% radial deadzone/linear response);
- * right stick = camera (12% radial deadzone/cubic response).
- * Stick-up decreases screen-space Y. */
+/* Left stick = virtual mouse cursor (8% radial deadzone/linear response).
+ * Push it into the outer 1/16 of the screen and keep pushing to scroll the
+ * map, like Stronghold PC edge-scrolling. Right stick = direct camera pan
+ * (12% radial deadzone/cubic response). Stick-up decreases screen-space Y. */
 void stronghold_gamepad_update(
     StrongholdGamepadState *state, const StrongholdGamepadSample *sample,
     uint32_t viewport_width, uint32_t viewport_height,

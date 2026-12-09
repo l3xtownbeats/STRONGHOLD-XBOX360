@@ -105,56 +105,36 @@ The current XEX uses an edge-triggered, controller-first layout:
 Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
 
 
-## Proposed V7 console-first RTS control design
+## Recommended console-first mouse-parity gamepad scheme — V8
 
-This is the design target for the full gameplay layer; it does not claim that all callbacks are already wired into the current renderer/XEX. The design combines the proven cursor-selection and radial-menu approach of Halo Wars with the direct squad, stop/order and camera controls documented for Sudden Strike 4. References: Halo Wars 2 official control manual and contemporary control breakdowns; Sudden Strike 4 Xbox controller manual.
+The design goal is native-feeling Stronghold on Xbox 360, not a complicated RTS command system. The mapping preserves the two PC mouse buttons and makes the gamepad pointer behave like the Stronghold PC cursor.
 
-### Default battlefield controls
+| Control | V8 action |
+|---|---|
+| Left stick | Virtual mouse pointer; when pushed into the edge band it scrolls the map while staying at the edge |
+| Right stick | Independent direct camera pan |
+| A tap / hold | Left mouse click / drag-selection |
+| X tap / hold | Right mouse click / hold the original Stronghold camera tool menu |
+| Y | Attack-move for selected combat units |
+| B | Cancel / close topmost panel |
+| LT / RT | Smooth zoom out / zoom in |
+| LB / RB | Previous / next control group |
+| D-pad | Recall groups 1–4; hold a direction to assign the current selection |
+| R3 | Center camera on cursor/current selection |
+| Back / View | Objectives and map overview |
+| Start | Pause |
+| Guide | Xbox system UI only; neutralize gameplay input |
 
-| Input | V7 action |
-| --- | --- |
-| Left stick | Move the world cursor/focus. Acceleration is gentle near center and reaches full speed smoothly; cursor snaps softly to nearby units/buildings. |
-| Right stick | Pan the camera. Hold R3 to recenter camera on the current focus/selection. |
-| A tap | Select one unit/building; confirm a menu choice; place the selected building at the cursor. |
-| A hold + move LS | Paint/select multiple units; release A to commit selection. |
-| B tap | Cancel current order/placement or close the topmost panel. Never resets the game. |
-| X tap | Context action: move / work / interact / repair, depending on selection and target. |
-| X hold | Open the contextual build/action radial; move LS to highlight, release X or press A to confirm. B closes without spending resources. |
-| Y | Attack-move with selected troops; in a building context opens its primary special/action. |
-| LB tap / RB tap | Previous / next saved control group. |
-| LB hold | Select all currently owned combat units (hold threshold 250 ms). |
-| RB hold | Select visible/nearby units of the current type (hold threshold 250 ms). |
-| D-pad directions | Quick-select control groups 1–4; while a group is selected, hold a direction for 250 ms to assign the current selection to that group. |
-| LT / RT | Smooth zoom out / zoom in (analog pressure, with a conservative speed cap). |
-| LT + right stick | Fine camera pan; trigger modifier is explicit and never also zooms during the same frame. |
-| Start | Pause menu. |
-| Back/View | Objectives, mission map and alerts panel; B closes it. |
-| Guide | Xbox system UI only; gameplay input is neutralized while the shell owns focus. |
+The official Stronghold HD manual makes the edge-scroll and held-right-button camera menu especially important: the pointer scrolls the map at the screen boundary, the minimap jumps to a chosen location, and holding the right mouse button opens rotate / zoom / flatten / hide-panel camera tools. V8 deliberately maps these PC behaviors to LS edge-scroll, A/X mouse buttons, and the X-hold camera menu. The right stick is a convenient direct-pan alternative for crossing large maps quickly.
 
-### Comfort and accessibility rules
+Comfort requirements: independent cursor/camera sensitivity; 8% LS and 12% RS radial deadzones; smooth acceleration; normalized diagonals; a soft 1/16 edge-scroll band; optional stick swap and Y inversion; gentle target snapping only at low cursor speed; no hidden BUILD/SQUAD toggle; no double-tap reset; visible invalid-placement feedback; complete operation without keyboard/mouse.
 
-- No double-tap gesture performs a destructive or global reset. Reset/restart lives only in the pause menu and requires an explicit confirmation.
-- No face button changes an invisible global BUILD/SQUAD mode. Actions are inferred from the current selection and target; the radial menu exposes available actions visibly.
-- Tap and hold actions have a visible progress/hold hint and a 250 ms default threshold, adjustable in settings. Button edges are buffered for 2 simulation frames.
-- Left-stick cursor deadzone starts at 8%; right-stick pan at 12%. Both use a smooth response curve, normalized diagonals, and independent sensitivity settings. Optional stick inversion and left-handed preset are supported.
-- Soft target snapping is distance-limited and never steals the cursor while the player is moving it quickly. A clear highlight and target name appear before confirmation.
-- Building placement shows footprint, orientation, affordability and collision validity before A commits. Invalid placement never consumes resources.
-- Orders are visible and reversible: X issues work/move, Y attack-move, B cancels the pending order. Hold RT while issuing an order to queue it rather than replace the current order.
-- A single contextual help strip displays only the three most relevant actions for the current selection. The complete layout is available in Pause → Controls.
-- All functions must be usable without keyboard/mouse. Menus support stick and D-pad, with A confirm and B back consistently.
+Acceptance gates:
+1. Validate pointer movement, edge-scroll ramp and camera limits on all four edges.
+2. Verify A mouse-left and X mouse-right in the PE guest, including hold/release and focus loss.
+3. Verify X-hold camera wheel, all four camera functions and no accidental unit orders.
+4. Verify LT/RT continuous zoom, R3 recenter and mini-map jump.
+5. Verify real unit selection, move/work/attack, build placement, control groups and order feedback against the Stronghold simulation.
+6. Complete Mission 1 using only the controller; test on Xenia and physical RGH/JTAG.
 
-### Why this replaces the provisional V6 mapping
-
-V6 currently uses Y to toggle BUILD/SQUAD, X for a building template, RT for next building/attack intent, and a double-B reset gesture. Those are awkward because they require remembering hidden modes and overload buttons with unrelated actions. V7 removes the hidden mode toggle and double-B reset, makes X the contextual action/build radial, gives Y the clear attack-move role, makes A the universal select/confirm button, and reserves triggers for continuous zoom/modifier use. LB/RB group selection follows established console RTS conventions; hold actions provide army-wide selection without sacrificing quick group cycling.
-
-### Implementation gates (must pass before calling V7 complete)
-
-1. Unit/building cursor hit-testing and soft snapping use actual world objects, not screen placeholders.
-2. A-hold selection rectangle selects the correct units and respects ownership/visibility.
-3. X contextual orders and Y attack-move dispatch to the original game simulation; no UI-only success stubs.
-4. Build radial enumerates real Stronghold build categories/items, checks resources/prerequisites, and commits placement to the original economy/world systems.
-5. Control groups persist for the mission session and recall the correct unit handles.
-6. Analog zoom/pan, deadzones, diagonal normalization, focus loss and trigger modifiers pass deterministic host tests.
-7. Complete Mission 1 is playable with controller only; verify on Xenia and then a physical RGH/JTAG console. A passing input unit test alone is not gameplay acceptance.
-
-V7 is the recommended target layout, not a claim that the current executable already implements these game actions. Preserve all existing validated assets and unrelated subsystems while integrating it.
+The current native XEX is not yet a complete playable game. The C input core now includes the first mouse-parity improvement—soft edge-scrolling from the left-stick pointer—with host regression tests. The full A/X mouse bridge, camera menu, zoom, minimap, selection, building and simulation callbacks still require integration. Keep verified MAP/GM1/TGX assets and unrelated subsystems unchanged.

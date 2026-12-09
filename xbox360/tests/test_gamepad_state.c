@@ -43,6 +43,33 @@ int main(void)
     sample.buttons = 0u;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u, 65536, 65536, 10 * 65536, 10 * 65536);
     assert((stronghold_gamepad_take_pressed(&state, STRONGHOLD_PAD_B) & STRONGHOLD_PAD_B) != 0u);
-    puts("PASS: left-focus/right-camera, 8%/12% radial deadzones and 2-frame edge buffer");
+    /* Stronghold PC-style edge scrolling: push the pointer to the right
+     * edge and keep pushing; the pointer stays pinned while the map moves. */
+    state = (StrongholdGamepadState){0};
+    state.cursor_x_fp = 1276 * 65536;
+    state.cursor_y_fp = 360 * 65536;
+    sample = (StrongholdGamepadSample){0};
+    sample.left_x = 32767;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        4 * 65536, 4 * 65536, 100 * 65536, 100 * 65536);
+    assert(state.cursor_x_fp == 1279 * 65536);
+    assert(state.camera_x_fp > 0);
+    const int32_t camera_after_right_edge = state.camera_x_fp;
+    sample.left_x = -32768;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        4 * 65536, 4 * 65536, 100 * 65536, 100 * 65536);
+    assert(state.camera_x_fp == camera_after_right_edge);
+
+    /* The same smooth edge-scroll rule applies vertically. */
+    state.cursor_y_fp = 1 * 65536;
+    state.camera_y_fp = 50 * 65536;
+    sample = (StrongholdGamepadSample){0};
+    sample.left_y = -32768;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        4 * 65536, 4 * 65536, 100 * 65536, 100 * 65536);
+    assert(state.cursor_y_fp == 0);
+    assert(state.camera_y_fp < 50 * 65536);
+
+    puts("PASS: mouse-style cursor, 1/16 edge-scroll, direct RS camera, 8%/12% deadzones and 2-frame input buffer");
     return 0;
 }
