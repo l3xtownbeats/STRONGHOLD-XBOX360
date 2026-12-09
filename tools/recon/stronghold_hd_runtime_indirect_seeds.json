@@ -18,6 +18,19 @@
       "function_size_bytes": 37,
       "bytes": "68cf175300ff358c20640168f0fd630068a42856006858c05500e8f833feffff25f0fd6300",
       "evidence": "The recovered caller loads EDI from global callback slot 0x0063FDF0 at 0x00547F4F and executes CALL EDI at 0x00547F60. The Xenia dispatch trace for caller 0x00547F44 records EDI changing from 0x000023F0 to 0x0054E226 and then faults on that exact target. CFG catalog identifies 0x0054E226 as a function start; its 37 PE bytes are pinned here."
+    },
+    {
+      "va": "0x0054E201",
+      "kind": "RUNTIME_GLOBAL_CALLBACK_TARGET",
+      "host_va": "0x00547F44",
+      "pointer_slot_va": "0x0063FDE8",
+      "call_site_va": "0x00548010",
+      "call_site_bytes": "ff15e8fd6300",
+      "call_site_mnemonic": "call",
+      "call_site_op_str": "dword ptr [0x63fde8]",
+      "function_size_bytes": 37,
+      "bytes": "6892175300ff359020640168e8fd6300688c2856006858c05500e81d34feffff25e8fd6300",
+      "evidence": "The pinned PE32 contains an indirect CALL through callback slot 0x0063FDE8 at 0x00548010 inside sub_00547F44. The current Xenia runtime trace faults on target 0x0054E201 while this startup callback path is active. CFG catalog identifies 0x0054E201 as a function start; its 37 PE bytes are pinned here."
     }
   ]
 }
