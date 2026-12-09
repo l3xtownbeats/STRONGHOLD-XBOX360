@@ -42,8 +42,8 @@ def main() -> None:
     assert data.get("input", {}).get("executable_bytes") == EXPECTED_SIZE
 
     seeds = data.get("seeds", [])
-    assert len(seeds) == 1 + len(INIT_VAS) + len(CLEANUP_VAS), (
-        f"expected FLS fallback, six CRT init roots, and one cleanup funclet, got {len(seeds)}"
+    assert len(seeds) == 1 + len(INIT_VAS) + len(CLEANUP_VAS) + len(EPILOG_ALIAS_VAS), (
+        f"expected FLS fallback, six CRT init roots, one cleanup funclet, and one epilog alias, got {len(seeds)}"
     )
     by_kind = {row.get("kind"): row for row in seeds if row.get("kind") == "CRT_FLSALLOC_TLS_FALLBACK_THUNK"}
     assert len(by_kind) == 1
