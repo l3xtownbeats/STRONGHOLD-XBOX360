@@ -476,7 +476,7 @@ jobs:
           print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 zero_todo=8")
           shared = d.get("shared_epilog_alias_manifest", {})
           expected_shared_vas = [
-              "0x00542891", "0x00544DA1",
+              "0x00542891", "0x00544DA1", "0x0054841C",
               "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
               "0x00536CB0", "0x00536CB8", "0x00536CC8", "0x00536CDC",
           ]
@@ -486,7 +486,7 @@ jobs:
                   shared_vas != expected_shared_vas or
                   any(shared_kinds.get(va) != "alias" for va in expected_shared_vas) or
                   not set(expected_shared_vas).issubset(safe_vas)):
-              raise SystemExit("SHARED_EPILOG_CLOSURE_GATE_FAIL: all ten aliases must be zero-TODO lifted")
+              raise SystemExit("SHARED_EPILOG_CLOSURE_GATE_FAIL: all eleven aliases must be zero-TODO lifted")
           expected_forward_vas = [
               "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
           ]
