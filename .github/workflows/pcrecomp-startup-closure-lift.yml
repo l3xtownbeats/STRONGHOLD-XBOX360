@@ -228,15 +228,23 @@ jobs:
           print("CFG_CATALOG_CACHE_HIT=PASS")
           PY
           ) || true
-          if ! grep -qi '^0x00542897 ' build/closure/catalog/funcs.txt 2>/dev/null; then
-            echo "CFG_CATALOG_REBUILD_FOR_CRT_CLEANUP_FUNCLET=PASS"
+          if ! python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rows = json.loads(Path("build/closure/catalog/functions.json").read_text(encoding="utf-8"))["functions"]
+          kinds = {int(row["address"]): row.get("entry_kind") for row in rows}
+          required = {0x00542897: "start", 0x00542891: "alias"}
+          raise SystemExit(0 if all(kinds.get(va) == kind for va, kind in required.items()) else 1)
+          PY
+          then
+            echo "CFG_CATALOG_REBUILD_FOR_CRT_CLEANUP_AND_EPILOG_ALIAS=PASS"
             rm -rf build/closure/catalog
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
               --out-dir build/closure/catalog --full \
               --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
               --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
           else
-            echo "CFG_CATALOG_CRT_CLEANUP_FUNCLET_CACHE_HIT=PASS"
+            echo "CFG_CATALOG_CRT_CLEANUP_AND_EPILOG_ALIAS_CACHE_HIT=PASS"
           fi
           python3 - <<'PY'
           from pathlib import Path
@@ -267,26 +275,31 @@ jobs:
           alias_kinds = {"EH3_FRAME_HANDLER_STUB", "EH3_UNWIND_ACTION_FUNCLET", "EH3_CATCH_HANDLER"}
           aliases = [row["va"] for row in manifest["seeds"] if row["kind"] in alias_kinds]
           starts = [row["va"] for row in manifest["seeds"] if row["kind"] not in alias_kinds]
-          crt_starts = [row["va"] for row in crt_manifest.get("seeds", [])]
+          crt_rows = crt_manifest.get("seeds", [])
+          crt_aliases = [row["va"] for row in crt_rows if row.get("entry_kind") == "alias"]
+          crt_starts = [row["va"] for row in crt_rows if row.get("entry_kind") == "start"]
           expected_crt_starts = [
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
               "0x0054042A", "0x00548F12", "0x00547BAD",
               "0x00542897",
           ]
+          expected_crt_aliases = ["0x00542891"]
           if len(aliases) != 105 or len(starts) != 4:
               raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
           if crt_starts != expected_crt_starts:
               raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT function roots {crt_starts!r}")
+          if crt_aliases != expected_crt_aliases:
+              raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT alias roots {crt_aliases!r}")
           function_starts = starts + crt_starts
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
-          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases), encoding="utf-8")
+          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases + crt_aliases), encoding="utf-8")
           Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
-          print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
-          crt_init_count = sum(row.get("kind") == "CRT_INIT_ARRAY_FUNCTION" for row in crt_manifest.get("seeds", []))
-          crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_manifest.get("seeds", []))
-          print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
+          print(f"EH3_SEED_SPLIT_PASS alias={len(aliases) + len(crt_aliases)} function={len(starts)}")
+          crt_init_count = sum(row.get("kind") == "CRT_INIT_ARRAY_FUNCTION" for row in crt_rows)
+          crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_rows)
+          print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count} epilog_aliases={len(crt_aliases)}")
           PY
 
       - name: Resolve statically provable indirect CALL targets
