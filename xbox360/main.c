@@ -613,17 +613,42 @@ static void log_full_closure_guest_context(
             (unsigned)early_value);
     }
 
+    for (size_t early_slot_index = 0u;
+         early_slot_index < STRONGHOLD_WIN32_HLE_TLS_SLOTS &&
+         early_slot_index < 16u; ++early_slot_index) {
+        if (!early_hle->fls_used[early_slot_index])
+            continue;
+        uint32_t early_value = 0u;
+        bool early_thread_found = false;
+        for (size_t early_thread_index = 0u;
+             early_thread_index < STRONGHOLD_WIN32_HLE_TLS_THREADS;
+             ++early_thread_index) {
+            const StrongholdWin32HleTlsThread *const early_thread =
+                &early_hle->tls_threads[early_thread_index];
+            if (early_thread->active &&
+                early_thread->thread_id == early_thread_id) {
+                early_value = early_thread->fls_values[early_slot_index];
+                early_thread_found = true;
+                break;
+            }
+        }
+        xsdk_log_write(
+            "FULL_CLOSURE_FLS_SLOT index=%u used=1 thread_found=%u value=0x%08X",
+            (unsigned)early_slot_index, (unsigned)early_thread_found,
+            (unsigned)early_value);
+    }
+
     /*
      * The original CRT's PTD accessors at 0x0053ED90 and 0x0053EE07 read
      * dwords at PTD offsets 0x1F8 and 0x1FC. Capture the backing allocation
-     * and those fields at startup failure; never synthesize guest CRT state.
+     * from the FLS namespace and those fields; never synthesize guest CRT state.
      */
     uint32_t ptd_guest_va = 0u;
     bool ptd_thread_found = false;
     const bool ptd_slot_valid =
         early_ptd_index_read &&
         early_ptd_index < STRONGHOLD_WIN32_HLE_TLS_SLOTS &&
-        early_hle->tls_used[early_ptd_index];
+        early_hle->fls_used[early_ptd_index];
     if (ptd_slot_valid) {
         for (size_t ptd_thread_index = 0u;
              ptd_thread_index < STRONGHOLD_WIN32_HLE_TLS_THREADS;
@@ -632,7 +657,7 @@ static void log_full_closure_guest_context(
                 &early_hle->tls_threads[ptd_thread_index];
             if (ptd_thread->active &&
                 ptd_thread->thread_id == early_thread_id) {
-                ptd_guest_va = ptd_thread->values[early_ptd_index];
+                ptd_guest_va = ptd_thread->fls_values[early_ptd_index];
                 ptd_thread_found = true;
                 break;
             }

@@ -1140,7 +1140,7 @@ jobs:
           fi
           echo "FULL_CLOSURE_XENIA_GUEST_BOOT_AND_DISPATCH_40S=PASS"
 
-      - name: Verify CRT FLS exports bind to guest TLS storage
+      - name: Verify CRT FLS/TLS namespaces and PTD storage
         if: ${{ always() && steps.xenia_full_closure.outcome != 'skipped' }}
         shell: bash
         run: |
@@ -1150,12 +1150,13 @@ jobs:
             echo "CRT_FLS_TLS_LOG_MISSING"
             exit 1
           fi
-          grep -Eq 'fls_alloc_calls=1 fls_alloc_found=1 fls_alloc_result=0x[0-9A-Fa-f]{8}' "$LOG"
-          grep -Eq 'FULL_CLOSURE_FLS_API alloc_calls=1 callback=0x0053F03B alloc_result=0x00000001 .*get_calls=[1-9][0-9]* set_calls=[1-9][0-9]*' "$LOG"
-          grep -Eq 'ptd_index=0x00000001' "$LOG"
+          grep -Eq 'FULL_CLOSURE_FLS_API alloc_calls=1 callback=0x0053F03B alloc_result=0x00000000 .*get_calls=[1-9][0-9]* set_calls=[1-9][0-9]*' "$LOG"
+          grep -Eq 'ptd_index=0x00000000' "$LOG"
           grep -Eq 'api_cache_index=0x00000000' "$LOG"
-          grep -Eq 'FULL_CLOSURE_TLS_SLOT index=1 used=1 thread_found=1 value=0x02000000' "$LOG"
-          echo "CRT_FLS_TLS_BINDING_PASS alloc=1 callback=0x0053F03B ptd_index=1 api_cache_index=0"
+          grep -Eq 'FULL_CLOSURE_FLS_SLOT index=0 used=1 thread_found=1 value=0x02000000' "$LOG"
+          grep -Eq 'FULL_CLOSURE_TLS_SLOT index=0 used=1 thread_found=1 value=0x01808140' "$LOG"
+          grep -Eq 'FULL_CLOSURE_CRT_PTD slot=0 slot_valid=1 thread_found=1 va=0x02000000 heap_block=1' "$LOG"
+          echo "CRT_FLS_TLS_NAMESPACE_PASS fls_index=0 tls_index=0 ptd=0x02000000 api_cache=0x01808140"
 
       - name: Upload full-closure Xenia runtime log (no game assets)
         if: ${{ always() }}
