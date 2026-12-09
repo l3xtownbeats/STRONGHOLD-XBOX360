@@ -62,6 +62,19 @@ int main(void)
     stronghold_camera_center(&c, 101, 81);
     assert(c.x == 50 && c.y == 40 && c.remainder_x == 0 && c.remainder_y == 0);
 
+    /* R3 centres the map point beneath the cursor, respecting zoom and bounds. */
+    StrongholdCamera cursor_center = {
+        .x = 30, .y = 40, .zoom_q16 = 2 * STRONGHOLD_CAMERA_ZOOM_ONE_Q16,
+        .remainder_x = 17, .remainder_y = -9
+    };
+    stronghold_camera_center_on_screen_point(
+        &cursor_center, 80, 40, 100u, 80u, 100, 100);
+    assert(cursor_center.x == 45 && cursor_center.y == 40);
+    assert(cursor_center.remainder_x == 0 && cursor_center.remainder_y == 0);
+    stronghold_camera_center_on_screen_point(
+        &cursor_center, INT32_MAX, INT32_MIN, 100u, 80u, 100, 100);
+    assert(cursor_center.x == 100 && cursor_center.y == 0);
+
     /* Extreme signed inputs and speed must not overflow fixed-point motion. */
     StrongholdCamera extreme = {
         .x = 0,
