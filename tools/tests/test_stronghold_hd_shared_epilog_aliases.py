@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import struct
 from pathlib import Path
 
@@ -118,6 +119,19 @@ def main() -> None:
         assert blob.endswith("c3"), f"{va}: epilog does not end in RET"
         assert row.get("dispatch_table_va") == table
         assert row.get("evidence"), f"{va}: missing evidence"
+
+    # Keep the closure builder's hard-coded gate list synchronized with this
+    # PE-hash-bound manifest. A stale list silently rejects newly verified aliases.
+    lift_script = (ROOT / "tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
+    marker = "expected_shared_epilog_vas = ("
+    assert marker in lift_script, "closure builder alias gate is missing"
+    tuple_start = lift_script.index(marker) + len(marker)
+    tuple_end = lift_script.index(")", tuple_start)
+    script_vas = tuple(int(value, 16) for value in re.findall(r"0x[0-9A-Fa-f]+", lift_script[tuple_start:tuple_end]))
+    manifest_vas = tuple(int(row["va"], 16) for row in seeds)
+    assert script_vas == manifest_vas, (
+        f"closure alias gate differs from manifest: script={script_vas!r} manifest={manifest_vas!r}"
+    )
 
     policy = data.get("policy", "")
     assert "0x00536990" in policy
