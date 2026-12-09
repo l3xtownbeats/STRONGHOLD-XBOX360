@@ -891,6 +891,19 @@ static void log_full_closure_guest_context(
             (unsigned)seh_diagnostic.disposition,
             (unsigned)seh_diagnostic.returned_to_sentinel,
             (unsigned)seh_diagnostic.stack_balanced);
+        if (seh_diagnostic.handler_guest_va == UINT32_C(0x0053F3E0)) {
+            xsdk_log_write(
+                "FULL_CLOSURE_EH3_COOKIE raw=0x%08X global=0x%08X "
+                "global_readable=%u decoded=0x%08X mapped=%u "
+                "scope_value=0x%08X scope_readable=%u",
+                (unsigned)seh_diagnostic.frame_cookie_guest_va,
+                (unsigned)seh_diagnostic.eh3_cookie_global_value,
+                (unsigned)seh_diagnostic.eh3_cookie_global_readable,
+                (unsigned)seh_diagnostic.eh3_decoded_scope_pointer,
+                (unsigned)seh_diagnostic.eh3_scope_pointer_mapped,
+                (unsigned)seh_diagnostic.eh3_scope_pointer_value,
+                (unsigned)seh_diagnostic.eh3_scope_pointer_readable);
+        }
     }
 
     if (cpu->dispatch_trace_total != 0u) {
