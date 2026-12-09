@@ -106,6 +106,16 @@ typedef struct StrongholdX86CpuState {
     uint32_t thread_id;
     uint32_t dispatch_depth;
     uint32_t dispatch_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_esp_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_esp_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_ebp_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_ebp_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_ebx_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_ebx_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_esi_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_esi_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_edi_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_edi_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_total;
     /* Active nested guest call stack (last 64 levels, indexed by depth). */
     uint32_t dispatch_active_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
