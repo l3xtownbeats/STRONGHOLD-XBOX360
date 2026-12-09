@@ -339,7 +339,7 @@ The exact HD guest function at `0x00467A80` calls `AIL_open_stream` at `0x00467B
 
 ### Bink name coverage
 
-The PE contains 221 unique BIK path references, while the expanded archive contains 95 BIK clips. All 95 supplied clips pass ffprobe, but a complete filename-to-PE reference crosswalk is not accepted yet. The 41 Bink Audio RDFT streams and 54 video-only clips remain source evidence, not a working player. The archive is incomplete relative to the PE's video-name table.
+The PE contains 221 unique BIK path references, while the expanded archive contains 95 BIK clips. All 95 supplied clips pass ffprobe. Section 15 records a 95/95 same-stem crosswalk from those supplied BIKs to the separate HD VIDEO WebM set; this does not prove that the BIK/WebM names cover the PE's 221 references. A complete filename-to-PE reference crosswalk is still open. The 41 Bink Audio RDFT streams and 54 video-only clips remain source evidence, not a working player. The archive is incomplete relative to the PE's video-name table.
 
 ### CI and artifact evidence
 
@@ -348,7 +348,7 @@ The PE contains 221 unique BIK path references, while the expanded archive conta
 - Audit JSON: 2,474,602 bytes, SHA-256 `fe93f7014d412ec3fb2a05e6359099b10f576321b39627b30c5aedda8aedb130`.
 - Miles callsite sidecar: 50,710 bytes, SHA-256 `49aabfc99fbd3be21c01431a46a5de5259012db2abbf7c003d9dcbef76c1388a`.
 
-A local-owner staging tool (`tools/release/stage_hd_owner_media.py`) and hash/path-safety regression tests are present. This audit did not stage extracted media into the game runtime, did not upload the proprietary payload, and did not add media to the public release. HD media remains source-only; the current XEX has no completed Miles sample/stream or Bink playback path.
+A local-owner staging tool (`tools/release/stage_hd_owner_media.py`) and hash/path-safety regression tests are present. The private JTAG package workflow change in PR #111 now invokes the exact audit and stages the 1,933 WAV / 41 RAW / 95 BIK payloads byte-for-byte into `GameData`, with a SHA-256 manifest and a second verification pass. PR #111 is still under CI validation; the repository is public, so the private release job is guarded and no proprietary media package has been generated from this public repository. Staging is not playback: the current XEX still has no completed Miles sample/stream or Bink/Xenos presentation path.
 
 ### Resource priority
 
@@ -359,7 +359,7 @@ A local-owner staging tool (`tools/release/stage_hd_owner_media.py`) and hash/pa
 
 **Gate decision:** source intake/integrity and metadata inventory PASS; G6 runtime SHA-256 loading, original event/language mapping, Miles RAW decode, Bink rendering/audio synchronization and Xenon memory/performance remain OPEN. No game or release gate closes on inventory alone.
 
-## 11. HD VIDEO WebM ↔ expanded HD BIK crosswalk — 2026-12-09
+## 15. HD VIDEO WebM ↔ expanded HD BIK crosswalk — 2026-12-09
 
 A filename-stem crosswalk was computed from two independent metadata-only CI audits:
 
