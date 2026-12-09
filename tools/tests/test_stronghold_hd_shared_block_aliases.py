@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Verify PE32 shared CFG aliases and their branch provenance against the locked executable."""
+
+import argparse
+import hashlib
+import json
+import struct
+from pathlib import Path
+
+import pefile
+
+EXPECTED_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+EXPECTED_BYTES = 2787616
+EXPECTED_VAS = (
+    "0x0054841C", "0x0054841E", "0x00540B38",
+    "0x0053E9BC", "0x0053EB00", "0x0053EB12", "0x0053EB22",
+    "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
+)
+
+
+def read_va(pe, va, size):
+    image_base = int(pe.OPTIONAL_HEADER.ImageBase)
+    data = pe.get_data(va - image_base, size)
+    if len(data) != size:
+        raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: truncated PE data at 0x{va:08X}")
+    return data
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--exe", required=True, type=Path)
+    parser.add_argument("--catalog", required=True, type=Path)
+    args = parser.parse_args()
+
+    manifest_path = Path("tools/recon/stronghold_hd_shared_block_aliases.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    digest = hashlib.sha256(args.exe.read_bytes()).hexdigest()
+    if digest != EXPECTED_SHA256 or args.exe.stat().st_size != EXPECTED_BYTES:
+        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: source PE identity mismatch")
+    if manifest.get("input", {}).get("executable_sha256") != EXPECTED_SHA256:
+        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: manifest PE hash mismatch")
+    if manifest.get("input", {}).get("executable_bytes") != EXPECTED_BYTES:
+        raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: manifest PE size mismatch")
+    rows = manifest.get("seeds", [])
+    actual_vas = tuple(row.get("va") for row in rows)
+    if actual_vas != EXPECTED_VAS:
+        raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: unexpected alias target set: {actual_vas}")
+
+    pe = pefile.PE(str(args.exe), fast_load=True)
+    catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
+    functions = catalog.get("functions", [])
+    by_va = {int(row["address"]): row for row in functions}
+
+    # Build a byte-exact CFG instruction map only over the pinned alias spans.
+    alias_spans = [
+        (int(row["va"], 16), int(row["va"], 16) + int(row["size_bytes"]))
+        for row in rows
+    ]
+    cfg_instructions = {}
+    for function in functions:
+        for block in function.get("blocks", []):
+            for ins in block.get("instructions", []):
+                ins_va = int(ins["address"])
+                if not any(start <= ins_va < end for start, end in alias_spans):
+                    continue
+                ins_bytes = bytes.fromhex(ins.get("bytes", ""))
+                if not ins_bytes:
+                    continue
+                previous = cfg_instructions.get(ins_va)
+                if previous is not None and previous != ins_bytes:
+                    raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: conflicting CFG bytes at 0x{ins_va:08X}")
+                cfg_instructions[ins_va] = ins_bytes
+
+    for expected in rows:
+        va = int(expected["va"], 16)
+        size = int(expected["size_bytes"])
+        expected_bytes = bytes.fromhex(expected["bytes"])
+        if len(expected_bytes) != size or read_va(pe, va, size) != expected_bytes:
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: PE bytes mismatch at 0x{va:08X}")
+        catalog_row = by_va.get(va)
+        if catalog_row is None or catalog_row.get("entry_kind") != "alias":
+            actual = None if catalog_row is None else catalog_row.get("entry_kind")
+            raise SystemExit(
+                f"SHARED_BLOCK_ALIAS_FAIL: CFG alias row mismatch at 0x{va:08X}: "
+                f"actual_entry_kind={actual!r} expected='alias'"
+            )
+
+        cursor = va
+        encoded = bytearray()
+        instruction_count = 0
+        while cursor < va + size:
+            ins_bytes = cfg_instructions.get(cursor)
+            if ins_bytes is None or cursor + len(ins_bytes) > va + size:
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG instruction gap at 0x{cursor:08X}")
+            encoded.extend(ins_bytes)
+            cursor += len(ins_bytes)
+            instruction_count += 1
+        if bytes(encoded) != expected_bytes or instruction_count != int(expected["instruction_count"]):
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG byte reconstruction mismatch at 0x{va:08X}")
+
+        fallthrough = expected.get("fallthrough_va")
+        if fallthrough and va + size != int(fallthrough, 16):
+            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: fallthrough mismatch at 0x{va:08X}")
+
+        call_target = expected.get("call_target_va")
+        if call_target:
+            call_bytes = read_va(pe, va, 5)
+            if call_bytes[0] != 0xE8:
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: expected CALL at 0x{va:08X}")
+            actual_target = va + 5 + struct.unpack("<i", call_bytes[1:])[0]
+            if actual_target != int(call_target, 16):
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CALL target mismatch at 0x{va:08X}")
+            if expected.get("terminator") == "ret" and read_va(pe, va + 5, 1) != bytes([0xC3]):
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: missing RET at 0x{va + 5:08X}")
+
+        for evidence in expected.get("branch_evidence", []):
+            host_va = int(evidence["host_va"], 16)
+            site_va = int(evidence["site_va"], 16)
+            host = by_va.get(host_va)
+            if host is None:
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: CFG evidence host missing at 0x{host_va:08X}")
+            host_ins = {
+                int(ins["address"]): ins
+                for block in host.get("blocks", [])
+                for ins in block.get("instructions", [])
+            }.get(site_va)
+            raw = read_va(pe, site_va, len(bytes.fromhex(evidence["bytes"])))
+            if (host_ins is None or raw.hex() != evidence["bytes"] or
+                    host_ins.get("bytes", "").lower() != evidence["bytes"] or
+                    host_ins.get("mnemonic", "").lower() != evidence["mnemonic"].lower() or
+                    host_ins.get("op_str", "").lower() != evidence["op_str"].lower()):
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch provenance mismatch at 0x{site_va:08X}")
+            target = evidence.get("target_va")
+            if target and host_ins.get("op_str", "").lower() != f"0x{int(target, 16):x}":
+                raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: branch target mismatch at 0x{site_va:08X}")
+
+    print(f"SHARED_BLOCK_ALIAS_PASS={len(rows)}")
+    print("SHARED_BLOCK_ALIAS_TARGETS=" + ",".join(EXPECTED_VAS))
+    print(f"PE_SHA256={digest}")
+
+
+if __name__ == "__main__":
+    main()
