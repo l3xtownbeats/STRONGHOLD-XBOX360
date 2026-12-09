@@ -27,8 +27,10 @@ def main() -> None:
     ), "SSE translator must not be disabled by an early TODO return"
     assert "if m in SSE_MOV128:" in source, "128-bit movapd register/memory copies must be translated"
     for guest_va in (
-        "0x00460D20", "0x00530960", "0x00536003",
-        "0x00542706", "0x00542A3C", "0x00543195",
+        "0x00460D20", "0x00530960", "0x00536003", "0x00539E35",
+        "0x0053F6DE", "0x0053F7A1", "0x00540885", "0x005406E5",
+        "0x005380F5", "0x00542706", "0x00542A3C", "0x00543195",
+        "0x00544CEC",
     ):
         assert guest_va in source, f"fault-path EIP tracing missing {guest_va}"
     assert "unsupported SSE/MMX" not in source[sse_start:sse_start + 180], (
