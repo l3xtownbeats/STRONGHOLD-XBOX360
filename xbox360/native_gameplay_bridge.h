@@ -14,6 +14,8 @@ typedef struct {
         uint8_t zoom_level, int16_t fine_zoom_axis_q1000, bool boost);
     /* Cursor is viewport-relative 16.16; host resolves it against its real MAP/world. */
     bool (*focus_tick)(void *context, int32_t cursor_x_fp, int32_t cursor_y_fp);
+    /* Center the real game camera on the current viewport-relative cursor. */
+    bool (*center_camera)(void *context, int32_t cursor_x_fp, int32_t cursor_y_fp);
     bool (*menu_actions)(void *context, uint32_t actions);
     bool (*build_actions)(void *context, uint32_t actions,
         StrongholdBuildCategory category, StrongholdTemplateKind template_kind);
