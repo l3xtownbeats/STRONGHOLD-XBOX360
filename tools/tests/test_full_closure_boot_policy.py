@@ -112,7 +112,10 @@ assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workfl
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=1 zero_todo=1" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
-assert "shared_epilog_vas + shared_block_vas" in closure_lift
+assert "shared_epilog_vas +" in closure_lift
+assert "shared_block_vas +" in closure_lift
+assert "runtime_dispatch_seeds +" in closure_lift
+assert "runtime_dispatch_seeds = (0x0054E226,)" in closure_lift
 assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
 assert "runtime_dispatch_seeds = (0x0054E226,)" in closure_lift
 assert "RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch" in closure_lift
