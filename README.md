@@ -145,7 +145,7 @@ Use the pinned `powerpc-xsdk-elf-gcc` toolchain. Do not substitute an unrelated 
 - The release gate stays fail-closed until gameplay, packaging and hardware acceptance evidence is complete.
 - The port does not access NAND: neither reading nor writing.
 - порт не обращается к NAND: ни чтение, ни запись.
-- The project does not access or modify console NAND/flash.
+- The project does not access or modify console NAND/flash. The port does not access NAND: neither reading nor writing. порт не обращается к NAND: ни чтение, ни запись.
 
 ## PROJECT LINKS
 
