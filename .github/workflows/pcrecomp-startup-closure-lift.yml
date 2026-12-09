@@ -238,6 +238,20 @@ jobs:
           PY
           then
             echo "CFG_CATALOG_REBUILD_FOR_CRT_CLEANUP_AND_EPILOG_ALIAS=PASS"
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          eh3 = json.loads(Path("tools/recon/stronghold_hd_eh3_seed_functions.json").read_text(encoding="utf-8"))
+          crt = json.loads(Path("tools/recon/stronghold_hd_crt_seed_functions.json").read_text(encoding="utf-8"))
+          alias_kinds = {"EH3_FRAME_HANDLER_STUB", "EH3_UNWIND_ACTION_FUNCLET", "EH3_CATCH_HANDLER"}
+          aliases = [row["va"] for row in eh3["seeds"] if row["kind"] in alias_kinds]
+          starts = [row["va"] for row in eh3["seeds"] if row["kind"] not in alias_kinds]
+          crt_rows = crt.get("seeds", [])
+          crt_aliases = [row["va"] for row in crt_rows if row.get("entry_kind") == "alias"]
+          crt_starts = [row["va"] for row in crt_rows if row.get("entry_kind") == "start"]
+          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(aliases + crt_aliases), encoding="utf-8")
+          Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(starts + crt_starts), encoding="utf-8")
+          PY
             rm -rf build/closure/catalog
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
               --out-dir build/closure/catalog --full \
