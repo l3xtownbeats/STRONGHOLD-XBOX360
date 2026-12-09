@@ -102,8 +102,27 @@ def main():
         row = by_va.get(va)
         if row is None or row.get("entry_kind") != "alias":
             raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: catalog alias missing at 0x{va:08X}")
-        if int(row.get("size", -1)) != expected["size_bytes"] or int(row.get("end", -1)) != va + expected["size_bytes"]:
-            raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: catalog extent mismatch at 0x{va:08X}")
+        actual_size = int(row.get("size", -1))
+        actual_end = int(row.get("end", -1))
+        if actual_size != expected["size_bytes"] or actual_end != va + expected["size_bytes"]:
+            block_summary = [
+                {
+                    "start": block.get("start"),
+                    "end": block.get("end"),
+                    "size": block.get("size"),
+                    "instruction_addresses": [
+                        ins.get("address") for ins in block.get("instructions", [])
+                    ],
+                }
+                for block in row.get("blocks", [])
+            ]
+            raise SystemExit(
+                "SHARED_BLOCK_ALIAS_FAIL: catalog extent mismatch "
+                f"at 0x{va:08X}: size={actual_size} end=0x{actual_end:08X} "
+                f"expected_size={expected['size_bytes']} "
+                f"expected_end=0x{va + expected['size_bytes']:08X} "
+                f"num_instructions={row.get('num_instructions')} blocks={block_summary!r}"
+            )
         blocks = [
             block for block in row.get("blocks", [])
             if int(block.get("start", -1)) == va
