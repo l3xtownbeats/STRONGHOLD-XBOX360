@@ -928,6 +928,25 @@ static void log_full_closure_guest_context(
                 (unsigned)cpu->dispatch_trace_eax_after[slot],
                 (unsigned)cpu->dispatch_trace_exception_after[slot]);
             const uint32_t trace_va = cpu->dispatch_trace[slot];
+            if (trace_va == UINT32_C(0x00542706) ||
+                trace_va == UINT32_C(0x00542A3C) ||
+                (trace_va >= UINT32_C(0xF0000000) &&
+                 trace_va <= UINT32_C(0xF0000FFF))) {
+                xsdk_log_write(
+                    "FULL_CLOSURE_DISPATCH_REGS_AFTER va=0x%08X "
+                    "eax=%08X ecx=%08X edx=%08X ebx=%08X "
+                    "esi=%08X edi=%08X esp=%08X ebp=%08X eip=%08X",
+                    (unsigned)trace_va,
+                    (unsigned)cpu->dispatch_trace_eax_after[slot],
+                    (unsigned)cpu->dispatch_trace_ecx_after[slot],
+                    (unsigned)cpu->dispatch_trace_edx_after[slot],
+                    (unsigned)cpu->dispatch_trace_ebx_after[slot],
+                    (unsigned)cpu->dispatch_trace_esi_after[slot],
+                    (unsigned)cpu->dispatch_trace_edi_after[slot],
+                    (unsigned)cpu->dispatch_trace_esp_after[slot],
+                    (unsigned)cpu->dispatch_trace_ebp_after[slot],
+                    (unsigned)cpu->dispatch_trace_eip_after[slot]);
+            }
             if (trace_va == UINT32_C(0x00530960) ||
                 trace_va == UINT32_C(0x00536003) ||
                 trace_va == UINT32_C(0x00543195) ||

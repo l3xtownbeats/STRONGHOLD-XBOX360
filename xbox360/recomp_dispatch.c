@@ -172,6 +172,11 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     cpu->dispatch_trace_eip_after[trace_slot] = cpu->eip;
     cpu->dispatch_trace_eax_after[trace_slot] =
         cpu->gpr[STRONGHOLD_X86_EAX];
+    cpu->dispatch_trace_ecx_after[trace_slot] = cpu->gpr[STRONGHOLD_X86_ECX];
+    cpu->dispatch_trace_edx_after[trace_slot] = cpu->gpr[STRONGHOLD_X86_EDX];
+    cpu->dispatch_trace_ebx_after[trace_slot] = cpu->gpr[STRONGHOLD_X86_EBX];
+    cpu->dispatch_trace_esi_after[trace_slot] = cpu->gpr[STRONGHOLD_X86_ESI];
+    cpu->dispatch_trace_edi_after[trace_slot] = cpu->gpr[STRONGHOLD_X86_EDI];
     cpu->dispatch_trace_exception_after[trace_slot] = cpu->exception_code;
     --cpu->dispatch_depth;
     cpu->dispatch_active_trace[active_slot] = 0u;
