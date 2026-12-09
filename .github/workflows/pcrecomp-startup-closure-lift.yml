@@ -2,7 +2,7 @@ name: Stronghold HD 1.11 — direct-call closure lift coverage
 
 on:
   push:
-    branches: [main, work/win32-codepage-cpinfo-20261207]
+    branches: [main, work/win32-codepage-cpinfo-20261207, debug/pe32-av-access-trace-20261209]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
