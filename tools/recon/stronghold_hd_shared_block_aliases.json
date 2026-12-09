@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "input": {
+    "executable_name": "Stronghold.exe",
+    "executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+    "executable_bytes": 2787616,
+    "source": "Stronghold HD 1.11 PE32"
+  },
+  "policy": "Register only PE-hash-bound CFG instruction-boundary aliases. The branch block at 0x0054841C falls through to the separate epilog continuation at 0x0054841E; both entries must be present in the dispatch registry.",
+  "seeds": [
+    {
+      "va": "0x0054841C",
+      "kind": "PE32_CRT_SEH_BRANCH_BLOCK_ALIAS",
+      "host_va": "0x00548306",
+      "size_bytes": 2,
+      "instruction_count": 1,
+      "bytes": "8bc3",
+      "branch_sites": [
+        "0x0054840D",
+        "0x00548414"
+      ],
+      "fallthrough_va": "0x0054841E",
+      "evidence": "Direct conditional branches at 0x0054840D (jne +0x0D) and 0x00548414 (je +0x06) both target this exact instruction boundary. The block contains mov eax, ebx and falls through to 0x0054841E."
+    },
+    {
+      "va": "0x0054841E",
+      "kind": "PE32_CRT_SEH_EPILOG_CONTINUATION_ALIAS",
+      "host_va": "0x00548306",
+      "size_bytes": 6,
+      "instruction_count": 2,
+      "bytes": "e8a66fffffc3",
+      "call_target_va": "0x0053F3C9",
+      "terminator": "ret",
+      "evidence": "The fallthrough continuation from 0x0054841C calls the verified CRT cleanup helper at 0x0053F3C9 and returns."
+    }
+  ]
+}
