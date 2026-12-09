@@ -74,7 +74,7 @@ expected_shared_block_vas = (
     0x0054841C, 0x0054841E, 0x00540B38, 0x0053E9BC, 0x0053E9C3, 0x0053ECFD,
     0x0053E9CA, 0x0053986E, 0x0053EB00, 0x0053EB12, 0x0053EB22,
     0x0053EB41, 0x0053EB44, 0x0053EB4E, 0x0053EB5A, 0x0053EB5D,
-    0x00534413, 0x00548EA2, 0x005485F8,
+    0x00534413, 0x00548EA2, 0x005485F8, 0x005485CA,
 )
 if shared_block_vas != expected_shared_block_vas:
     raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: unexpected block alias VA order")

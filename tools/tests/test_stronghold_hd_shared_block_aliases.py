@@ -15,7 +15,7 @@ EXPECTED_VAS = (
     "0x0054841C", "0x0054841E", "0x00540B38",
     "0x0053E9BC", "0x0053E9C3", "0x0053ECFD", "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22",
     "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
-    "0x00534413", "0x00548EA2", "0x005485F8",
+    "0x00534413", "0x00548EA2", "0x005485F8", "0x005485CA",
 )
 EXPECTED_EXTENDED_SPANS = {
     "0x00534413": {
@@ -32,6 +32,12 @@ EXPECTED_EXTENDED_SPANS = {
         "size_bytes": 23,
         "instruction_count": 48,
         "bytes": "83fee076cd56e8c582ffff59e82e51ffffc7000c000000",
+        "catalog_span_verified": True,
+    },
+    "0x005485CA": {
+        "size_bytes": 46,
+        "instruction_count": 48,
+        "bytes": "85f675014656536a00ff35401a6401ff15cc2055008bf885ff75563905b81e6401743456e8d582ffff5985c0741f",
         "catalog_span_verified": True,
     },
 }

@@ -6,7 +6,7 @@
     "executable_bytes": 2787616,
     "source": "Stronghold HD 1.11 PE32"
   },
-  "policy": "PE-hash-bound CFG aliases for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes across its full lifted span must be reconstructed from the pinned CFG and match the original PE. Runtime-observed dispatch continuations and their branch/fallthrough closure are registered without changing game resources. The latest Xenia Full Closure trace also reaches the allocator shared-block alias at 0x005485F8. Its exact 23-byte entry interval is catalog-backed and is entered by the PE32 JNE at 0x0054845F; the full 48-instruction CFG row and every byte in the entry span are validated against the locked PE.",
+  "policy": "PE-hash-bound CFG aliases for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes across its full lifted span must be reconstructed from the pinned CFG and match the original PE. Runtime-observed dispatch continuations and their branch/fallthrough closure are registered without changing game resources. The latest Xenia Full Closure trace also reaches the allocator shared-block alias at 0x005485F8. Its exact 23-byte entry interval is catalog-backed and is entered by the PE32 JNE at 0x0054845F; the full 48-instruction CFG row and every byte in the entry span are validated against the locked PE. The latest Xenia Full Closure trace reaches the allocator retry-loop block at 0x005485CA after the JBE at 0x005485FB (76 CD). The 46-byte entry interval is an exact CFG alias inside the 0x0054859D allocator function; its 48-instruction/14-block CFG context and byte coverage are verified against the locked PE32.",
   "seeds": [
     {
       "va": "0x0054841C",
@@ -523,6 +523,34 @@
         "source_commit": "6b01b236937f6f3fcc929d408570de7407fb5799",
         "caller_guest_va": "0x0054845F",
         "dispatch_fault_target": "0x005485F8",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
+    },
+    {
+      "va": "0x005485CA",
+      "kind": "PE32_RUNTIME_SHARED_BLOCK_ALIAS",
+      "host_va": "0x0054859D",
+      "size_bytes": 46,
+      "instruction_count": 48,
+      "catalog_span_verified": true,
+      "bytes": "85f675014656536a00ff35401a6401ff15cc2055008bf885ff75563905b81e6401743456e8d582ffff5985c0741f",
+      "branch_evidence": [
+        {
+          "host_va": "0x005485F8",
+          "site_va": "0x005485FB",
+          "bytes": "76cd",
+          "mnemonic": "jbe",
+          "op_str": "0x5485ca",
+          "target_va": "0x005485CA"
+        }
+      ],
+      "evidence": "The exact 46-byte block [0x005485CA,0x005485F8) is a CFG-confirmed alias inside the allocator function beginning at 0x0054859D. It tests ESI, increments it only when zero, prepares the allocator call, checks the returned pointer and branches onward. The allocator retry loop at 0x005485FB (JBE, bytes 76 CD) returns to this exact block. The recovered CFG entry has 48 instructions across 14 blocks; CI verifies every instruction byte against the locked Stronghold HD 1.11 PE32 and proves gapless byte coverage of the 46-byte alias interval.",
+      "runtime_evidence": {
+        "workflow_run_id": 48350118650,
+        "source_commit": "f3aaec501fca22c7c74f269472b498f968917c31",
+        "caller_guest_va": "0x005485F8",
+        "dispatch_fault_target": "0x005485CA",
         "exception_code": "0xE0000003"
       },
       "entry_kind": "alias"

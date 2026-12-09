@@ -108,7 +108,7 @@ assert "tools/recon/stronghold_hd_eh3_seed_functions.json" in closure_workflow
 assert "tools/recon/stronghold_hd_shared_block_aliases.json" in closure_workflow
 assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
-assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=19 zero_todo=19" in closure_workflow
+assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=20 zero_todo=20" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=3 zero_todo=3" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
@@ -116,7 +116,7 @@ assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" 
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
 assert "shared_epilog_vas +" in closure_lift
 assert "shared_block_vas +" in closure_lift
-assert "0x00534413, 0x00548EA2, 0x005485F8," in closure_lift
+assert "0x00534413, 0x00548EA2, 0x005485F8, 0x005485CA," in closure_lift
 assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66)" in closure_lift
@@ -182,6 +182,26 @@ assert allocator_alias.get("branch_evidence") == [{
     "target_va": "0x005485F8",
 }]
 assert allocator_alias.get("runtime_evidence", {}).get("dispatch_fault_target") == "0x005485F8"
+
+allocator_retry_alias = next(
+    row for row in shared_block_manifest.get("seeds", [])
+    if row.get("va") == "0x005485CA"
+)
+assert allocator_retry_alias.get("kind") == "PE32_RUNTIME_SHARED_BLOCK_ALIAS"
+assert allocator_retry_alias.get("entry_kind") == "alias"
+assert allocator_retry_alias.get("size_bytes") == 46
+assert allocator_retry_alias.get("instruction_count") == 48
+assert allocator_retry_alias.get("catalog_span_verified") is True
+assert allocator_retry_alias.get("bytes") == "85f675014656536a00ff35401a6401ff15cc2055008bf885ff75563905b81e6401743456e8d582ffff5985c0741f"
+assert allocator_retry_alias.get("branch_evidence") == [{
+    "host_va": "0x005485F8",
+    "site_va": "0x005485FB",
+    "bytes": "76cd",
+    "mnemonic": "jbe",
+    "op_str": "0x5485ca",
+    "target_va": "0x005485CA",
+}]
+assert allocator_retry_alias.get("runtime_evidence", {}).get("dispatch_fault_target") == "0x005485CA"
 assert "shared_block_vas +" in closure_lift
 
 # The catalog rebuild consumes these JSON seed files. Keep seed generation
