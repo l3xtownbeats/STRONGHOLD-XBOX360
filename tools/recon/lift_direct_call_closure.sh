@@ -23,7 +23,14 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 # from translated dispatch VA 0x00547F44. The thunk was a CFG "start" row but
 # absent from the static roots, so the dispatcher correctly stopped with
 # STRONGHOLD_X86_STATUS_UNSUPPORTED (0xE0000003). Seed only this observed target.
-runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0)
+# Xenia run 48372471830 reached a callback pointer returned by the CRT/FLS helper
+# 0x0053EE07. The pointer is a 10-byte this-adjustor thunk at 0x00551784;
+# its byte-exact unconditional JMP targets the independently recovered function
+# 0x00458150. Direct-call closure does not follow JMP edges, so seed both starts.
+runtime_dispatch_seeds = (
+    0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
+    0x00551784, 0x00458150,
+)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -263,6 +270,75 @@ runtime_dispatch_root_specs = {
             "target_va": 0x004D3FA0,
         },
     },
+    # Run 48372471830: the CRT callback helper returns this exact thunk in EAX.
+    # It is a 10-byte start entry whose CFG row also carries the tail-JMP body;
+    # audit only instructions in this root's own [VA, VA+size) span.
+    0x00551784: {
+        "instructions": [
+            (0x00551784, "b904156401", "mov"),
+            (0x00551789, "e9c269f0ff", "jmp"),
+        ],
+        "bytes": "b904156401e9c269f0ff",
+        "indirect_call_evidence": {
+            "host_va": 0x0053EE07,
+            "site_va": 0x0053EE69,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EE33,
+            "pointer_load_bytes": "8b80fc010000",
+            "pointer_load_mnemonic": "mov",
+        },
+    },
+    # The preceding thunk's unconditional E9 branch lands here. This complete
+    # 76-byte function is separately seeded because the direct-call lifter does
+    # not infer function targets reached through JMP.
+    0x00458150: {
+        "instructions": [
+            (0x00458150, "51", "push"),
+            (0x00458151, "57", "push"),
+            (0x00458152, "8b39", "mov"),
+            (0x00458154, "85ff", "test"),
+            (0x00458156, "7441", "je"),
+            (0x00458158, "6a00", "push"),
+            (0x0045815A, "8d4c2408", "lea"),
+            (0x0045815E, "e84fab0d00", "call"),
+            (0x00458163, "8b4704", "mov"),
+            (0x00458166, "85c0", "test"),
+            (0x00458168, "760b", "jbe"),
+            (0x0045816A, "83f8ff", "cmp"),
+            (0x0045816D, "7306", "jae"),
+            (0x0045816F, "83c0ff", "add"),
+            (0x00458172, "894704", "mov"),
+            (0x00458175, "56", "push"),
+            (0x00458176, "8b7704", "mov"),
+            (0x00458179, "f7de", "neg"),
+            (0x0045817B, "1bf6", "sbb"),
+            (0x0045817D, "f7d6", "not"),
+            (0x0045817F, "8d4c2408", "lea"),
+            (0x00458183, "23f7", "and"),
+            (0x00458185, "e849ab0d00", "call"),
+            (0x0045818A, "85f6", "test"),
+            (0x0045818C, "740a", "je"),
+            (0x0045818E, "8b06", "mov"),
+            (0x00458190, "8b10", "mov"),
+            (0x00458192, "6a01", "push"),
+            (0x00458194, "8bce", "mov"),
+            (0x00458196, "ffd2", "call"),
+            (0x00458198, "5e", "pop"),
+            (0x00458199, "5f", "pop"),
+            (0x0045819A, "59", "pop"),
+            (0x0045819B, "c3", "ret"),
+        ],
+        "bytes": "51578b3985ff74416a008d4c2408e84fab0d008b470485c0760b83f8ff730683c0ff894704568b7704f7de1bf6f7d68d4c240823f7e849ab0d0085f6740a8b068b106a018bceffd25e5f59c3",
+        "tailcall_evidence": {
+            "host_va": 0x00551784,
+            "site_va": 0x00551789,
+            "bytes": "e9c269f0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x00458150,
+        },
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -270,20 +346,22 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
     runtime_dispatch_root = by_va.get(runtime_dispatch_root_va)
     expected_runtime_dispatch_size = len(bytes.fromhex(expected["bytes"]))
     expected_runtime_dispatch_instruction_count = len(expected["instructions"])
+    runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size
+    runtime_dispatch_instructions = sorted(
+        (ins for block in (runtime_dispatch_root or {}).get("blocks", [])
+         for ins in block.get("instructions", [])
+         if runtime_dispatch_root_va <= int(ins["address"]) < runtime_dispatch_entry_end),
+        key=lambda ins: int(ins["address"]),
+    )
     if (runtime_dispatch_root is None or
             runtime_dispatch_root.get("entry_kind") != "start" or
             int(runtime_dispatch_root.get("size", 0)) != expected_runtime_dispatch_size or
-            int(runtime_dispatch_root.get("num_instructions", 0)) != expected_runtime_dispatch_instruction_count):
+            len(runtime_dispatch_instructions) != expected_runtime_dispatch_instruction_count):
         raise SystemExit(
             f"RUNTIME_DISPATCH_SEED_FAIL: 0x{runtime_dispatch_root_va:08X} "
             f"is not the recovered {expected_runtime_dispatch_size}-byte/"
-            f"{expected_runtime_dispatch_instruction_count}-instruction function start"
+            f"{expected_runtime_dispatch_instruction_count}-instruction entry span"
         )
-    runtime_dispatch_instructions = sorted(
-        (ins for block in runtime_dispatch_root.get("blocks", [])
-         for ins in block.get("instructions", [])),
-        key=lambda ins: int(ins["address"]),
-    )
     actual_runtime_dispatch_instructions = [
         (int(ins["address"]), ins.get("bytes", "").lower(),
          ins.get("mnemonic", "").lower())
@@ -335,6 +413,38 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
             f"RUNTIME_DISPATCH_TAILCALL_PE_AUDIT_PASS "
             f"caller=0x{host_va:08X} site=0x{site_va:08X} "
             f"target=0x{branch_target:08X}"
+        )
+    indirect_call = expected.get("indirect_call_evidence")
+    if indirect_call:
+        callback_host_va = int(indirect_call["host_va"])
+        callback_site_va = int(indirect_call["site_va"])
+        pointer_load_site_va = int(indirect_call["pointer_load_site_va"])
+        callback_host = by_va.get(callback_host_va)
+        callback_instructions = {
+            int(ins["address"]): ins
+            for block in (callback_host or {}).get("blocks", [])
+            for ins in block.get("instructions", [])
+        }
+        callback_call = callback_instructions.get(callback_site_va)
+        pointer_load = callback_instructions.get(pointer_load_site_va)
+        callback_call_bytes = bytes.fromhex(indirect_call["bytes"])
+        pointer_load_bytes = bytes.fromhex(indirect_call["pointer_load_bytes"])
+        if (callback_host is None or callback_host.get("entry_kind") != "start" or
+                callback_call is None or pointer_load is None or
+                init_pe.get_data(callback_site_va - init_image_base, len(callback_call_bytes)) != callback_call_bytes or
+                init_pe.get_data(pointer_load_site_va - init_image_base, len(pointer_load_bytes)) != pointer_load_bytes or
+                callback_call.get("bytes", "").lower() != indirect_call["bytes"] or
+                callback_call.get("mnemonic", "").lower() != indirect_call["mnemonic"] or
+                callback_call.get("op_str", "").strip() != indirect_call["operand"] or
+                pointer_load.get("bytes", "").lower() != indirect_call["pointer_load_bytes"] or
+                pointer_load.get("mnemonic", "").lower() != indirect_call["pointer_load_mnemonic"]):
+            raise SystemExit(
+                f"RUNTIME_DISPATCH_SEED_FAIL: indirect callback provenance mismatch at 0x{callback_site_va:08X}"
+            )
+        print(
+            f"RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS "
+            f"resolver=0x{callback_host_va:08X} load=0x{pointer_load_site_va:08X} "
+            f"call=0x{callback_site_va:08X} target=0x{runtime_dispatch_root_va:08X}"
         )
     print(
         f"RUNTIME_DISPATCH_SEED_PE_AUDIT_PASS "
@@ -713,6 +823,26 @@ report = {
                 "dispatch_fault_target": "0x00550E66",
                 "exception_code": "0xE0000003",
                 "classification": "PE32 TLS-returned callback: TlsGetValue call at 0x0053EDB4 followed by CALL EAX at 0x0053EDB6"
+            },
+            {
+                "workflow_run_id": 48372471830,
+                "source_commit": "131ddad51a74e8a833826abcee73789cb5139736",
+                "caller_guest_va": "0x0053EE69",
+                "resolver_guest_va": "0x0053EE07",
+                "callback_load_site_va": "0x0053EE33",
+                "callback_load_bytes": "8b80fc010000",
+                "dispatch_fault_target": "0x00551784",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 CRT callback: object+0x1FC is loaded then called through EAX at 0x0053EE69; Xenia observed target 0x00551784"
+            },
+            {
+                "workflow_run_id": 48372471830,
+                "source_commit": "131ddad51a74e8a833826abcee73789cb5139736",
+                "caller_guest_va": "0x00551789",
+                "branch_site_va": "0x00551789",
+                "branch_bytes": "e9c269f0ff",
+                "derived_target_va": "0x00458150",
+                "classification": "PE32 this-adjustor thunk: 0x00551784 unconditionally JMPs to independently recovered function start 0x00458150"
             }
         ]
     },
