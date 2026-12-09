@@ -358,3 +358,40 @@ A local-owner staging tool (`tools/release/stage_hd_owner_media.py`) and hash/pa
 4. Stronghold 2001's 53 WAV files remain secondary fallback/reference only.
 
 **Gate decision:** source intake/integrity and metadata inventory PASS; G6 runtime SHA-256 loading, original event/language mapping, Miles RAW decode, Bink rendering/audio synchronization and Xenon memory/performance remain OPEN. No game or release gate closes on inventory alone.
+
+## 11. HD VIDEO WebM ↔ expanded HD BIK crosswalk — 2026-12-09
+
+A filename-stem crosswalk was computed from two independent metadata-only CI audits:
+
+- HD expanded source: 23-volume RAR5 set, 95 original `binks/*.bik` files, source audit artifact `15980521790` (workflow run `47632881547`).
+- HD VIDEO: 21-volume RAR5 set, 174 `.webm` clips, source audit artifact `15979327796` (workflow run `47630859498`).
+
+### Exact filename coverage
+
+| Result | Count |
+|---|---:|
+| Original HD BIK files | 95 |
+| HD VIDEO WebM files | 174 |
+| BIK basenames with a same-stem WebM | **95 / 95** |
+| WebM files without a BIK basename | 79 |
+| BIK files without a WebM basename | 0 |
+
+All 95 matching pairs are candidates for high-resolution offline decode/reference work. This is a filename relationship, not byte identity or proof of pixel/timing equivalence.
+
+### Format and timing differences
+
+- Every WebM video stream is VP8 at 30 fps. The 174 clips include Vorbis (131) or Opus (1) audio streams; 42 are video-only.
+- The 95 matched WebM files total 366,460,559 bytes; their 95 BIK counterparts total 74,163,216 bytes.
+- The BIK video streams are predominantly 128×128 (91 clips), with three 640×292 and one 280×200. The WebM counterparts are usually higher resolution: 58 at 368×368, 32 at 348×348, and five larger-format clips.
+- Matched clip duration differs by no more than 0.1 s for 91/95 pairs. Four pairs exceed that threshold: `fireplace_01` (0.400 s), `sn_vict2` (0.350 s), `st34_mill` (0.353 s), and `wf_vict2` (0.117 s).
+- Audio tracks are not interchangeable: among the 95 matched pairs, 51 WebM files have Vorbis while the BIK has no audio stream, 40 pair Vorbis with Bink Audio RDFT, one pairs Opus with Bink Audio RDFT, and three have no audio in either version.
+
+### Integration decision
+
+1. Preserve the original BIK byte-for-byte in the HD GameData path; this remains the correct file for the original PE32 Bink calls.
+2. Keep the 174 WebM files as offline conversion/reference inputs. VP8/WebM is not a runtime format supported by the current XEX.
+3. Use the 95 exact stem pairs to build a trace-driven frame/timing crosswalk for a future Xenos-native animation path. Any conversion must preserve frame cadence, crop/scale behavior, loop semantics, and audio synchronization.
+4. Do not copy WebM over BIK, rename it with a `.bik` extension, or treat near-equal durations as sufficient equivalence. The current no-video Bink fallback still means that staging BIK files alone does not provide playback.
+5. The 79 unmatched WebM files remain unbound until their real HD code/resource references and presentation semantics are recovered.
+
+No WebM or BIK decoder/playback path is promoted by this audit. The metadata artifacts contain no proprietary media payloads.
