@@ -143,6 +143,27 @@ int main(void)
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x0BADF00Du);
     invoke(&cpu, &memory, &dispatch, 0x00400064u, args, 1u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xCAFEBABEu);
+
+    /* Releasing either namespace must not release the equal index in the other. */
+    args[0] = independent_tls_index;
+    invoke(&cpu, &memory, &dispatch, 0x00400044u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    args[0] = fls_index;
+    invoke(&cpu, &memory, &dispatch, 0x00400064u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0xCAFEBABEu);
+
+    invoke(&cpu, &memory, &dispatch, 0x00400040u, NULL, 0u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == independent_tls_index);
+    args[0] = independent_tls_index; args[1] = 0x11223344u;
+    invoke(&cpu, &memory, &dispatch, 0x0040004Cu, args, 2u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    args[0] = fls_index;
+    invoke(&cpu, &memory, &dispatch, 0x00400060u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+    invoke(&cpu, &memory, &dispatch, 0x00400048u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0x11223344u);
+    invoke(&cpu, &memory, &dispatch, 0x00400064u, args, 1u);
+    assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
     puts("win32_hle_tls: PASS");
     return 0;
 }
