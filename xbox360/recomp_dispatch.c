@@ -198,8 +198,31 @@ bool stronghold_recomp_dispatch_call(
 {
     if (cpu == NULL || cpu->dispatch == NULL || cpu->exception_code != 0u)
         return false;
+
+    /*
+     * 0x00542706 is an MSVC CRT local cleanup funclet, not an ordinary
+     * standalone x86 function. The caller at 0x00542C43 keeps live values in
+     * EBX/ESI/EDI across this call; the funclet uses those registers as
+     * scratch while sharing the caller's frame. Preserve only this proven
+     * nonstandard boundary rather than changing register semantics for the
+     * rest of the guest call graph.
+     */
+    const bool preserve_crt_funclet_registers =
+        guest_va == UINT32_C(0x00542706);
+    const uint32_t saved_ebx = cpu->ebx;
+    const uint32_t saved_esi = cpu->esi;
+    const uint32_t saved_edi = cpu->edi;
+
     cpu->eip = guest_va;
-    return stronghold_recomp_step(cpu->dispatch, cpu) ==
-               STRONGHOLD_RECOMP_DISPATCH_OK &&
-           cpu->exception_code == 0u;
+    const bool dispatched =
+        stronghold_recomp_step(cpu->dispatch, cpu) ==
+            STRONGHOLD_RECOMP_DISPATCH_OK &&
+        cpu->exception_code == 0u;
+
+    if (dispatched && preserve_crt_funclet_registers) {
+        cpu->ebx = saved_ebx;
+        cpu->esi = saved_esi;
+        cpu->edi = saved_edi;
+    }
+    return dispatched;
 }
