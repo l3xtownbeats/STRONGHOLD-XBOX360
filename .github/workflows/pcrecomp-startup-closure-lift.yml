@@ -1180,6 +1180,7 @@ jobs:
                 --appimage-extract-and-run \
                 --storage_root="$STORAGE_ROOT" \
                 --cache_root="$CACHE_ROOT" \
+                --mount_cache=true \
                 --log_file=stdout --log_level=3 \
                 "$STAGE/StrongholdHD.xex" > "$HOST_LOG" 2>&1
           )
