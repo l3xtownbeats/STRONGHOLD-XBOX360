@@ -971,6 +971,9 @@ static void log_full_closure_guest_context(
                 trace_va == UINT32_C(0x00462F00) ||
                 trace_va == UINT32_C(0x00462D30) ||
                 trace_va == UINT32_C(0x004613A0) ||
+                trace_va == UINT32_C(0x00535706) ||
+                trace_va == UINT32_C(0x00536990) ||
+                trace_va == UINT32_C(0x00536B14) ||
                 trace_va == UINT32_C(0x018084D0) ||
                 trace_va == UINT32_C(0xF00002F0)) {
                 const uint32_t mask =

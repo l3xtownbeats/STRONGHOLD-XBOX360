@@ -132,6 +132,9 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
         guest_va == UINT32_C(0x00462F00) ||
         guest_va == UINT32_C(0x00462D30) ||
         guest_va == UINT32_C(0x004613A0) ||
+        guest_va == UINT32_C(0x00535706) ||
+        guest_va == UINT32_C(0x00536990) ||
+        guest_va == UINT32_C(0x00536B14) ||
         guest_va == UINT32_C(0x018084D0) ||
         guest_va == UINT32_C(0xF00002F0) ||
         guest_va == UINT32_C(0x0053F2E0);
