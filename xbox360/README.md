@@ -45,7 +45,7 @@ Create this folder on the console:
 
 Copy the contents of the InstallShield installer's App_Executables directory into data. Do not leave an extra App_Executables folder level beside StrongholdHD.xex and the data files. The checker requires stronghold.mlb, sh.tex, and the six core directories gm, gfx, gfx8, fx, maps, and help. The binks folder is reported separately; FMV playback is not ported yet.
 
-In Aurora, add Hdd1:\Games\Stronghold360\default.xex as a manual path or launch it from the file manager. A GOD container would add no benefit at this stage and would complicate rebuilding/debugging the unsigned title.
+In Aurora, add Hdd1:\Games\Stronghold360\StrongholdHD.xex as a manual path or launch it from the file manager. A GOD container would add no benefit at this stage and would complicate rebuilding/debugging the unsigned title.
 
 ## Build acceleration
 
