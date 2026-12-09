@@ -6753,27 +6753,20 @@ static bool is_zeroed_lowio_critical_section(
     uint32_t guest_address)
 {
     enum {
-        LOWIO_DESCRIPTOR_COUNT_VA = 0x016420C8u,
         LOWIO_DESCRIPTOR_TABLE_VA = 0x016420E0u,
         LOWIO_DESCRIPTOR_GROUP_SIZE = 32u,
         LOWIO_DESCRIPTOR_ENTRY_SIZE = 64u,
         LOWIO_CRITICAL_SECTION_OFFSET = 12u,
         LOWIO_DESCRIPTOR_TABLE_CAPACITY = 64u
     };
-    uint32_t descriptor_count = 0u;
-    if (context == NULL || context->memory == NULL ||
-        !stronghold_guest_read32(
-            context->memory, LOWIO_DESCRIPTOR_COUNT_VA, &descriptor_count) ||
-        descriptor_count == 0u || descriptor_count > 0x10000u)
+    if (context == NULL || context->memory == NULL)
         return false;
 
-    const uint32_t group_count =
-        (descriptor_count + LOWIO_DESCRIPTOR_GROUP_SIZE - 1u) /
-        LOWIO_DESCRIPTOR_GROUP_SIZE;
-    if (group_count > LOWIO_DESCRIPTOR_TABLE_CAPACITY)
-        return false;
-
-    for (uint32_t group = 0u; group < group_count; ++group) {
+    /* The guest's descriptor-count field is still zero at this startup
+     * fault, while table[0] is already allocated. Use the actual nonzero
+     * table pointers, not the not-yet-published descriptor count. */
+    for (uint32_t group = 0u;
+         group < LOWIO_DESCRIPTOR_TABLE_CAPACITY; ++group) {
         uint32_t table_base = 0u;
         const uint32_t table_va =
             LOWIO_DESCRIPTOR_TABLE_VA + group * sizeof(uint32_t);
@@ -6782,12 +6775,8 @@ static bool is_zeroed_lowio_critical_section(
             table_base == 0u)
             continue;
 
-        const uint32_t remaining =
-            descriptor_count - group * LOWIO_DESCRIPTOR_GROUP_SIZE;
-        const uint32_t entries =
-            remaining < LOWIO_DESCRIPTOR_GROUP_SIZE
-                ? remaining : LOWIO_DESCRIPTOR_GROUP_SIZE;
-        for (uint32_t entry = 0u; entry < entries; ++entry) {
+        for (uint32_t entry = 0u;
+             entry < LOWIO_DESCRIPTOR_GROUP_SIZE; ++entry) {
             const uint64_t expected =
                 (uint64_t)table_base +
                 (uint64_t)entry * LOWIO_DESCRIPTOR_ENTRY_SIZE +

@@ -154,8 +154,8 @@ int main(void)
         &lowio_memory, lowio_arena, lowio_memory_base, lowio_arena_size));
     assert(stronghold_win32_hle_context_init(
         &lowio_context, &lowio_memory));
-    assert(stronghold_guest_write32(
-        &lowio_memory, 0x016420C8u, 0x700u));
+    /* Descriptor count is still zero during the observed CRT startup fault. */
+    assert(read32(&lowio_memory, 0x016420C8u) == 0u);
     assert(stronghold_guest_write32(
         &lowio_memory, 0x016420E0u, lowio_table));
     stronghold_x86_cpu_reset(&lowio_cpu);
