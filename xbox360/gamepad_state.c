@@ -113,7 +113,8 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     ++state->frame_number;
     update_buffer(state, rising);
     const int32_t lx = shape_component(sample->left_x, sample->left_y, true, LEFT_DEADZONE_RAW, false);
-    const int32_t ly = shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
+    /* XInput thumb-Y is positive when pushed up; screen-space Y grows down. */
+    const int32_t ly = -shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
     const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, true);
     const int32_t ry = consume_right_y_for_zoom ? 0 :
         shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, true);
