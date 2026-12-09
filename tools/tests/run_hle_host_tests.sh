@@ -12,6 +12,7 @@ python3 -m py_compile tools/recon/audit_stronghold_media_assets.py
 python3 tools/tests/test_full_closure_boot_policy.py
 python3 tools/tests/test_full_closure_call_abi_diagnostics.py
 python3 tools/tests/test_full_closure_post_dispatch_registers.py
+python3 tools/tests/test_runtime_log_fallback.py
 python3 tools/tests/test_live_hle_import_coverage_ordinals.py
 
 # Generated PCRecomp FS: accesses must use the bounded CPU helpers, not
