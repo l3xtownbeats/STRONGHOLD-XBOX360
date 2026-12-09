@@ -525,36 +525,81 @@ jobs:
           direct_refs = 0
           target_counts = Counter()
           indirect_sites = []
+          direct_branch_refs = 0
+          direct_branch_target_counts = Counter()
+          direct_branch_sites = []
+          missing_direct_branch_targets = []
           while pending:
               va = pending.pop()
               if va in reachable:
                   continue
               row = by_va.get(va)
               if row is None:
-                  raise SystemExit(f"CLOSURE_FAIL: direct target {va:#010x} absent from start catalog")
+                  raise SystemExit(f"CLOSURE_FAIL: control-flow target {va:#010x} absent from start catalog")
               reachable.add(va)
+              row_lo, row_hi = int(row["address"]), int(row["end"])
               for ins in bounded_instructions(row):
-                  if ins["mnemonic"] != "call":
-                      continue
+                  mnemonic = ins["mnemonic"]
                   operand = ins["op_str"].strip()
-                  if re.fullmatch(r"0x[0-9a-fA-F]+", operand):
+                  if mnemonic == "call":
+                      if re.fullmatch(r"0x[0-9a-fA-F]+", operand):
+                          target = int(operand, 16)
+                          if 0x00401000 <= target < 0x00552000:
+                              direct_refs += 1
+                              target_counts[target] += 1
+                              if target not in reachable:
+                                  pending.append(target)
+                      else:
+                          indirect += 1
+                          indirect_sites.append({
+                              "caller_va": f"0x{va:08X}",
+                              "site_va": f"0x{int(ins['address']):08X}",
+                              "operand": operand,
+                              "mnemonic": mnemonic,
+                          })
+                      continue
+
+                  # A function may end in the catalog before a shared tail
+                  # block. If a direct JMP/Jcc leaves its declared range and
+                  # lands on another catalog entry, that entry is part of the
+                  # reachable control-flow closure and must be registered.
+                  if mnemonic.startswith("j") or mnemonic in {"loop", "loope", "loopne"}:
+                      if not re.fullmatch(r"0x[0-9a-fA-F]+", operand):
+                          continue
                       target = int(operand, 16)
-                      if 0x00401000 <= target < 0x00552000:
-                          direct_refs += 1
-                          target_counts[target] += 1
-                          if target not in reachable:
-                              pending.append(target)
-                  else:
-                      indirect += 1
-                      indirect_sites.append({
+                      if not (0x00401000 <= target < 0x00552000):
+                          continue
+                      if row_lo <= target < row_hi:
+                          continue
+                      direct_branch_refs += 1
+                      direct_branch_target_counts[target] += 1
+                      direct_branch_sites.append({
                           "caller_va": f"0x{va:08X}",
                           "site_va": f"0x{int(ins['address']):08X}",
-                          "operand": operand,
-                          "mnemonic": ins["mnemonic"],
+                          "target_va": f"0x{target:08X}",
+                          "mnemonic": mnemonic,
+                          "target_entry_kind": by_va.get(target, {}).get("entry_kind"),
                       })
+                      if target in by_va:
+                          if target not in reachable:
+                              pending.append(target)
+                      else:
+                          missing_direct_branch_targets.append({
+                              "caller_va": f"0x{va:08X}",
+                              "site_va": f"0x{int(ins['address']):08X}",
+                              "target_va": f"0x{target:08X}",
+                              "mnemonic": mnemonic,
+                          })
 
+          if missing_direct_branch_targets:
+              raise SystemExit(
+                  "CLOSURE_FAIL: out-of-range direct branch targets missing from catalog "
+                  + repr(missing_direct_branch_targets[:20])
+              )
+          if 0x00544DA1 not in reachable:
+              raise SystemExit("CLOSURE_FAIL: shared cleanup tail 0x00544DA1 not in direct-branch closure")
           if len(reachable) < len(seeds):
-              raise SystemExit("CLOSURE_FAIL: empty direct-call closure")
+              raise SystemExit("CLOSURE_FAIL: empty direct control-flow closure")
           targets = sorted(reachable)
           target_file = Path("build/closure/targets.txt")
           target_file.write_text("".join(f"0x{x:08X}\n" for x in targets), encoding="utf-8")
@@ -578,7 +623,7 @@ jobs:
           lifter = lx.Lifter(None, image_size, read_va)
           lifter.reloc_vas = reloc_vas
 
-          chunks = ['/* AUTO-GENERATED; direct-call closure only. */',
+          chunks = ['/* AUTO-GENERATED; direct control-flow closure only. */',
                     '#include "recomp_pcrecomp_abi_guestmem.h"', ""]
           safe, todo, errors = [], [], []
           todo_mnemonics = Counter()
@@ -661,6 +706,13 @@ jobs:
                   "reachable_start_rows": len(reachable),
                   "direct_call_references": direct_refs,
                   "unique_direct_targets": len(target_counts),
+                  "direct_branch_references": direct_branch_refs,
+                  "unique_direct_branch_targets": len(direct_branch_target_counts),
+                  "direct_branch_target_counts": {
+                      f"0x{target:08X}": count
+                      for target, count in sorted(direct_branch_target_counts.items())
+                  },
+                  "direct_branch_target_records": direct_branch_sites,
                   "indirect_call_sites": indirect,
                   "indirect_call_records": indirect_sites,
                   "static_indirect_resolution": {
