@@ -529,20 +529,19 @@ jobs:
           shared_block_vas = shared_block.get("seed_vas", [])
           shared_block_kinds = shared_block.get("entry_kinds", {})
           expected_shared_block_kinds = {
-              va: "alias" for va in expected_shared_block_vas
+              va: {"alias"} for va in expected_shared_block_vas
           }
-          # This one seven-byte continuation is a CFG "start" because the
-          # recovered CFG independently split the CALL-return address. The
-          # shared-block validator proves its exact CALL/return bytes before
-          # it is allowed as the sole start-kind exception.
-          expected_shared_block_kinds["0x0053E9C3"] = "start"
+          # The verified CALL-return continuation can be represented by the
+          # CFG as either an alias or an independently recovered function
+          # start. No other shared-block entry may use the start classification.
+          expected_shared_block_kinds["0x0053E9C3"] = {"alias", "start"}
           if (shared_block.get("seed_count") != len(expected_shared_block_vas) or
                   shared_block_vas != expected_shared_block_vas or
-                  any(shared_block_kinds.get(va) != expected_shared_block_kinds[va]
+                  any(shared_block_kinds.get(va) not in expected_shared_block_kinds[va]
                       for va in expected_shared_block_vas) or
                   not set(expected_shared_block_vas).issubset(safe_vas)):
               raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all fifteen verified shared-block entries must be zero-TODO lifted")
-          print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=15 zero_todo=15 call_return_start=1")
+          print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=15 zero_todo=15 call_return_entry=1")
           runtime_dispatch = d.get("runtime_dispatch_seed_manifest", {})
           expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226"]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
