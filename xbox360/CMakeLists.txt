@@ -83,6 +83,8 @@ set(STRONGHOLD_SOURCES
   build_order_queue.c
   unit_movement.c
   unit_selection.c
+  placement_feedback.c
+  validated_build_order.c
   xenia_headless_present.c
   title_data_path.c
   platform_file.c

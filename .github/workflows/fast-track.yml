@@ -25,6 +25,12 @@ on:
       - "xbox360/map_tiles.c"
       - "xbox360/tests/test_map_projection_camera.c"
       - "xbox360/map_directory.h"
+      - "xbox360/placement_feedback.c"
+      - "xbox360/placement_feedback.h"
+      - "xbox360/tests/test_placement_feedback.c"
+      - "xbox360/validated_build_order.c"
+      - "xbox360/validated_build_order.h"
+      - "xbox360/tests/test_validated_build_order.c"
       - "xbox360/third_party/zlib_blast/**"
       - "game/**"
       - "xbox360/CMakeLists.txt"
@@ -271,6 +277,17 @@ jobs:
             xbox360/display_fit.c xbox360/tests/test_display_fit.c \
             -o /tmp/test_display_fit_fast
           /tmp/test_display_fit_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/placement_feedback.c xbox360/tests/test_placement_feedback.c \
+            -o /tmp/test_placement_feedback_fast
+          /tmp/test_placement_feedback_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_tiles.c xbox360/economy_inventory.c \
+            xbox360/build_order_queue.c xbox360/placement_feedback.c \
+            xbox360/validated_build_order.c \
+            xbox360/tests/test_validated_build_order.c \
+            -o /tmp/test_validated_build_order_fast
+          /tmp/test_validated_build_order_fast
           gcc -std=c17 -Wall -Wextra -Werror \
             -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/terrain_gpu.c xbox360/terrain_xenos.c xbox360/xenos_draw.c \
