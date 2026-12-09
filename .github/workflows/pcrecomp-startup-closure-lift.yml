@@ -16,6 +16,7 @@ on:
       - "tools/recon/build_stronghold_full_closure.py"
       - "tools/tests/test_stronghold_hd_crt_seed_manifest.py"
       - "tools/tests/test_stronghold_hd_shared_epilog_aliases.py"
+      - "tools/tests/test_full_closure_workflow_expression_limit.py"
       - "tools/research/audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_audit_stronghold_hd_msvc_eh_metadata.py"
       - "tools/tests/test_full_closure_boot_policy.py"
