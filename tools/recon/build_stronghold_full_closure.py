@@ -56,7 +56,7 @@ if runtime_indirect_manifest.get("input", {}).get("executable_sha256") != hashli
     raise SystemExit("RUNTIME_INDIRECT_SEED_FAIL: source PE hash mismatch")
 runtime_indirect_rows = runtime_indirect_manifest.get("seeds", [])
 runtime_indirect_vas = tuple(int(row["va"], 16) for row in runtime_indirect_rows)
-if runtime_indirect_vas != (0x0054E226,) or len(set(runtime_indirect_vas)) != len(runtime_indirect_vas):
+if runtime_indirect_vas != (0x0054E226, 0x0054E201) or len(set(runtime_indirect_vas)) != len(runtime_indirect_vas):
     raise SystemExit("RUNTIME_INDIRECT_SEED_FAIL: unexpected callback target set")
 crt_seed_rows = crt_seed_manifest.get("seeds", [])
 crt_seed_vas = tuple(int(row["va"], 16) for row in crt_seed_rows)
@@ -182,7 +182,7 @@ for runtime_seed in runtime_indirect_rows:
     target_va = int(runtime_seed["va"], 16)
     host_va = int(runtime_seed["host_va"], 16)
     slot_va = int(runtime_seed["pointer_slot_va"], 16)
-    load_va = int(runtime_seed["load_site_va"], 16)
+    load_va = int(runtime_seed["load_site_va"], 16) if runtime_seed.get("load_site_va") else None
     call_va = int(runtime_seed["call_site_va"], 16)
     target_row = by_va.get(target_va)
     host_row = by_va.get(host_va)
@@ -210,15 +210,25 @@ for runtime_seed in runtime_indirect_rows:
         for block in host_row.get("blocks", [])
         for ins in block.get("instructions", [])
     }
-    load_ins = host_instructions.get(load_va)
     call_ins = host_instructions.get(call_va)
-    if (load_ins is None or load_ins.get("bytes", "").lower() != "8b3df0fd6300" or
-            load_ins.get("mnemonic") != "mov" or
-            load_ins.get("op_str", "").lower() != f"edi, dword ptr [{slot_va:#x}]" or
-            call_ins is None or call_ins.get("bytes", "").lower() != "ffd7" or
-            call_ins.get("mnemonic") != "call" or call_ins.get("op_str", "").lower() != "edi"):
+    expected_call_bytes = runtime_seed.get("call_site_bytes", "ffd7").lower()
+    expected_call_mnemonic = runtime_seed.get("call_site_mnemonic", "call").lower()
+    expected_call_op = runtime_seed.get("call_site_op_str", "edi").lower()
+    load_ok = True
+    if load_va is not None:
+        load_ins = host_instructions.get(load_va)
+        load_ok = (
+            load_ins is not None and
+            load_ins.get("bytes", "").lower() == "8b3df0fd6300" and
+            load_ins.get("mnemonic") == "mov" and
+            load_ins.get("op_str", "").lower() == f"edi, dword ptr [{slot_va:#x}]"
+        )
+    if (not load_ok or call_ins is None or
+            call_ins.get("bytes", "").lower() != expected_call_bytes or
+            call_ins.get("mnemonic", "").lower() != expected_call_mnemonic or
+            call_ins.get("op_str", "").lower() != expected_call_op):
         raise SystemExit(f"RUNTIME_INDIRECT_SEED_FAIL: indirect call provenance mismatch at 0x{call_va:08X}")
-print(f"RUNTIME_INDIRECT_SEED_PE_CATALOG_PASS count={len(runtime_indirect_rows)} target=0x0054E226 slot=0x0063FDF0")
+print("RUNTIME_INDIRECT_SEED_PE_CATALOG_PASS targets=" + ",".join(f"0x{x:08X}" for x in runtime_indirect_vas))
 
 for seed in crt_init_rows:
     seed_va = int(seed["va"], 16)
