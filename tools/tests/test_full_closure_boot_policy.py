@@ -109,6 +109,9 @@ assert "tools/recon/stronghold_hd_shared_block_aliases.json" in closure_workflow
 assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
 assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=20 zero_todo=20" in closure_workflow
+assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA",') == 2
+assert "expected exact twenty block aliases" in closure_workflow
+assert "all twenty verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=3 zero_todo=3" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow

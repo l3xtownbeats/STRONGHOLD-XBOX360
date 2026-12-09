@@ -361,7 +361,7 @@ jobs:
               "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41",
               "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
               "0x00534413",
-              "0x00548EA2", "0x005485F8", "0x005485CA", "0x005485CA",
+              "0x00548EA2", "0x005485F8", "0x005485CA",
           ]
           if shared_block_aliases != expected_shared_block_aliases or any(
               row.get("entry_kind") != "alias" for row in shared_block_manifest.get("seeds", [])
@@ -549,7 +549,7 @@ jobs:
               "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41",
               "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
               "0x00534413",
-              "0x00548EA2", "0x005485F8",
+              "0x00548EA2", "0x005485F8", "0x005485CA",
           ]
           shared_block_vas = shared_block.get("seed_vas", [])
           shared_block_kinds = shared_block.get("entry_kinds", {})
