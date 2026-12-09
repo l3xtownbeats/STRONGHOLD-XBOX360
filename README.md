@@ -13,7 +13,7 @@
 
 ## Live verification — 2026-12-09
 
-**Current main head:** `5090483be4c6993a6e9b236455b9539bf62cde34`.
+**Runtime-source/CI snapshot:** `5090483be4c6993a6e9b236455b9539bf62cde34` (the later main commit `d35f42f` only merged this documentation update; no runtime source changed).
 
 | Current check | Result | Acceptance boundary |
 |---|---|---|
