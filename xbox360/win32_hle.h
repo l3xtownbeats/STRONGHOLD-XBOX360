@@ -599,6 +599,7 @@ void stronghold_win32_hle_fls_alloc(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_fls_free(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_fls_get_value(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_fls_set_value(StrongholdX86CpuState *cpu);
+void stronghold_win32_hle_is_processor_feature_present(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_thread_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_current_process_id(StrongholdX86CpuState *cpu);
 void stronghold_win32_hle_get_acp(StrongholdX86CpuState *cpu);
