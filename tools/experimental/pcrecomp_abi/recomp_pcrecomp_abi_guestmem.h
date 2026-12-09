@@ -29,13 +29,25 @@
 #define STRONGHOLD_X86_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
 #define STRONGHOLD_X86_STATUS_UNSUPPORTED UINT32_C(0xE0000001)
 static inline void stronghold_pcrecomp_fault(CPU *c){if(c)c->exception_code=STRONGHOLD_X86_STATUS_ACCESS_VIOLATION;}
+static inline void stronghold_pcrecomp_memory_fault(CPU*c,uint32_t a,uint32_t width,bool write){
+    if(!c)return;
+    c->fault_access_va=a;
+    c->fault_access_eip=c->eip;
+    c->fault_access_esp=c->esp;
+    c->fault_access_ebp=c->ebp;
+    c->fault_access_width=width;
+    c->fault_access_write=write?1u:0u;
+    if(c->fault_access_count!=UINT32_MAX)++c->fault_access_count;
+    stronghold_pcrecomp_fault(c);
+}
 static inline uint32_t stronghold_pcrecomp_va_add(CPU*c,uint32_t b,uint32_t o){uint64_t a=(uint64_t)b+o;if(a>UINT32_MAX){stronghold_pcrecomp_fault(c);return 0u;}return(uint32_t)a;}
-static inline uint8_t rd8(CPU*c,uint32_t a){uint8_t v=0u;if(!c||!c->memory||!stronghold_guest_read8(c->memory,a,&v))stronghold_pcrecomp_fault(c);return v;}
-static inline uint16_t rd16(CPU*c,uint32_t a){uint16_t v=0u;if(!c||!c->memory||!stronghold_guest_read16(c->memory,a,&v))stronghold_pcrecomp_fault(c);return v;}
-static inline uint32_t rd32(CPU*c,uint32_t a){uint32_t v=0u;if(!c||!c->memory||!stronghold_guest_read32(c->memory,a,&v))stronghold_pcrecomp_fault(c);return v;}
-static inline void wr8(CPU*c,uint32_t a,uint8_t v){if(!c||!c->memory||!stronghold_guest_write8(c->memory,a,v))stronghold_pcrecomp_fault(c);}
-static inline void wr16(CPU*c,uint32_t a,uint16_t v){if(!c||!c->memory||!stronghold_guest_write16(c->memory,a,v))stronghold_pcrecomp_fault(c);}
-static inline void wr32(CPU*c,uint32_t a,uint32_t v){if(!c||!c->memory||!stronghold_guest_write32(c->memory,a,v)){stronghold_pcrecomp_fault(c);return;}stronghold_x86_note_seh_registration_store(c,a,v);if(c->fs_base!=0u&&a==c->fs_base)stronghold_x86_note_fs_exception_list_write(c,v);}
+static inline uint8_t rd8(CPU*c,uint32_t a){uint8_t v=0u;if(!c||!c->memory||!stronghold_guest_read8(c->memory,a,&v)){stronghold_pcrecomp_memory_fault(c,a,1u,false);return 0u;}return v;}
+static inline uint16_t rd16(CPU*c,uint32_t a){uint16_t v=0u;if(!c||!c->memory||!stronghold_guest_read16(c->memory,a,&v)){stronghold_pcrecomp_memory_fault(c,a,2u,false);return 0u;}return v;}
+static inline uint32_t rd32(CPU*c,uint32_t a){uint32_t v=0u;if(!c||!c->memory||!stronghold_guest_read32(c->memory,a,&v)){stronghold_pcrecomp_memory_fault(c,a,4u,false);return 0u;}return v;}
+static inline void wr8(CPU*c,uint32_t a,uint8_t v){if(!c||!c->memory||!stronghold_guest_write8(c->memory,a,v))stronghold_pcrecomp_memory_fault(c,a,1u,true);}
+static inline void wr16(CPU*c,uint32_t a,uint16_t v){if(!c||!c->memory||!stronghold_guest_write16(c->memory,a,v))stronghold_pcrecomp_memory_fault(c,a,2u,true);}
+static inline void wr32(CPU*c,uint32_t a,uint32_t v){if(!c||!c->memory||!stronghold_guest_write32(c->memory,a,v)){stronghold_pcrecomp_memory_fault(c,a,4u,true);return;}stronghold_x86_note_seh_registration_store(c,a,v);if(c->fs_base!=0u&&a==c->fs_base)stronghold_x86_note_fs_exception_list_write(c,v);}
+
 
 /* ---- partial register access (preserve unaffected bits, like x86) ---- */
 #define R8L(r)        ((uint8_t)(r))
