@@ -361,6 +361,7 @@ bool stronghold_win32_hle_context_init(
     context->process_heap_handle = 0u;
     memset(&context->heap_diagnostics, 0, sizeof(context->heap_diagnostics));
     memset(&context->tls_diagnostics, 0, sizeof(context->tls_diagnostics));
+    memset(&context->fls_diagnostics, 0, sizeof(context->fls_diagnostics));
     memset(&context->proc_address_diagnostics, 0,
            sizeof(context->proc_address_diagnostics));
     memset(context->private_heaps, 0, sizeof(context->private_heaps));
@@ -4417,7 +4418,6 @@ void stronghold_win32_hle_tls_free(StrongholdX86CpuState *cpu)
     context->tls_used[args[0]] = false;
     for (size_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_THREADS; ++i)
         context->tls_threads[i].values[args[0]] = 0u;
-        context->tls_threads[i].fls_values[args[0]] = 0u;
     *thread_last_error(context, cpu, true) = 0u;
     unlock_metadata(&guest_tls_metadata_lock);
     cpu->gpr[STRONGHOLD_X86_EAX] = 1u;
