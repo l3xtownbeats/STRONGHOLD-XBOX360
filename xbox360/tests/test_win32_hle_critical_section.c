@@ -47,9 +47,9 @@ int main(void)
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext context;
     StrongholdX86CpuState cpu;
-    StrongholdWin32ImportBinding import_storage[4];
+    StrongholdWin32ImportBinding import_storage[5];
     StrongholdWin32ImportTable imports;
-    StrongholdRecompEntry dispatch_storage[4];
+    StrongholdRecompEntry dispatch_storage[5];
     StrongholdRecompDispatch dispatch;
     const uint32_t cs = 0x00400040u;
     const uint32_t stack = 0x00400080u;
@@ -59,8 +59,8 @@ int main(void)
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&context, &memory));
-    assert(stronghold_win32_import_table_init(&imports, import_storage, 4u));
-    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 4u));
+    assert(stronghold_win32_import_table_init(&imports, import_storage, 5u));
+    assert(stronghold_recomp_dispatch_init(&dispatch, dispatch_storage, 5u));
     bind_api(&imports, &dispatch, "InitializeCriticalSection", 0x00400010u,
              stronghold_win32_hle_initialize_critical_section);
     bind_api(&imports, &dispatch, "DeleteCriticalSection", 0x00400014u,
@@ -69,6 +69,8 @@ int main(void)
              stronghold_win32_hle_enter_critical_section);
     bind_api(&imports, &dispatch, "LeaveCriticalSection", 0x0040001Cu,
              stronghold_win32_hle_leave_critical_section);
+    bind_api(&imports, &dispatch, "CreateMutexA", 0x00400020u,
+             stronghold_win32_hle_create_mutex_a);
 
     stronghold_x86_cpu_reset(&cpu);
     cpu.host_context = &context;
@@ -108,6 +110,14 @@ int main(void)
     cpu.exception_code = 0u;
     invoke(&cpu, &memory, &dispatch, 0x00400018u, stack, ret, args, 1u);
     assert(cpu.exception_code == STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION);
+
+    /* Kernel32 CreateMutexA must preserve all nonvolatile x86 registers. */
+    const uint32_t mutex_args[3] = {0u, 0u, 0u};
+    cpu.ebp = 0xA1B2C3D4u;
+    invoke(&cpu, &memory, &dispatch, 0x00400020u, stack, ret,
+           mutex_args, 3u);
+    assert(cpu.ebp == 0xA1B2C3D4u);
+    assert(cpu.eax >= 0xE2000000u);
 
     puts("win32_hle_critical_section: PASS");
     return 0;
