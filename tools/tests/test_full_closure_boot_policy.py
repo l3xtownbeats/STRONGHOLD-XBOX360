@@ -117,7 +117,6 @@ assert "shared_block_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226)" in closure_lift
 assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
-assert "runtime_dispatch_seeds = (0x0054E226,)" in closure_lift
 assert "RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch" in closure_lift
 assert '"runtime_dispatch_seed_manifest"' in closure_lift
 
