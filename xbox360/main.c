@@ -3936,7 +3936,7 @@ int main(void)
             if (v6_output.actions != 0u) {
                 xsdk_log_write(
                     "V8_PAD frame=%u actions=0x%08X context=%u group=%u "
-                    "group=%u zoom=%u focus=%d,%d RTS_HOST=NOT_ATTACHED",
+                    "zoom=%u focus=%d,%d RTS_HOST=NOT_ATTACHED",
                     (unsigned)v6_input_frame,
                     (unsigned)v6_output.actions,
                     (unsigned)v6_output.context,
