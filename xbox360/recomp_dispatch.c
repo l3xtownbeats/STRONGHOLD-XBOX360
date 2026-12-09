@@ -113,11 +113,25 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
     cpu->dispatch_trace[trace_slot] = guest_va;
     cpu->dispatch_trace_esp_before[trace_slot] = cpu->esp;
     cpu->dispatch_trace_ebp_before[trace_slot] = cpu->ebp;
+    cpu->dispatch_trace_eax_before[trace_slot] = cpu->eax;
+    cpu->dispatch_trace_ecx_before[trace_slot] = cpu->ecx;
+    cpu->dispatch_trace_edx_before[trace_slot] = cpu->edx;
+    cpu->dispatch_trace_ebx_before[trace_slot] = cpu->ebx;
+    cpu->dispatch_trace_esi_before[trace_slot] = cpu->esi;
+    cpu->dispatch_trace_edi_before[trace_slot] = cpu->edi;
     cpu->dispatch_trace_stack_read_mask_before[trace_slot] = 0u;
-    if (guest_va == UINT32_C(0x0053F2E0)) {
-        /* Targeted null-guard probe only; do not add guest-memory reads to the
-         * normal dispatch fast path on Xenon. */
-        for (size_t word = 0u; word < 3u; ++word) {
+    const bool capture_call_abi =
+        guest_va == UINT32_C(0x00530960) ||
+        guest_va == UINT32_C(0x00536003) ||
+        guest_va == UINT32_C(0x00543195) ||
+        guest_va == UINT32_C(0x00542A3C) ||
+        guest_va == UINT32_C(0x00542706) ||
+        guest_va == UINT32_C(0x0053F2E0);
+    if (capture_call_abi) {
+        /* Bounded, address-filtered snapshots only. This keeps the Xenon
+         * dispatch fast path free of guest-memory reads for ordinary calls. */
+        for (size_t word = 0u;
+             word < STRONGHOLD_X86_DISPATCH_TRACE_STACK_WORDS; ++word) {
             uint32_t value = 0u;
             const uint64_t address =
                 (uint64_t)cpu->esp + (uint64_t)word * sizeof(uint32_t);
