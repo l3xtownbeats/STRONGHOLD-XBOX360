@@ -19,6 +19,8 @@ def main() -> None:
         assert field in cpu and field in dispatch, f"missing after-register field: {field}"
     assert "FULL_CLOSURE_DISPATCH_REGS_AFTER va=0x%08X" in main_c
     assert "trace_va == UINT32_C(0x00542706)" in main_c
+    assert "trace_va == UINT32_C(0x005426E4)" in main_c
+    assert "trace_va == UINT32_C(0xF00002F0)" in main_c
     for target in ("0x00542644", "0x005425D3", "0x00539E75"):
         assert f"trace_va == UINT32_C({target})" in main_c
     assert "trace_va <= UINT32_C(0xF0000FFF)" in main_c
