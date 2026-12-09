@@ -87,19 +87,27 @@ The native title and XSDK library use C only. The CI toolchain therefore builds 
 Every successful Xbox 360 CI build now also produces `Stronghold360_Aurora_XEX2.zip`. It contains a folder named `Stronghold360_Aurora`, only `StrongholdHD.xex`, Russian installation notes, and a `data/` placeholder explaining where the user's original Stronghold data files must go. The package deliberately does not bundle proprietary game assets. A `SHA256SUMS.txt` file accompanies the ZIP and the XEX2 executable.
 
 
-## Xbox 360 gamepad controls (current renderer milestone)
+## Xbox 360 gamepad controls — V6 input contract
 
-The current XEX uses an edge-triggered, controller-first layout:
+The native title's V6 input layer polls XAM once per frame. The agreed layout is:
 
 | Control | Action |
 | --- | --- |
-| Left stick | Pan the isometric GM1 terrain view; shaped response curve and 7,849-unit dead zone reduce drift |\n| D-pad | Digital low-speed camera nudges; diagonal movement is normalized |
-| LT | Gradually reduce camera pan speed for precision movement |
-| RT | Gradually increase camera pan speed, up to 3x baseline |
-| A | Recenter the terrain viewport |
-| Y | Toggle the GM1 terrain demonstration |
-| X | Toggle the first decoded MAP preview |
-| B | Return to startup artwork |
-| Back | Exit to Aurora/dashboard |
+| Left stick | Screen-space focus/cursor movement (8% radial deadzone; linear response) |
+| Right stick | Camera movement (12% radial deadzone; shaped response) |
+| A | Confirm/select; build or squad confirmation is delegated to the game host |
+| B | Cancel/context-back; only a clean double tap requests the universal reset |
+| X | Select the category's building template |
+| Y | Toggle BUILD/SQUAD context |
+| D-pad | Build category, menu navigation, or squad type according to context |
+| LB / RB | Cycle squad groups; either shoulder boosts camera speed by 1.3x outside SQUAD/MENU/PAUSE/SETTINGS |
+| LT tap | Cycle zoom preset; in SQUAD, toggle patrol/hold |
+| LT hold + right-stick Y | Fine zoom; the consumed axis is not also sent to camera movement |
+| RT | Next building in BUILD; attack intent in SQUAD |
+| Back | Pause request / context back |
+| Start | Open settings; apply/close settings on the next press |
+| Guide | Reserved for Xbox system UI; gameplay input is neutralized while system UI is open |
 
-Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
+Button edges are buffered for two input frames. Context transitions consume their frame so input does not leak into the next screen. Double-B is accepted only when the B press is isolated: any other held button, stick movement, or trigger intent cancels the reset window. The analog trigger threshold for digital intent is 30/255. Stick-up decreases screen-space Y.
+
+The V6 state machine and its deterministic host tests are integrated into the XEX source. Native XAM polling, camera/focus routing, contextual actions and input neutralization are separate from the original Stronghold gameplay callbacks. The original host callbacks for build/economy, unit selection/orders, menu rendering and world cursor resolution are not all attached yet; therefore the input contract passing host tests is not by itself proof of fully playable controller-only RTS gameplay on Xbox 360.

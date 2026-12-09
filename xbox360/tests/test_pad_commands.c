@@ -152,6 +152,28 @@ int main(void)
     step(&c, &p, &s, 81u, 0u, &out);
     assert(out.actions & STRONGHOLD_ACTION_CONFIRM);
 
-    puts("PASS: contextual Stronghold pad routing, menu, squads, zoom, template and cancel");
+    /* Both shoulder buttons boost camera only in camera/build contexts. */
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+    s = (StrongholdGamepadSample){0};
+    s.buttons = STRONGHOLD_PAD_LB;
+    assert(stronghold_pad_commands_camera_boost(&c, &s));
+    s.buttons = STRONGHOLD_PAD_RB;
+    assert(stronghold_pad_commands_camera_boost(&c, &s));
+    s.buttons = STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB;
+    assert(stronghold_pad_commands_camera_boost(&c, &s));
+    s.buttons = STRONGHOLD_PAD_RB | STRONGHOLD_PAD_A;
+    assert(!stronghold_pad_commands_camera_boost(&c, &s));
+    s.buttons = STRONGHOLD_PAD_RB | STRONGHOLD_PAD_DPAD_UP;
+    assert(!stronghold_pad_commands_camera_boost(&c, &s));
+    s.buttons = STRONGHOLD_PAD_RB;
+    c.context = STRONGHOLD_PAD_CONTEXT_SQUAD;
+    assert(!stronghold_pad_commands_camera_boost(&c, &s));
+    c.context = STRONGHOLD_PAD_CONTEXT_MENU;
+    assert(!stronghold_pad_commands_camera_boost(&c, &s));
+    c.context = STRONGHOLD_PAD_CONTEXT_PAUSE;
+    assert(!stronghold_pad_commands_camera_boost(&c, &s));
+    c.context = STRONGHOLD_PAD_CONTEXT_SETTINGS;
+    assert(!stronghold_pad_commands_camera_boost(&c, &s));
+    puts("PASS: contextual Stronghold pad routing, menu, squads, zoom, template, cancel and LB/RB boost");
     return 0;
 }

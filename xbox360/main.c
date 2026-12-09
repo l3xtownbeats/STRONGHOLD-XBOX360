@@ -1834,7 +1834,7 @@ static void build_overlay(
         "L STICK / D-PAD: PAN  LB+D-PAD: ATLAS PAGE\n"
         "LT: SLOW  RT: FAST  A: CENTER  BACK: EXIT",
 #else
-        "V6 INPUT: LS CAMERA  RS FOCUS\n"
+        "V6 INPUT: LS FOCUS  RS CAMERA\n"
         "A CONFIRM  B CANCEL  X TEMPLATE  Y BUILD/SQUAD\n"
         "D-PAD CATEGORY  LB/RB GROUP/BOOST  LT ZOOM/PATROL  RT ATTACK\n"
         "BACK: PAUSE REQUEST  RTS HOST: NOT ATTACHED",
@@ -3893,11 +3893,9 @@ int main(void)
                 ? INT32_MAX : (v6_camera_x_fp < 0 ? 0 : (int32_t)v6_camera_x_fp);
             v6_gamepad.camera_y_fp = v6_camera_y_fp > INT32_MAX
                 ? INT32_MAX : (v6_camera_y_fp < 0 ? 0 : (int32_t)v6_camera_y_fp);
-            /* LB gives the documented 1.3x camera boost. LT is reserved
-             * for zoom gestures and never changes pan speed. */
+            /* LB and RB share the 1.3x camera boost outside action contexts. */
             int32_t v6_camera_speed_fp = 4 * 65536;
-            if ((v6_raw_buttons & 0x0100u) != 0u &&
-                v6_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD)
+            if (stronghold_pad_commands_camera_boost(&v6_commands, &v6_sample))
                 v6_camera_speed_fp = (v6_camera_speed_fp * 13) / 10;
             stronghold_gamepad_update_masked(
                 &v6_gamepad, &v6_sample, width, height,

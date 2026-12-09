@@ -51,6 +51,9 @@ typedef struct {
     bool camera_boost, consume_right_y_for_zoom, patrol_mode, attack_mode;
 } StrongholdPadCommandOutput;
 void stronghold_pad_commands_init(StrongholdPadCommands *commands, StrongholdPadContext initial_context);
+/* Both shoulders boost camera outside squad/menu/pause/settings contexts. */
+bool stronghold_pad_commands_camera_boost(const StrongholdPadCommands *commands,
+    const StrongholdGamepadSample *sample);
 /* Call once per fixed simulation frame, before gameplay action dispatch. */
 void stronghold_pad_commands_update(StrongholdPadCommands *commands,
     StrongholdGamepadState *pad, uint32_t frame_number,

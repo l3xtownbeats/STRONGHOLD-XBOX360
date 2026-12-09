@@ -39,6 +39,25 @@ static void fill_output(const StrongholdPadCommands *c, StrongholdPadCommandOutp
     o->zoom_level = c->zoom_level; o->squad_type_slot = c->squad_type_slot;
     o->patrol_mode = c->patrol_mode; o->attack_mode = c->attack_mode;
 }
+bool stronghold_pad_commands_camera_boost(const StrongholdPadCommands *c,
+    const StrongholdGamepadSample *sample)
+{
+    if (c == NULL || sample == NULL ||
+        c->context == STRONGHOLD_PAD_CONTEXT_SQUAD ||
+        c->context == STRONGHOLD_PAD_CONTEXT_MENU ||
+        c->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+        c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS)
+        return false;
+    /* Prevent context/action chords from also changing camera speed. */
+    if ((sample->buttons & (STRONGHOLD_PAD_A | STRONGHOLD_PAD_B |
+            STRONGHOLD_PAD_X | STRONGHOLD_PAD_Y | STRONGHOLD_PAD_BACK |
+            STRONGHOLD_PAD_START | STRONGHOLD_PAD_DPAD_UP |
+            STRONGHOLD_PAD_DPAD_DOWN | STRONGHOLD_PAD_DPAD_LEFT |
+            STRONGHOLD_PAD_DPAD_RIGHT)) != 0u)
+        return false;
+    return (sample->buttons & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
+}
+
 void stronghold_pad_commands_init(StrongholdPadCommands *c, StrongholdPadContext initial)
 {
     if (c == NULL) return;
@@ -274,11 +293,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         }
         c->lt_was_down = lt_down;
     }
-    if (c->context != STRONGHOLD_PAD_CONTEXT_SQUAD &&
-        c->context != STRONGHOLD_PAD_CONTEXT_MENU &&
-        c->context != STRONGHOLD_PAD_CONTEXT_PAUSE &&
-        c->context != STRONGHOLD_PAD_CONTEXT_SETTINGS)
-        out->camera_boost = (pad->held & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB)) != 0u;
+    out->camera_boost = stronghold_pad_commands_camera_boost(c, sample);
     fill_output(c, out);
 }
 bool stronghold_pad_commands_will_consume_right_y(
