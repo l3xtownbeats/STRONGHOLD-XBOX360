@@ -42,6 +42,7 @@ on:
       - "xbox360/tests/test_win32_hle.c"
       - "xbox360/tests/test_win32_hle_registry.c"
       - "tools/tests/run_hle_host_tests.sh"
+      - "tools/tests/test_full_closure_boot_policy.py"
       - "tools/tests/test_full_closure_workflow_expression_limit.py"
       - "tools/recon/build_stronghold_full_closure.py"
   workflow_dispatch:
