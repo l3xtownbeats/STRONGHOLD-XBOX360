@@ -338,6 +338,13 @@ typedef struct {
     uint32_t frame_handler_field_guest_va;
     uint32_t frame_cookie_guest_va;
     uint32_t frame_state_guest_va;
+    /* EH3 0x0053F3E0 cookie-protected scope pointer probe. */
+    uint32_t eh3_cookie_global_value;
+    uint32_t eh3_decoded_scope_pointer;
+    uint32_t eh3_scope_pointer_value;
+    uint32_t eh3_cookie_global_readable;
+    uint32_t eh3_scope_pointer_mapped;
+    uint32_t eh3_scope_pointer_readable;
     uint32_t stack_base;
     uint32_t stack_limit;
     uint32_t old_sp;
