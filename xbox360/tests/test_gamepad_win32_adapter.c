@@ -138,6 +138,15 @@ static void test_native_pause_key_and_control_groups(void)
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) != 0u);
     assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) == 0u);
 
+    /* The original PC contract also reserves group zero. */
+    commands.actions = 0u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    commands.actions = STRONGHOLD_ACTION_GROUP_SELECT;
+    commands.selected_group = 0u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x30u] & 0x8000u) != 0u);
+    assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) == 0u);
+
     commands.actions = 0u;
     assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) == 0u);
@@ -182,11 +191,16 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
         .cursor_x_fp = 80 * 65536,
         .cursor_y_fp = 90 * 65536
     };
-    const StrongholdPadCommandOutput commands = {0};
+    const StrongholdPadCommandOutput commands = {
+        .actions = STRONGHOLD_ACTION_GROUP_ASSIGN,
+        .selected_group = 2u
+    };
     assert(stronghold_gamepad_win32_apply(&guest, &held, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) != 0u);
+    assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) != 0u);
     assert(stronghold_gamepad_win32_release(&guest));
 
-    const uint8_t mapped_keys[] = {0x1Bu,0x26u,0x50u};
+    const uint8_t mapped_keys[] = {0x1Bu,0x26u,0x50u,0x11u,0x32u,0x30u,0x39u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
         assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) == 0u);
     assert(guest.user32_mouse_buttons == 0u);
