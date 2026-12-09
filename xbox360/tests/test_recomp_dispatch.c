@@ -36,6 +36,8 @@ static void generated_entry_recursive(StrongholdX86CpuState *cpu)
 static void generated_entry_trace_noop(StrongholdX86CpuState *cpu)
 {
     cpu->gpr[STRONGHOLD_X86_EAX] = 0xA5A5A5A5u;
+    cpu->gpr[STRONGHOLD_X86_ESI] = 0xE515E515u;
+    cpu->gpr[STRONGHOLD_X86_EDI] = 0xED1ED1EDu;
 }
 
 static void test_dispatch_stack_argument_trace(void)
@@ -69,6 +71,8 @@ static void test_dispatch_stack_argument_trace(void)
         (cpu.dispatch_trace_total - 1u) %
         STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
     assert(cpu.dispatch_trace[slot] == target);
+    assert(cpu.dispatch_trace_esi_after[slot] == 0xE515E515u);
+    assert(cpu.dispatch_trace_edi_after[slot] == 0xED1ED1EDu);
     assert(cpu.dispatch_trace_stack_read_mask_before[slot] == 0xFFu);
     assert(cpu.dispatch_trace_stack_words_before[slot][0] == 0x00401000u);
     assert(cpu.dispatch_trace_stack_words_before[slot][1] == 0x00403000u);
