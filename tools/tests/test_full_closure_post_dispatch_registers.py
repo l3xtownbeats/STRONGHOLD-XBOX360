@@ -21,6 +21,8 @@ def main() -> None:
     assert "trace_va == UINT32_C(0x00542706)" in main_c
     assert "trace_va == UINT32_C(0x005426E4)" in main_c
     assert "trace_va == UINT32_C(0xF00002F0)" in main_c
+    assert "guest_va == UINT32_C(0x005426E4)" in dispatch
+    assert "guest_va == UINT32_C(0xF00002F0)" in dispatch
     for target in ("0x00542644", "0x005425D3", "0x00539E75"):
         assert f"trace_va == UINT32_C({target})" in main_c
     assert "trace_va <= UINT32_C(0xF0000FFF)" in main_c

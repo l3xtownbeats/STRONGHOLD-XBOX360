@@ -126,6 +126,8 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
         guest_va == UINT32_C(0x00543195) ||
         guest_va == UINT32_C(0x00542A3C) ||
         guest_va == UINT32_C(0x00542706) ||
+        guest_va == UINT32_C(0x005426E4) ||
+        guest_va == UINT32_C(0xF00002F0) ||
         guest_va == UINT32_C(0x0053F2E0);
     if (capture_call_abi) {
         /* Bounded, address-filtered snapshots only. This keeps the Xenon
