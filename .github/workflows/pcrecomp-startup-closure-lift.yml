@@ -422,13 +422,13 @@ jobs:
           block_aliases = d.get("shared_block_alias_manifest", {})
           block_alias_vas = block_aliases.get("seed_vas", [])
           block_alias_kinds = block_aliases.get("entry_kinds", {})
-          expected_block_alias_vas = ["0x0054841C", "0x0054841E"]
+          expected_block_alias_vas = ["0x0054841C", "0x0054841E", "0x00540B38"]
           if (block_aliases.get("seed_count") != 2 or
                   block_alias_vas != expected_block_alias_vas or
                   block_alias_kinds != {va: "alias" for va in expected_block_alias_vas} or
                   not set(expected_block_alias_vas).issubset(safe_vas)):
-              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: both PE32 branch/continuation aliases must be zero-TODO lifted")
-          print("SHARED_BLOCK_CLOSURE_GATE_PASS branch_block=0x0054841C continuation=0x0054841E zero_todo=2")
+              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all three PE32 CFG aliases must be zero-TODO lifted")
+          print("SHARED_BLOCK_CLOSURE_GATE_PASS branch_block=0x0054841C continuation=0x0054841E crt_cleanup_continuation=0x00540B38 zero_todo=3")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
