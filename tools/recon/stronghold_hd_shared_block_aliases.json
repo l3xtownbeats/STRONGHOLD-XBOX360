@@ -441,9 +441,9 @@
       "va": "0x00534413",
       "kind": "PE32_CRT_SHARED_BLOCK_ALIAS",
       "host_va": "0x005343B4",
-      "size_bytes": 1,
-      "instruction_count": 1,
-      "bytes": "56",
+      "size_bytes": 47,
+      "instruction_count": 15,
+      "bytes": "566a00ff35401a6401ff157421550085c07516e80c9300008bf0ff158020550050e8c3920000890659e888af0000c3",
       "branch_evidence": [
         {
           "host_va": "0x005343B4",
@@ -454,8 +454,8 @@
           "target_va": "0x00534413"
         }
       ],
-      "fallthrough_va": "0x00534414",
-      "evidence": "The exact one-byte PUSH ESI alias at 0x00534413 is a CFG-confirmed interior entry inside the Stronghold HD 1.11 callback/function beginning at 0x005343B4. The parent conditional branch at 0x005343CE (75 43) targets this exact entry. CI verifies the single entry byte, branch provenance, fallthrough and CFG entry_kind against the locked PE32.",
+      "terminator": "ret",
+      "evidence": "The exact 47-byte/15-instruction block beginning with PUSH ESI at 0x00534413 is a CFG-confirmed interior entry inside the Stronghold HD 1.11 callback/function beginning at 0x005343B4. The conditional branch at 0x005343CE (75 43) targets this exact entry. The verified span continues through the indirect calls, both direct helper calls, the CRT cleanup call at 0x0053443C, and RET at 0x00534441. CI verifies every instruction byte in the complete span and the branch provenance against the locked PE32.",
       "runtime_evidence": {
         "workflow_run_id": 48334911588,
         "source_commit": "5090483be4c6993a6e9b236455b9539bf62cde34",
