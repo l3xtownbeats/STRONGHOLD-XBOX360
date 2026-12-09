@@ -1156,6 +1156,10 @@ jobs:
           grep -Eq 'FULL_CLOSURE_FLS_SLOT index=0 used=1 thread_found=1 value=0x02000000' "$LOG"
           grep -Eq 'FULL_CLOSURE_TLS_SLOT index=0 used=1 thread_found=1 value=0x01808140' "$LOG"
           grep -Eq 'FULL_CLOSURE_CRT_PTD slot=0 slot_valid=1 thread_found=1 va=0x02000000 heap_block=1' "$LOG"
+          if grep -Fq 'FULL_CLOSURE_GUEST=FAULT' "$LOG"; then
+            echo "CRT_FLS_TLS_NAMESPACE_DIAGNOSTICS_ONLY_GUEST_EXECUTION_FAULT"
+            exit 1
+          fi
           echo "CRT_FLS_TLS_NAMESPACE_PASS fls_index=0 tls_index=0 ptd=0x02000000 api_cache=0x01808140"
 
       - name: Upload full-closure Xenia runtime log (no game assets)
