@@ -44,7 +44,7 @@ static bool write_mlb(void)
         return false;
 
     /* Header is a capacity (3), but this fixture contains two records. */
-    bool ok = write_u16_le(file, 3);
+    bool ok = write_u16_le(file, 1000);
     for (unsigned i = 0; ok && i < 3; ++i)
         ok = write_u32_le(file, 0);
     ok = ok && write_u16_le(file, 0);
