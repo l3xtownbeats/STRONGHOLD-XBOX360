@@ -1,3 +1,31 @@
+# CURRENT MAINLINE RECONCILIATION — 2026-12-09 (REV. UPDATE)
+
+This section is the current observed status for the repository's `main` branch. Earlier REV entries below remain historical; do not use an older run or hash as the latest build.
+
+## Latest source and CI
+
+- Audited source commit: `35e71b9b267250f32c30c8132422c7e642dae696`.
+- Fast Track #5788: **SUCCESS** — [workflow](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48340480403). Source-archive lock, smoke harness, host tests, static analysis, R101 and XSDK/XEX2 build passed. Real-asset GATE-B and G3 were skipped. XEX/log upload, PREP-RELEASE, release lock and publishers were skipped.
+- Mission 1 build #816: **SUCCESS** — [workflow](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48340479886). XEX2 build and Aurora folder assembly passed; XEX/symbol upload was skipped.
+- These two runs exposed no downloadable Actions artifacts. Their successful build/package steps do not constitute a published binary or full-game acceptance.
+
+## Latest bridge change
+
+Commit `35e71b9` adds host tests for map-overview routing and camera-recenter callback delivery, including unsupported/partial-result accounting. This is bridge-contract testing only; guest gameplay callback integration remains unproven.
+
+## Release state
+
+- No v1.0 or complete playable release is available.
+- The latest published asset found is the diagnostic pre-release [pre-4464](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/tag/pre-4464-f8636dcf6126b0883c807a5f859d215f626f8dc2), published 2026-12-06.
+- ZIP: [StrongholdHD-DIAG-pre-N.zip](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/releases/download/pre-4464-f8636dcf6126b0883c807a5f859d215f626f8dc2/StrongholdHD-DIAG-pre-N.zip), 344,104 bytes, SHA-256 `e5c1b2cbb2d27935515f9d96e2fc484f9d16a66f81443db3d9901f7d692adcac`.
+- That asset is based on an older diagnostic source revision, excludes original game data, and is not a playable full-game release. It is not the output of the 9 December CI runs.
+
+## Acceptance boundary
+
+Original PE32 execution, indirect-control-flow/SEH closure, real guest gameplay frame, complete game systems, sound/video, saves, full Russian UI and physical Freeboot/RGH/JTAG acceptance remain open. Do not promote `gates.status` or the fail-closed release lock from narrative documentation.
+
+---
+
 # Current status — 2026-12-09: original HD asset corpus verified
 
 ## Verified original source corpus
