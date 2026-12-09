@@ -289,8 +289,8 @@ jobs:
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
           alias_seeds = aliases + shared_aliases + shared_block_aliases
-          Path("${{ runner.temp }}/eh3-alias-seeds.json").write_text(json.dumps(alias_seeds), encoding="utf-8")
-          Path("${{ runner.temp }}/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
+          Path("build/closure/eh3-alias-seeds.json").write_text(json.dumps(alias_seeds), encoding="utf-8")
+          Path("build/closure/startup-function-seeds.json").write_text(json.dumps(function_starts), encoding="utf-8")
           print(f"EH3_SEED_SPLIT_PASS alias={len(aliases)} function={len(starts)}")
           print(f"SHARED_EPILOG_ALIAS_SEED_PASS alias={len(shared_aliases)}")
           print(f"SHARED_BLOCK_ALIAS_SEED_PASS alias={len(shared_block_aliases)}")
@@ -309,8 +309,8 @@ jobs:
             rm -rf build/closure/catalog
             python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
               --out-dir build/closure/catalog --full \
-              --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
-              --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
+              --seed-functions "build/closure/startup-function-seeds.json" \
+              --seed-aliases "build/closure/eh3-alias-seeds.json"
           else
             echo "CFG_CATALOG_SHARED_EPILOG_ALIAS_CACHE_HIT=PASS"
           fi
