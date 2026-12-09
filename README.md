@@ -11,6 +11,21 @@
 
 > Screenshot: Stronghold HD gameplay image from the LaunchBox Games Database. The image is original game material and is shown for project presentation; it is not a screenshot of this port running on Xbox 360.
 
+## Live verification — 2026-12-09
+
+**Current main head:** `a71c38120ca3bc51b97a6a8720f3d1d10ce7589a`.
+
+| Current check | Result | Acceptance boundary |
+|---|---|---|
+| Fast Track run 5752 (`48333276930`, source `4f4ebe6`) | **SUCCESS** — host regression tests, GCC static analysis, R101 source-safety gate, pinned XSDK/XEX2 build and diagnostic Xenia Canary smoke passed. | This validates the diagnostic native build at that commit, not original guest gameplay. |
+| Mission 1 build run 776 (`48333276755`, source `4f4ebe6`) | **SUCCESS** — Xenon XEX2 compilation and Aurora-folder packaging completed. | This is explicitly a MAP-preview developer build: `RTS_HOST=NOT_ATTACHED`; original AI, economy, construction, units, pathfinding and combat are not connected. Artifact upload was skipped because this repository is public; no downloadable XEX was produced by that run. |
+| Full-closure run 568 (`48333276813`, source `4f4ebe6`) | **FAILED at the static alias-provenance gate** with `SHARED_BLOCK_ALIAS_FAIL: branch provenance mismatch at 0x0053ECD6`. | Failure occurred before indirect-call closure, Xenon PPC compile/link or full-guest Xenia boot. It is not evidence of a physical-console failure or a gameplay crash. |
+| Follow-up full-closure run 570 (`48334527397`, source `a71c381`) | **PENDING** at the time of this snapshot. | Mainline commits `96d4f37` and `a71c381` remove the unowned CFG branch-evidence record at `0x0053ECD6` and compare branch/CALL target operands numerically. This rerun must validate those changes before later closure stages can be accepted. |
+| Fast Track run 5754 (`48334527557`) and Mission 1 build run 779 (`48334527480`) | **PENDING** on the current main head. | No fresh success result is claimed for `a71c381` yet. |
+| Controller integration PR #113 | **MERGED** — V8 mouse-parity controller core and host regression coverage are in `main`. | Original guest camera-tool/minimap and real selection, build, move, work and attack callbacks still require runtime integration; a complete controller-only mission is not accepted. |
+
+The latest mainline changes also pin byte-verified CRT CALL-return continuation evidence at `0x0053E9C3` and `0x0053ECFD`. The two follow-up CFG-validation commits are static evidence/test corrections; they do not prove that the original guest has booted into a playable mission. Keep that acceptance boundary explicit in all release reports.
+
 ## Project at a glance
 
 | Item | Target / implementation |
@@ -58,7 +73,7 @@ Input pipeline: `XamInputGetState` → normalized gamepad sample → masked V6 s
 
 ## Current status — engineering audit updated 2026-12-09
 
-**Full-port requirement:** preserve the complete Stronghold HD game and its owner-estimated ~800 MB original content corpus. The 851,968-byte standard XEX is diagnostic only, not a playable release. The latest known PCRecomp runtime fault is an access violation at guest EIP `0x0053F3E0`; its disassembly is the immediate investigation target. The full-port research matrix, candidate-port audit framework, modern tooling strategy and milestone gates are documented in [`docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md`](docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md). The survey is a structured plan; repository-level audits of every Reddit-listed project are not yet complete.
+**Full-port requirement:** preserve the complete Stronghold HD game and its owner-estimated ~800 MB original content corpus. The 851,968-byte standard XEX is diagnostic only, not a playable release. The earlier guest stop at `0x0053F3E0` is a historical checkpoint. Full-closure run 568 stopped at a static CFG alias-provenance assertion (`0x0053ECD6`) before any new PPC closure build or full guest boot; mainline commits `96d4f37` and `a71c381` narrow that evidence and normalize branch-target comparison. Follow-up run 570 is pending, so no new guest-boot result is claimed. The full-port research matrix, candidate-port audit framework, modern tooling strategy and milestone gates are documented in [`docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md`](docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md). The survey is a structured plan; repository-level audits of every Reddit-listed project are not yet complete.
 
 ## Current status — verified 2026-12-06
 
