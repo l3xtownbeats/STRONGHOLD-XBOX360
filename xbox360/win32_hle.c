@@ -4384,7 +4384,7 @@ void stronghold_win32_hle_tls_alloc(StrongholdX86CpuState *cpu)
     for (uint32_t i = 0u; i < STRONGHOLD_WIN32_HLE_TLS_SLOTS; ++i) {
         if (!context->tls_used[i]) {
             context->tls_used[i] = true;
-            context->fls_callbacks[i] = 0u;
+            /* TLS and FLS are separate namespaces; do not touch FLS metadata. */
             context->tls_diagnostics.alloc_last_result = i;
             *thread_last_error(context, cpu, true) = 0u;
             unlock_metadata(&guest_tls_metadata_lock);
