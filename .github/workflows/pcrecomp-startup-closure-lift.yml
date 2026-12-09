@@ -288,12 +288,6 @@ jobs:
           crt_cleanup_count = sum(row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET" for row in crt_manifest.get("seeds", []))
           print(f"CRT_SEED_PASS flsalloc_fallback=0x0053EE75 initializer_roots={crt_init_count} cleanup_funclets={crt_cleanup_count}")
           PY
-          if test ! -s build/closure/catalog/functions.json; then
-            python tools/stronghold_hd_recomp_prepare.py "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe" \
-              --out-dir build/closure/catalog --full \
-              --seed-functions "${{ runner.temp }}/startup-function-seeds.json" \
-              --seed-aliases "${{ runner.temp }}/eh3-alias-seeds.json"
-          fi
 
       - name: Resolve statically provable indirect CALL targets
         shell: bash
