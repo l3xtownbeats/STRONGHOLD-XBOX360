@@ -4572,6 +4572,32 @@ void stronghold_win32_hle_fls_set_value(StrongholdX86CpuState *cpu)
     stronghold_win32_hle_tls_set_value(cpu);
 }
 
+/*
+ * The guest executable probes PF_FLOATING_POINT_PRECISION_ERRATA (feature 0)
+ * through GetProcAddress during CRT startup.  The x86 guest is translated on
+ * Xenon; this compatibility profile does not advertise optional x86 CPU
+ * features that the target processor does not natively provide.  In
+ * particular, feature 0 is not present.  Windows specifies FALSE for an
+ * unsupported feature and does not define a LastError side effect.
+ */
+void stronghold_win32_hle_is_processor_feature_present(StrongholdX86CpuState *cpu)
+{
+    StrongholdWin32HleContext *const context = get_context(cpu);
+    uint32_t args[1];
+
+    if (cpu == NULL)
+        return;
+    if (context == NULL || !read_stdcall_args(cpu, context, 1u, args)) {
+        raise_guest_access_violation(cpu);
+        return;
+    }
+    (void)args[0];
+    if (!finish_stdcall(cpu, context, 4u))
+        return;
+
+    cpu->gpr[STRONGHOLD_X86_EAX] = 0u;
+}
+
 void stronghold_win32_hle_get_current_thread_id(StrongholdX86CpuState *cpu)
 {
     StrongholdWin32HleContext *const context = get_context(cpu);
