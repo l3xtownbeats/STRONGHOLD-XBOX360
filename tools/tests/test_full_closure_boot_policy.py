@@ -104,7 +104,12 @@ closure_workflow = Path(".github/workflows/pcrecomp-startup-closure-lift.yml").r
 seh_dispatch = Path("xbox360/win32_seh_dispatch.c").read_text(encoding="utf-8")
 seh_test = Path("xbox360/tests/test_win32_seh.c").read_text(encoding="utf-8")
 assert "tools/recon/stronghold_hd_eh3_seed_functions.json" in closure_workflow
-assert "alias_seeds = aliases + shared_aliases" in closure_workflow
+assert "tools/recon/stronghold_hd_shared_block_aliases.json" in closure_workflow
+assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
+assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
+closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
+assert "shared_epilog_vas + shared_block_vas" in closure_lift
+assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
 
 # The catalog rebuild consumes these JSON seed files. Keep seed generation
 # earlier in the same step so a cache miss cannot invoke the disassembler
