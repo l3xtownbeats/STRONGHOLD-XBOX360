@@ -23,7 +23,7 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 # from translated dispatch VA 0x00547F44. The thunk was a CFG "start" row but
 # absent from the static roots, so the dispatcher correctly stopped with
 # STRONGHOLD_X86_STATUS_UNSUPPORTED (0xE0000003). Seed only this observed target.
-runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66)
+runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -245,6 +245,24 @@ runtime_dispatch_root_specs = {
         ],
         "bytes": "b9e0146401e8ea1dfeff687a175500e82835feff59c3",
     },
+    # Run 48352646253 reached this function by the tail JMP in CRT initializer
+    # 0x00550E20. Direct-call closure does not infer a function reached by JMP.
+    0x004D3FA0: {
+        "instructions": [
+            (0x004D3FA0, "8bd1", "mov"),
+            (0x004D3FA2, "e81918ffff", "call"),
+            (0x004D3FA7, "8bc2", "mov"),
+            (0x004D3FA9, "c3", "ret"),
+        ],
+        "bytes": "8bd1e81918ffff8bc2c3",
+        "tailcall_evidence": {
+            "host_va": 0x00550E20,
+            "site_va": 0x00550E25,
+            "bytes": "e97631f8ff",
+            "mnemonic": "jmp",
+            "target_va": 0x004D3FA0,
+        },
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -281,6 +299,42 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
         raise SystemExit(
             f"RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch "
             f"at 0x{runtime_dispatch_root_va:08X}"
+        )
+    tailcall = expected.get("tailcall_evidence")
+    if tailcall:
+        host_va = int(tailcall["host_va"])
+        site_va = int(tailcall["site_va"])
+        branch_bytes = bytes.fromhex(tailcall["bytes"])
+        host_row = by_va.get(host_va)
+        host_instruction = {
+            int(ins["address"]): ins
+            for block in (host_row or {}).get("blocks", [])
+            for ins in block.get("instructions", [])
+        }.get(site_va)
+        pe_branch_bytes = init_pe.get_data(site_va - init_image_base, len(branch_bytes))
+        try:
+            catalog_target = int(str(host_instruction.get("op_str", "")).strip(), 0)
+        except (AttributeError, TypeError, ValueError):
+            raise SystemExit(
+                f"RUNTIME_DISPATCH_SEED_FAIL: tail-call operand is not a direct target at 0x{site_va:08X}"
+            )
+        branch_target = (
+            site_va + len(branch_bytes) +
+            int.from_bytes(branch_bytes[1:], "little", signed=True)
+        )
+        if (host_row is None or host_row.get("entry_kind") != "start" or
+                host_instruction is None or pe_branch_bytes != branch_bytes or
+                host_instruction.get("bytes", "").lower() != tailcall["bytes"] or
+                host_instruction.get("mnemonic", "").lower() != tailcall["mnemonic"] or
+                catalog_target != int(tailcall["target_va"]) or
+                branch_target != int(tailcall["target_va"])):
+            raise SystemExit(
+                f"RUNTIME_DISPATCH_SEED_FAIL: tail-call provenance mismatch at 0x{site_va:08X}"
+            )
+        print(
+            f"RUNTIME_DISPATCH_TAILCALL_PE_AUDIT_PASS "
+            f"caller=0x{host_va:08X} site=0x{site_va:08X} "
+            f"target=0x{branch_target:08X}"
         )
     print(
         f"RUNTIME_DISPATCH_SEED_PE_AUDIT_PASS "
@@ -641,6 +695,16 @@ report = {
                 "dispatch_fault_target": "0x0054E201",
                 "exception_code": "0xE0000003",
                 "classification": "PE32 delay-load thunk: CALL 0x0053163D then JMP [0x0063FDE8]"
+            },
+            {
+                "workflow_run_id": 48352646253,
+                "source_commit": "8e0a6ffedada4250562aa20819a3e92e5b102b7b",
+                "caller_guest_va": "0x00550E20",
+                "branch_site_va": "0x00550E25",
+                "branch_bytes": "e97631f8ff",
+                "dispatch_fault_target": "0x004D3FA0",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 CRT C++ initializer tail-call: initializer 0x00550E20 JMPs to function start 0x004D3FA0"
             },
             {
                 "workflow_run_id": 48341233303,

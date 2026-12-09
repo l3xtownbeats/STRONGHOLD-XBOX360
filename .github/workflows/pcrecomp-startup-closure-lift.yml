@@ -568,15 +568,15 @@ jobs:
               raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all twenty verified shared-block entries must be zero-TODO lifted")
           print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=20 zero_todo=20 call_return_entry=1")
           runtime_dispatch = d.get("runtime_dispatch_seed_manifest", {})
-          expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226", "0x00550E66"]
+          expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226", "0x00550E66", "0x004D3FA0"]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
-          if (runtime_dispatch.get("seed_count") != 3 or
+          if (runtime_dispatch.get("seed_count") != 4 or
                   runtime_dispatch_vas != expected_runtime_dispatch_vas or
                   any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
-              raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: observed delay-load and TLS-derived function targets must be zero-TODO lifted")
-          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=3 zero_todo=3")
+              raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: observed delay-load, TLS-derived and CRT tail-call function targets must be zero-TODO lifted")
+          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=4 zero_todo=4")
           cpp_table = d.get("crt_cpp_init_table_manifest", {})
           cpp_vas = cpp_table.get("seed_vas", [])
           cpp_kinds = cpp_table.get("entry_kinds", {})
