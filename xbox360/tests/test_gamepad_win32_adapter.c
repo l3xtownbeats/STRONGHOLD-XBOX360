@@ -50,6 +50,7 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
     };
     StrongholdPadCommandOutput commands = {
         .actions = STRONGHOLD_ACTION_ZOOM_CYCLE | STRONGHOLD_ACTION_ZOOM_FINE,
+        .context = STRONGHOLD_PAD_CONTEXT_MENU,
         .zoom_axis_q1000 = 500
     };
 
