@@ -297,6 +297,14 @@ typedef struct {
     uint32_t leave_last_recursion_count;
     uint32_t leave_last_slot_found;
     uint32_t leave_last_failure_reason;
+    uint32_t initialize_guest_addresses[32];
+    uint32_t delete_calls;
+    uint32_t delete_failures;
+    uint32_t delete_last_guest_address;
+    uint32_t delete_last_slot_found;
+    uint32_t delete_last_owner_thread_id;
+    uint32_t delete_last_recursion_count;
+    uint32_t delete_last_failure_reason;
 } StrongholdWin32HleCriticalSectionDiagnostics;
 
 typedef struct StrongholdWin32HleContext {

@@ -1203,6 +1203,24 @@ static void log_full_closure_guest_context(
         (unsigned)cs_diag->leave_last_recursion_count,
         (unsigned)cs_diag->leave_last_failure_reason);
     xsdk_log_write(
+        "FULL_CLOSURE_CS_DELETE calls=%u failures=%u address=0x%08X "
+        "slot_found=%u owner=%u recursion=%u failure_reason=%u",
+        (unsigned)cs_diag->delete_calls,
+        (unsigned)cs_diag->delete_failures,
+        (unsigned)cs_diag->delete_last_guest_address,
+        (unsigned)cs_diag->delete_last_slot_found,
+        (unsigned)cs_diag->delete_last_owner_thread_id,
+        (unsigned)cs_diag->delete_last_recursion_count,
+        (unsigned)cs_diag->delete_last_failure_reason);
+    const uint32_t cs_init_address_count =
+        cs_diag->initialize_calls < 32u ? cs_diag->initialize_calls : 32u;
+    for (uint32_t i = 0u; i < cs_init_address_count; ++i) {
+        xsdk_log_write(
+            "FULL_CLOSURE_CS_INIT_ADDR index=%u address=0x%08X",
+            (unsigned)i,
+            (unsigned)cs_diag->initialize_guest_addresses[i]);
+    }
+    xsdk_log_write(
         "FULL_CLOSURE_GETPROC_CS_API calls=%u found=%u",
         (unsigned)proc_diag->initialize_critical_section_and_spin_count_calls,
         (unsigned)proc_diag->initialize_critical_section_and_spin_count_found);
