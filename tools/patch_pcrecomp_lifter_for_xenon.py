@@ -314,6 +314,178 @@ def build():
         raise SystemExit("pcrecomp source drift: EH3 EIP trace anchor missing or ambiguous")
     text = text.replace(eip_trace_anchor, eip_trace_insert, 1)
 
+    # Recover intra-function jump-table blocks that a linear sweep can miss
+    # when inline table bytes overlap the code interval. These are local basic
+    # blocks, not independent guest functions: emit them as C labels in the
+    # owning function so their real epilogues execute before returning.
+    block_recovery_anchor = (
+        '        out = []\n'
+        '        out.append(f"void L_{start:08X}(CPU *c)")\n'
+    )
+    block_recovery_insert = r"""        # A linear sweep can mistake inline jump tables for instructions.
+        # Decode real switch targets inside this function independently.
+        recovered_blocks = {}
+        recovered_instruction_starts = set()
+        recovered_fallthrough = {}
+        pending_blocks = []
+        pending_seen = set()
+
+        def queue_internal_block(target):
+            target = int(target) & 0xFFFFFFFF
+            if (start <= target < end and target not in insn_addrs
+                    and target not in recovered_instruction_starts
+                    and target not in pending_seen):
+                pending_seen.add(target)
+                pending_blocks.append(target)
+
+        for _targets in self.jumptables.values():
+            for _target in _targets:
+                if start <= _target < end:
+                    labels.add(_target)
+                    queue_internal_block(_target)
+
+        recovered_instruction_count = 0
+        while pending_blocks:
+            if len(recovered_blocks) >= 2048:
+                raise RuntimeError(
+                    f"internal block recovery limit exceeded at 0x{start:08X}")
+            block_start = pending_blocks.pop()
+            if (block_start in insn_addrs
+                    or block_start in recovered_instruction_starts):
+                continue
+            try:
+                block_bytes = self.read_va(block_start, end - block_start)
+            except Exception as exc:
+                raise RuntimeError(
+                    f"cannot read internal block 0x{block_start:08X}") from exc
+            if not block_bytes:
+                raise RuntimeError(
+                    f"empty internal block at 0x{block_start:08X}")
+
+            block_insns = []
+            block_terminated = False
+            for block_ins in self.md.disasm(block_bytes, block_start):
+                if (block_ins.address < block_start
+                        or block_ins.address + block_ins.size > end):
+                    break
+                if (block_ins.address != block_start
+                        and (block_ins.address in insn_addrs
+                             or block_ins.address in recovered_instruction_starts)):
+                    recovered_fallthrough[block_start] = block_ins.address
+                    labels.add(block_ins.address)
+                    block_terminated = True
+                    break
+
+                block_insns.append(block_ins)
+                recovered_instruction_starts.add(block_ins.address)
+                recovered_instruction_count += 1
+                if recovered_instruction_count > 32768:
+                    raise RuntimeError(
+                        f"internal instruction recovery limit exceeded at 0x{start:08X}")
+
+                mnemonic = block_ins.mnemonic.split()[-1]
+                operands = block_ins.operands
+                if mnemonic in ("ret", "retn", "retf", "iret", "iretd",
+                                "hlt", "int3", "ud2"):
+                    block_terminated = True
+                    break
+
+                if mnemonic == "jmp":
+                    if operands:
+                        operand = operands[0]
+                        if operand.type == X86_OP_IMM:
+                            target = int(operand.imm) & 0xFFFFFFFF
+                            if start <= target < end:
+                                labels.add(target)
+                                queue_internal_block(target)
+                        elif operand.type == X86_OP_MEM:
+                            table_va = operand.mem.disp & 0xFFFFFFFF
+                            if (operand.mem.index and operand.mem.scale == 4
+                                    and self.in_image(table_va)):
+                                targets = self.resolve_jumptable(table_va)
+                                if targets:
+                                    self.jumptables[block_ins.address] = targets
+                                    for target in targets:
+                                        if start <= target < end:
+                                            labels.add(target)
+                                            queue_internal_block(target)
+                    block_terminated = True
+                    break
+
+                if (mnemonic.startswith("j")
+                        or mnemonic in ("loop", "loopne", "loope",
+                                        "loopz", "loopnz")):
+                    for operand in operands:
+                        if operand.type == X86_OP_IMM:
+                            target = int(operand.imm) & 0xFFFFFFFF
+                            if start <= target < end:
+                                labels.add(target)
+                                queue_internal_block(target)
+
+            if not block_insns:
+                raise RuntimeError(
+                    f"cannot decode internal block at 0x{block_start:08X}")
+            recovered_blocks[block_start] = block_insns
+            labels.add(block_start)
+
+            if not block_terminated:
+                next_address = block_insns[-1].address + block_insns[-1].size
+                if next_address >= end:
+                    raise RuntimeError(
+                        f"internal block falls out of function 0x{start:08X} "
+                        f"from 0x{block_start:08X}")
+                recovered_fallthrough[block_start] = next_address
+                labels.add(next_address)
+                queue_internal_block(next_address)
+
+"""
+    if block_recovery_anchor not in text or text.count(block_recovery_anchor) != 1:
+        raise SystemExit("pcrecomp source drift: local jump-table block anchor missing or ambiguous")
+    text = text.replace(
+        block_recovery_anchor,
+        block_recovery_insert + block_recovery_anchor,
+        1,
+    )
+
+    recovered_emit_anchor = (
+        '        # A body whose last instruction is not a transfer falls THROUGH into\n'
+    )
+    recovered_emit_insert = r"""        # Emit recovered local blocks after the linear sweep. Keeping their
+        # labels separate also handles legal x86 overlapping code/data views.
+        for block_start in sorted(recovered_blocks):
+            out.append(f"L_{block_start:08X}:")
+            for block_ins in recovered_blocks[block_start]:
+                if block_ins.address in labels and block_ins.address != block_start:
+                    out.append(f"L_{block_ins.address:08X}:")
+                if start in (0x00460D20, 0x00530960, 0x0047D010, 0x00533FA0,
+                             0x00464600, 0x00462F00, 0x00464520, 0x00462D30,
+                             0x00535701, 0x00534E0D, 0x0053490A, 0x00459EC0,
+                             0x00460400, 0x005345F2, 0x00534095, 0x00536003,
+                             0x00539E35, 0x0053ED90, 0x0053EE07, 0x0053EE75,
+                             0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9,
+                             0x0053F3E0, 0x0053F6DE, 0x0053F7A1, 0x00540885,
+                             0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C,
+                             0x00543195, 0x00544CEC, 0x00536990):
+                    out.append(f"    c->eip = 0x{block_ins.address:08X}u;")
+                for line in self.translate(block_ins, labels):
+                    out.append(
+                        f"    {line:<60} /* {block_ins.address:08X}: "
+                        f"{block_ins.mnemonic} {block_ins.op_str} */")
+                out.append("    if (c->exception_code != 0u) return;")
+            fallthrough = recovered_fallthrough.get(block_start)
+            if fallthrough is not None:
+                out.append(f"    goto L_{fallthrough:08X};")
+
+"""
+    if recovered_emit_anchor not in text or text.count(recovered_emit_anchor) != 1:
+        raise SystemExit("pcrecomp source drift: recovered block emit anchor missing or ambiguous")
+    text = text.replace(
+        recovered_emit_anchor,
+        recovered_emit_insert + recovered_emit_anchor,
+        1,
+    )
+
+
     # Final generated-output invariants: these are checked before the file is
     # written, so a change in upstream source cannot silently drop a fix.
     required_patterns = {
@@ -325,6 +497,9 @@ def build():
         "insb": "do { if (!stronghold_x86_insb(c)) { return; } c->edi += 1u; } while (0);",
         "fault_path_instruction_eip": "if start in (0x00460D20, 0x00530960, 0x0047D010, 0x00533FA0, 0x00464600, 0x00462F00, 0x00464520, 0x00462D30, 0x00535701, 0x00534E0D, 0x0053490A, 0x00459EC0, 0x00460400, 0x005345F2, 0x00534095, 0x00536003, 0x00539E35, 0x0053ED90, 0x0053EE07, 0x0053EE75, 0x0053EFAC, 0x0053F15C, 0x0053F384, 0x0053F3C9, 0x0053F3E0, 0x0053F6DE, 0x0053F7A1, 0x00540885, 0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C, 0x00543195, 0x00544CEC)",
         "eh3_instruction_eip_emit": 'out.append(f"    c->eip = 0x{ins.address:08X}u;")',
+        "internal_jump_table_block_recovery": "recovered_blocks = {}",
+        "internal_jump_table_block_dispatch": "queue_internal_block(target)",
+        "internal_jump_table_block_local_labels": 'out.append(f"L_{block_start:08X}:")',
     }
     missing = [name for name, needle in required_patterns.items() if needle not in text]
     if missing:

@@ -11,6 +11,7 @@ on:
       - "paths.yaml"
       - "tools/patch_pcrecomp_lifter_for_xenon.py"
       - "tools/tests/test_eh3_store_instruction_eip.py"
+      - "tools/tests/test_pcrecomp_internal_jump_table_block_recovery.py"
       - "tools/recon/stronghold_hd_crt_seed_functions.json"
       - "tools/tests/test_stronghold_hd_crt_seed_manifest.py"
       - "third_party/pcrecomp/**"
@@ -241,6 +242,7 @@ jobs:
           /tmp/test_guest_frame_fast
           python3 tools/tests/test_xenia_profile.py
           python3 tools/tests/test_eh3_store_instruction_eip.py
+          python3 tools/tests/test_pcrecomp_internal_jump_table_block_recovery.py
           python3 tools/tests/test_stronghold_hd_crt_seed_manifest.py
           python3 tools/tests/test_workflow_policy.py
           python3 tools/tests/test_verify_archive_lock.py
