@@ -120,7 +120,7 @@ assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226)" in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
-root_spec_end = closure_lift.index("\\nif tuple(runtime_dispatch_root_specs)", root_spec_start)
+root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
 assert "0x0054E201:" in runtime_root_specs
 assert "0x0054E226:" in runtime_root_specs
