@@ -380,6 +380,33 @@ static void log_full_closure_guest_fault_context(
         (unsigned)cpu->gpr[STRONGHOLD_X86_ESI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EDI],
         (unsigned)cpu->gpr[STRONGHOLD_X86_EBP]);
+    {
+        const uint32_t total = cpu->dispatch_trace_total;
+        const uint32_t count = total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+            ? total : STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        const uint32_t first = total < STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY
+            ? 0u : total % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+        for (uint32_t i = 0u; i < count; ++i) {
+            const uint32_t slot =
+                (first + i) % STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY;
+            xsdk_log_write(
+                "FULL_CLOSURE_FAULT_DISPATCH_REGS ordinal=%u va=0x%08X "
+                "ebx=%08X->%08X esi=%08X->%08X edi=%08X->%08X "
+                "esp=%08X->%08X ebp=%08X->%08X",
+                (unsigned)(total - count + i),
+                (unsigned)cpu->dispatch_trace[slot],
+                (unsigned)cpu->dispatch_trace_ebx_before[slot],
+                (unsigned)cpu->dispatch_trace_ebx_after[slot],
+                (unsigned)cpu->dispatch_trace_esi_before[slot],
+                (unsigned)cpu->dispatch_trace_esi_after[slot],
+                (unsigned)cpu->dispatch_trace_edi_before[slot],
+                (unsigned)cpu->dispatch_trace_edi_after[slot],
+                (unsigned)cpu->dispatch_trace_esp_before[slot],
+                (unsigned)cpu->dispatch_trace_esp_after[slot],
+                (unsigned)cpu->dispatch_trace_ebp_before[slot],
+                (unsigned)cpu->dispatch_trace_ebp_after[slot]);
+        }
+    }
     xsdk_log_write(
         "FULL_CLOSURE_FAULT_STACK eipret=0x%08X/%u "
         "stack_word1=0x%08X/%u stack_word2=0x%08X/%u "
