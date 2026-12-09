@@ -92,7 +92,7 @@ def main():
     call_target = 0x0054841E + 5 + struct.unpack("<i", call_bytes[1:])[0]
     if call_target != 0x0053F3C9:
         raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: CRT cleanup call target mismatch")
-    if read_va(pe, 0x00548423, 1) != b"\\xC3":
+    if read_va(pe, 0x00548423, 1) != b"\xC3":
         raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: continuation block does not end in RET")
 
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
