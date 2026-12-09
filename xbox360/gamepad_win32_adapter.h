@@ -9,11 +9,12 @@
 
 /*
  * Translate one normalized physical XAM sample into the PC game's ordinary
- * USER32 keyboard, mouse-button, cursor and wheel events.
+ * USER32 mouse/keyboard/cursor/wheel events.
  *
- * The PE guest remains authoritative for menus and game actions: this adapter
- * provides the host-device compatibility layer only. It never fabricates a
- * successful build, unit order, resource transaction or simulation callback.
+ * A/X intentionally map to the original PC left/right mouse buttons. Holding
+ * X preserves the guest's native right-button camera-tool gesture. The PE
+ * guest remains authoritative for menus and game actions: this adapter never
+ * fabricates build success, unit orders, resource transactions or simulation.
  */
 bool stronghold_gamepad_win32_apply(
     StrongholdWin32HleContext *guest,

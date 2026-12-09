@@ -56,9 +56,7 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
     assert(stronghold_gamepad_win32_apply(
         &guest, &sample, &state, &commands));
 
-    const uint8_t mapped_keys[] = {
-        0x1Bu, 0x0Du, 0x20u, 0x09u, 0x25u, 0x26u, 0x28u
-    };
+    const uint8_t mapped_keys[] = {0x1Bu, 0x25u, 0x26u, 0x28u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
         assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) != 0u);
 
@@ -123,7 +121,7 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
     assert(stronghold_gamepad_win32_apply(&guest, &held, &state, &commands));
     assert(stronghold_gamepad_win32_release(&guest));
 
-    const uint8_t mapped_keys[] = {0x1Bu,0x0Du,0x20u,0x09u,0x26u};
+    const uint8_t mapped_keys[] = {0x1Bu,0x26u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
         assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) == 0u);
     assert(guest.user32_mouse_buttons == 0u);
@@ -144,6 +142,22 @@ int main(void)
     test_right_stick_never_leaks_camera_motion_as_guest_arrows();
     test_disconnect_releases_host_keys_and_mouse_buttons();
     test_invalid_arguments_fail_closed();
-    puts("PASS: XAM gamepad to Win32 keyboard/mouse/wheel adapter");
+    /* RT is no longer a synthetic right mouse button: X alone owns RMB. */
+    {
+        uint8_t arena[0x10000] = {0};
+        StrongholdGuestMemory memory;
+        StrongholdWin32HleContext guest;
+        assert(stronghold_guest_memory_init(
+            &memory, arena, 0x00400000u, sizeof(arena)));
+        assert(stronghold_win32_hle_context_init(&guest, &memory));
+        const StrongholdGamepadSample trigger_only = {.right_trigger = 255u};
+        const StrongholdGamepadState state = {
+            .cursor_x_fp = 10 * 65536, .cursor_y_fp = 20 * 65536
+        };
+        const StrongholdPadCommandOutput commands = {0};
+        assert(stronghold_gamepad_win32_apply(&guest, &trigger_only, &state, &commands));
+        assert(guest.user32_mouse_buttons == 0u);
+    }
+    puts("PASS: XAM A/X mouse buttons, D-pad keys, camera and zoom wheel adapter");
     return 0;
 }
