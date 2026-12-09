@@ -380,6 +380,10 @@ jobs:
               row for row in crt_seed_rows
               if row.get("kind") == "CRT_CRITICAL_SECTION_CLEANUP_FUNCLET"
           ]
+          crt_epilog_rows = [
+              row for row in crt_seed_rows
+              if row.get("kind") == "CRT_SEH_EPILOG_ALIAS"
+          ]
           crt_init_table = crt_seed_manifest.get("crt_init_table", {})
           crt_init_table_va = int(crt_init_table.get("va", "0"), 16)
           crt_init_table_values = tuple(
@@ -390,15 +394,21 @@ jobs:
               0x0054042A, 0x00548F12, 0x00547BAD,
           )
           expected_crt_cleanup_vas = (0x00542897,)
+          expected_crt_epilog_vas = (0x00542891,)
           if crt_fallback_seed is None:
               raise SystemExit("CRT_SEED_FAIL: missing FlsAlloc fallback thunk")
           if tuple(int(row["va"], 16) for row in crt_init_rows) != expected_crt_init_vas:
               raise SystemExit("CRT_SEED_FAIL: CRT initializer seed order/address mismatch")
           if tuple(int(row["va"], 16) for row in crt_cleanup_rows) != expected_crt_cleanup_vas:
               raise SystemExit("CRT_SEED_FAIL: CRT cleanup funclet seed order/address mismatch")
+          if tuple(int(row["va"], 16) for row in crt_epilog_rows) != expected_crt_epilog_vas:
+              raise SystemExit("CRT_SEED_FAIL: CRT shared-frame epilog alias order/address mismatch")
           if crt_init_table_values != (0, *expected_crt_init_vas):
               raise SystemExit("CRT_SEED_FAIL: .CRT$XIA table manifest mismatch")
-          if crt_seed_vas != (0x0053EE75, *expected_crt_init_vas, *expected_crt_cleanup_vas):
+          if crt_seed_vas != (
+                  0x0053EE75, *expected_crt_init_vas,
+                  *expected_crt_epilog_vas, *expected_crt_cleanup_vas
+          ):
               raise SystemExit("CRT_SEED_FAIL: unexpected CRT indirect-root set")
           if len(set(crt_seed_vas)) != len(crt_seed_vas):
               raise SystemExit("CRT_SEED_FAIL: duplicate seed address")
@@ -440,6 +450,34 @@ jobs:
 
           if len(crt_cleanup_rows) != 1:
               raise SystemExit("CRT_SEED_FAIL: expected exactly one critical-section cleanup funclet")
+          if len(crt_epilog_rows) != 1:
+              raise SystemExit("CRT_SEED_FAIL: expected exactly one shared-frame SEH epilog alias")
+          epilog_seed = crt_epilog_rows[0]
+          epilog_va = int(epilog_seed["va"], 16)
+          epilog_row = by_va.get(epilog_va)
+          if (epilog_row is None or epilog_row.get("entry_kind") != "alias" or
+                  int(epilog_row.get("size", 0)) != 6 or
+                  int(epilog_row.get("num_instructions", 0)) != 2):
+              raise SystemExit("CRT_SEED_FAIL: shared-frame epilog is not a recovered 6-byte/2-instruction alias")
+          epilog_instructions = sorted(
+              (ins for block in epilog_row.get("blocks", []) for ins in block.get("instructions", [])),
+              key=lambda ins: int(ins["address"]),
+          )
+          expected_epilog_instructions = [
+              (0x00542891, "e833cbffff", "call", "0x53f3c9"),
+              (0x00542896, "c3", "ret", ""),
+          ]
+          actual_epilog_instructions = [
+              (int(ins["address"]), ins.get("bytes", "").lower(),
+               ins.get("mnemonic"), ins.get("operand", ""))
+              for ins in epilog_instructions
+          ]
+          epilog_bytes = bytes.fromhex(epilog_seed.get("bytes", ""))
+          pe_epilog_bytes = init_pe.get_data(epilog_va - init_image_base, 6)
+          if (actual_epilog_instructions != expected_epilog_instructions or
+                  epilog_bytes != bytes.fromhex("e833cbffffc3") or
+                  pe_epilog_bytes != epilog_bytes):
+              raise SystemExit("CRT_SEED_FAIL: shared-frame epilog alias bytes/instructions mismatch")
           cleanup_seed = crt_cleanup_rows[0]
           cleanup_va = int(cleanup_seed["va"], 16)
           cleanup_row = by_va.get(cleanup_va)
