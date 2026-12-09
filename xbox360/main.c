@@ -975,7 +975,8 @@ static void log_full_closure_guest_context(
                 trace_va == UINT32_C(0x00536990) ||
                 trace_va == UINT32_C(0x00536B14) ||
                 trace_va == UINT32_C(0x018084D0) ||
-                trace_va == UINT32_C(0xF00002F0)) {
+                trace_va == UINT32_C(0xF00002F0) ||
+                trace_va == UINT32_C(0x0053F3C9)) {
                 const uint32_t mask =
                     cpu->dispatch_trace_stack_read_mask_before[slot];
                 xsdk_log_write(
