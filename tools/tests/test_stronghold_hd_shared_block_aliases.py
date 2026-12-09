@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify PE32 shared CFG aliases and their branch provenance against the locked executable."""
+"""Verify PE32 shared CFG aliases/continuations and their provenance against the locked executable."""
 
 import argparse
 import hashlib
@@ -13,7 +13,7 @@ EXPECTED_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be
 EXPECTED_BYTES = 2787616
 EXPECTED_VAS = (
     "0x0054841C", "0x0054841E", "0x00540B38",
-    "0x0053E9BC", "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22",
+    "0x0053E9BC", "0x0053E9C3", "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22",
     "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
 )
 
@@ -164,6 +164,25 @@ def main():
         fallthrough = expected.get("fallthrough_va")
         if fallthrough and va + size != int(fallthrough, 16):
             raise SystemExit(f"SHARED_BLOCK_ALIAS_FAIL: fallthrough mismatch at 0x{va:08X}")
+
+        return_from_call = expected.get("return_from_call")
+        if return_from_call:
+            call_site = int(return_from_call["site_va"], 16)
+            call_bytes = read_va(pe, call_site, 5)
+            if (call_bytes.hex() != return_from_call.get("bytes", "").lower() or
+                    call_bytes[0] != 0xE8 or call_site + 5 != va):
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CALL return continuation mismatch at 0x{va:08X}"
+                )
+            actual_return_target = call_site + 5 + struct.unpack("<i", call_bytes[1:])[0]
+            if actual_return_target != int(return_from_call["target_va"], 16):
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CALL target mismatch at 0x{call_site:08X}"
+                )
+            if int(return_from_call.get("return_va", "0"), 16) != call_site + 5:
+                raise SystemExit(
+                    f"SHARED_BLOCK_ALIAS_FAIL: CALL return VA mismatch at 0x{call_site:08X}"
+                )
 
         call_target = expected.get("call_target_va")
         if call_target:
