@@ -720,7 +720,8 @@ jobs:
                   "initializer_table_va": crt_init_table.get("va"),
                   "initializer_table_entries": list(crt_init_table.get("entries", [])),
                   "initializer_seed_vas": [row.get("va") for row in crt_init_rows],
-                  "cleanup_funclet_seed_vas": [row.get("va") for row in crt_cleanup_rows]
+                  "cleanup_funclet_seed_vas": [row.get("va") for row in crt_cleanup_rows],
+                  "epilog_alias_seed_vas": [row.get("va") for row in crt_epilog_rows]
               },
               "closure": {
                   "reachable_start_rows": len(reachable),
@@ -825,9 +826,10 @@ jobs:
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
               "0x0054042A", "0x00548F12", "0x00547BAD",
-              "0x00542897",
+              "0x00542891", "0x00542897",
           ]
           expected_crt_entry_kinds = {va: "start" for va in expected_crt_vas}
+          expected_crt_entry_kinds["0x00542891"] = "alias"
           expected_init_table = [
               "0x00000000",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
@@ -839,9 +841,10 @@ jobs:
                   crt.get("initializer_table_va") != "0x0055272C" or
                   crt.get("initializer_table_entries") != expected_init_table or
                   crt.get("cleanup_funclet_seed_vas") != ["0x00542897"] or
-                  not set(expected_crt_vas).issubset(safe_vas)):
-              raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback and all .CRT$XIA roots must be zero-TODO linked")
-          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 zero_todo=8")
+                   crt.get("epilog_alias_seed_vas") != ["0x00542891"] or
+                   not set(expected_crt_vas).issubset(safe_vas)):
+              raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback, .CRT$XIA roots, lock cleanup, and SEH epilog alias must be zero-TODO linked")
+          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 epilog_aliases=1 zero_todo=9")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
