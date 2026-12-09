@@ -125,6 +125,12 @@ int main(void)
     assert(context.critical_section_diagnostics.leave_last_guest_address == cs);
     assert(context.critical_section_diagnostics.leave_last_slot_found == 0u);
     assert(context.critical_section_diagnostics.leave_last_failure_reason == 1u);
+    assert(context.critical_section_diagnostics.initialize_guest_addresses[0] == cs);
+    assert(context.critical_section_diagnostics.delete_calls == 1u);
+    assert(context.critical_section_diagnostics.delete_failures == 0u);
+    assert(context.critical_section_diagnostics.delete_last_guest_address == cs);
+    assert(context.critical_section_diagnostics.delete_last_slot_found == 1u);
+    assert(context.critical_section_diagnostics.delete_last_failure_reason == 0u);
 
     /* Kernel32 CreateMutexA must preserve all nonvolatile x86 registers. */
     const uint32_t mutex_args[3] = {0u, 0u, 0u};
