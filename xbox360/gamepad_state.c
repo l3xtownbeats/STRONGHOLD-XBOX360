@@ -44,6 +44,32 @@ static int32_t shape_component(int16_t raw_x, int16_t raw_y,
     if (shaped < -AXIS_Q) shaped = -AXIS_Q;
     return (int32_t)shaped;
 }
+/* Mouse-style edge scrolling. The outer 1/16 of the viewport is a soft
+ * acceleration band: camera motion starts gently and reaches full configured
+ * speed at the physical edge. */
+static uint32_t edge_scroll_strength(int32_t cursor_fp, uint32_t extent,
+    bool toward_low)
+{
+    if (extent < 2u) return 0u;
+    const uint32_t maximum = extent - 1u;
+    uint32_t band = extent / 16u;
+    if (band < 4u) band = 4u;
+    if (band > maximum / 2u) band = maximum / 2u;
+    if (band == 0u) return 0u;
+
+    uint32_t position = (uint32_t)(cursor_fp >> 16);
+    if (position > maximum) position = maximum;
+
+    if (toward_low) {
+        if (position >= band) return 0u;
+        return ((band - position) * AXIS_Q) / band;
+    }
+
+    const uint32_t distance = maximum - position;
+    if (distance >= band) return 0u;
+    return ((band - distance) * AXIS_Q) / band;
+}
+
 static void update_buffer(StrongholdGamepadState *state, uint32_t rising)
 {
     for (unsigned i = 0u; i < STRONGHOLD_PAD_BUTTON_COUNT; ++i) {
@@ -87,7 +113,8 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     ++state->frame_number;
     update_buffer(state, rising);
     const int32_t lx = shape_component(sample->left_x, sample->left_y, true, LEFT_DEADZONE_RAW, false);
-    const int32_t ly = shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
+    /* XInput thumb-Y is positive when pushed up; screen-space Y grows down. */
+    const int32_t ly = -shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
     const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, true);
     const int32_t ry = consume_right_y_for_zoom ? 0 :
         shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, true);
@@ -96,14 +123,37 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
         ? INT32_MAX : (int32_t)(max_view_x << 16);
     const int32_t cursor_max_y = max_view_y > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_y << 16);
-    state->camera_x_fp = clamp_fp((int64_t)state->camera_x_fp +
-        ((int64_t)rx * camera_speed_fp) / AXIS_Q, camera_max_x_fp);
-    state->camera_y_fp = clamp_fp((int64_t)state->camera_y_fp -
-        ((int64_t)ry * camera_speed_fp) / AXIS_Q, camera_max_y_fp);
+    /* Move the virtual mouse first. When it reaches an edge and the same
+     * stick continues outward, scroll the world underneath the pointer. */
     state->cursor_x_fp = clamp_fp((int64_t)state->cursor_x_fp +
         ((int64_t)lx * cursor_speed_fp) / AXIS_Q, cursor_max_x);
     state->cursor_y_fp = clamp_fp((int64_t)state->cursor_y_fp +
         ((int64_t)ly * cursor_speed_fp) / AXIS_Q, cursor_max_y);
+
+    const uint32_t edge_left = lx < 0
+        ? edge_scroll_strength(state->cursor_x_fp, viewport_width, true) : 0u;
+    const uint32_t edge_right = lx > 0
+        ? edge_scroll_strength(state->cursor_x_fp, viewport_width, false) : 0u;
+    const uint32_t edge_top = ly < 0
+        ? edge_scroll_strength(state->cursor_y_fp, viewport_height, true) : 0u;
+    const uint32_t edge_bottom = ly > 0
+        ? edge_scroll_strength(state->cursor_y_fp, viewport_height, false) : 0u;
+
+    const int64_t edge_dx = (int64_t)camera_speed_fp *
+        ((int64_t)edge_right * (lx > 0 ? lx : 0) -
+         (int64_t)edge_left * (lx < 0 ? -lx : 0)) /
+        ((int64_t)AXIS_Q * AXIS_Q);
+    const int64_t edge_dy = (int64_t)camera_speed_fp *
+        ((int64_t)edge_bottom * (ly > 0 ? ly : 0) -
+         (int64_t)edge_top * (ly < 0 ? -ly : 0)) /
+        ((int64_t)AXIS_Q * AXIS_Q);
+
+    state->camera_x_fp = clamp_fp((int64_t)state->camera_x_fp +
+        ((int64_t)rx * camera_speed_fp) / AXIS_Q + edge_dx,
+        camera_max_x_fp);
+    state->camera_y_fp = clamp_fp((int64_t)state->camera_y_fp -
+        ((int64_t)ry * camera_speed_fp) / AXIS_Q + edge_dy,
+        camera_max_y_fp);
 }
 uint32_t stronghold_gamepad_take_pressed(StrongholdGamepadState *state, uint32_t button_mask)
 {

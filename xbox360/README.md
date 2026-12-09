@@ -102,4 +102,39 @@ The current XEX uses an edge-triggered, controller-first layout:
 | B | Return to startup artwork |
 | Back | Exit to Aurora/dashboard |
 
-Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
+Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings belong to the diagnostic renderer only. They are separate from the final game-control design below; do not infer gameplay bindings from the diagnostic viewer.
+
+
+## Recommended console-first mouse-parity gamepad scheme — V8
+
+The design goal is native-feeling Stronghold on Xbox 360, not a complicated RTS command system. The mapping preserves the two PC mouse buttons and makes the gamepad pointer behave like the Stronghold PC cursor.
+
+| Control | V8 action |
+|---|---|
+| Left stick | Virtual mouse pointer; when pushed into the edge band it scrolls the map while staying at the edge |
+| Right stick | Independent direct camera pan |
+| A tap / hold | Left mouse click / drag-selection; selected troops move/attack by clicking the contextual destination/enemy |
+| X tap / hold | Right mouse click (clear active build cursor / finish patrol route) / hold the original Stronghold camera tool menu |
+| Y | Stop selected moving units |
+| B | Cancel / close topmost panel |
+| LT / RT | Smooth zoom out / zoom in |
+| LB / RB | Previous / next control group |
+| D-pad | Tap recalls groups 1–4; hold for 18 input frames to assign the current selection |
+| R3 | Center camera on cursor/current selection |
+| Back / View | Objectives and map overview |
+| Start | Pause |
+| Guide | Xbox system UI only; neutralize gameplay input |
+
+The official Stronghold HD manual makes the edge-scroll and held-right-button camera menu especially important: the pointer scrolls the map at the screen boundary, the minimap jumps to a chosen location, and holding the right mouse button opens rotate / zoom / flatten / hide-panel camera tools. It also confirms that selected units move or attack by left-clicking the destination/enemy; right-click clears the active build cursor and finishes advanced patrol routes. V8 deliberately maps these PC behaviors to LS edge-scroll, A/X mouse buttons, and the X-hold camera menu. The right stick is a convenient direct-pan alternative for crossing large maps quickly.
+
+Comfort requirements: independent cursor/camera sensitivity; 8% LS and 12% RS radial deadzones; smooth acceleration; normalized diagonals; a soft 1/16 edge-scroll band; optional stick swap and Y inversion; optional target snapping (off by default) only at low cursor speed; no hidden BUILD/SQUAD toggle; no double-tap reset; visible invalid-placement feedback; complete operation without keyboard/mouse.
+
+Acceptance gates:
+1. Validate pointer movement, edge-scroll ramp and camera limits on all four edges.
+2. Verify A mouse-left and X mouse-right in the PE guest, including hold/release and focus loss.
+3. Verify X-hold camera wheel, all four camera functions and no accidental unit orders.
+4. Verify LT/RT continuous zoom, R3 recenter and mini-map jump.
+5. Verify real unit selection, move/work/attack, build placement, control groups and order feedback against the Stronghold simulation.
+6. Complete Mission 1 using only the controller; test on Xenia and physical RGH/JTAG.
+
+The current native XEX is not yet a complete playable game. The C input core implements LS cursor edge-scrolling and independent RS camera movement; the Win32 HLE adapter maps A/X to real guest left/right mouse buttons; V8 command routing now has host tests for stop, saved groups, D-pad tap/hold, rate-limited analog trigger zoom, map/pause navigation and recenter. The original guest camera wheel, minimap, real selection/build/order callbacks and a complete controller-only mission still require runtime integration and validation. Keep verified MAP/GM1/TGX assets and unrelated subsystems unchanged.

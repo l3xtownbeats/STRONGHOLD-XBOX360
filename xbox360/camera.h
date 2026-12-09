@@ -15,6 +15,7 @@ typedef struct {
 
 void stronghold_camera_step(StrongholdCamera*,int32_t,int32_t,int32_t,int32_t,int32_t);
 void stronghold_camera_center(StrongholdCamera*,int32_t,int32_t);
+void stronghold_camera_center_on_screen_point(StrongholdCamera*,int32_t,int32_t,uint32_t,uint32_t,int32_t,int32_t);
 /* axis [-1000,1000], speed in Q16 units per frame. */
 void stronghold_camera_zoom_step(StrongholdCamera*,int32_t,int32_t);
 void stronghold_camera_zoom_reset(StrongholdCamera*);

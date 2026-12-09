@@ -7,7 +7,7 @@ typedef enum {
     STRONGHOLD_PAD_CONTEXT_IDLE = 0, STRONGHOLD_PAD_CONTEXT_BUILD,
     STRONGHOLD_PAD_CONTEXT_SQUAD, STRONGHOLD_PAD_CONTEXT_TEMPLATE,
     STRONGHOLD_PAD_CONTEXT_MENU, STRONGHOLD_PAD_CONTEXT_PAUSE,
-    STRONGHOLD_PAD_CONTEXT_SETTINGS
+    STRONGHOLD_PAD_CONTEXT_SETTINGS, STRONGHOLD_PAD_CONTEXT_MAP
 } StrongholdPadContext;
 typedef enum {
     STRONGHOLD_BUILD_CATEGORY_NONE = 0, STRONGHOLD_BUILD_CATEGORY_DEFENSE,
@@ -31,10 +31,16 @@ enum {
     STRONGHOLD_ACTION_APPLY_SETTINGS = 1u << 16, STRONGHOLD_ACTION_MENU_UP = 1u << 17,
     STRONGHOLD_ACTION_MENU_DOWN = 1u << 18, STRONGHOLD_ACTION_MENU_LEFT = 1u << 19,
     STRONGHOLD_ACTION_MENU_RIGHT = 1u << 20, STRONGHOLD_ACTION_MENU_BACK = 1u << 21,
-    STRONGHOLD_ACTION_MENU_HOME = 1u << 22, STRONGHOLD_ACTION_SQUAD_TYPE = 1u << 23
+    STRONGHOLD_ACTION_MENU_HOME = 1u << 22, STRONGHOLD_ACTION_SQUAD_TYPE = 1u << 23,
+    STRONGHOLD_ACTION_STOP = 1u << 24, STRONGHOLD_ACTION_GROUP_SELECT = 1u << 25,
+    STRONGHOLD_ACTION_GROUP_ASSIGN = 1u << 26, STRONGHOLD_ACTION_CENTER_CAMERA = 1u << 27,
+    STRONGHOLD_ACTION_OPEN_MAP = 1u << 28
 };
 typedef struct {
-    uint32_t last_b_frame, lt_down_frame;
+    uint32_t last_b_frame, lt_down_frame, group_press_frame;
+    int32_t zoom_accumulator_q1000;
+    uint8_t pending_group_direction;
+    bool group_hold_fired;
     uint8_t selected_group, zoom_level, squad_type_slot;
     StrongholdPadContext context, return_context;
     StrongholdBuildCategory category;
@@ -56,7 +62,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *commands,
     StrongholdGamepadState *pad, uint32_t frame_number,
     uint32_t selected_unit_count, const StrongholdGamepadSample *sample,
     StrongholdPadCommandOutput *output);
-/* Query before camera update so fine zoom on RS-Y does not also move the camera. */
+/* Compatibility query: V8 never consumes RS-Y, so camera pan remains independent. */
 bool stronghold_pad_commands_will_consume_right_y(
     const StrongholdPadCommands *commands, uint32_t frame_number,
     const StrongholdGamepadSample *sample);

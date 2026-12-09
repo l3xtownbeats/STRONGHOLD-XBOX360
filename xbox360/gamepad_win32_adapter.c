@@ -4,11 +4,7 @@
 #include <stdint.h>
 
 enum {
-    VK_BACK = 0x08,
-    VK_TAB = 0x09,
-    VK_RETURN = 0x0D,
     VK_ESCAPE = 0x1B,
-    VK_SPACE = 0x20,
     VK_LEFT = 0x25,
     VK_UP = 0x26,
     VK_RIGHT = 0x27,
@@ -50,32 +46,33 @@ bool stronghold_gamepad_win32_apply(
     const bool dpad_right = (buttons & STRONGHOLD_PAD_DPAD_RIGHT) != 0u;
     const bool dpad_down = (buttons & STRONGHOLD_PAD_DPAD_DOWN) != 0u;
 
-    /* Face/system buttons remain conventional PC key events. */
+    /* Preserve the PC mouse mental model: A is left click, X is right
+     * click (holding X also holds the guest's camera-tool mouse gesture).
+     * B cancels/back; Start pauses through the guest's Escape path. */
     set_key(guest, VK_ESCAPE,
-        (buttons & (STRONGHOLD_PAD_B | STRONGHOLD_PAD_BACK)) != 0u);
-    set_key(guest, VK_RETURN, (buttons & STRONGHOLD_PAD_START) != 0u);
-    set_key(guest, VK_SPACE, (buttons & STRONGHOLD_PAD_X) != 0u);
-    set_key(guest, VK_TAB, (buttons & STRONGHOLD_PAD_Y) != 0u);
+        (buttons & (STRONGHOLD_PAD_B | STRONGHOLD_PAD_START)) != 0u);
 
-    /* D-pad is reserved for discrete guest/UI navigation. The right stick
-     * is the sole camera axis (consumed by gamepad_state.c); synthesizing
-     * arrow keys here would move the guest camera a second time and leak
-     * camera input into menus. */
-    set_key(guest, VK_LEFT, dpad_left);
-    set_key(guest, VK_UP, dpad_up);
-    set_key(guest, VK_RIGHT, dpad_right);
-    set_key(guest, VK_DOWN, dpad_down);
+    /* D-pad remains discrete guest/UI navigation. The right stick pans the
+     * camera directly; synthesizing arrow keys would double camera motion. */
+    const bool ui_context =
+        commands->context == STRONGHOLD_PAD_CONTEXT_MENU ||
+        commands->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+        commands->context == STRONGHOLD_PAD_CONTEXT_SETTINGS ||
+        commands->context == STRONGHOLD_PAD_CONTEXT_MAP;
+    set_key(guest, VK_LEFT, ui_context && dpad_left);
+    set_key(guest, VK_UP, ui_context && dpad_up);
+    set_key(guest, VK_RIGHT, ui_context && dpad_right);
+    set_key(guest, VK_DOWN, ui_context && dpad_down);
 
     const uint32_t mouse_buttons =
         ((buttons & STRONGHOLD_PAD_A) != 0u ? MOUSE_LEFT : 0u) |
-        (sample->right_trigger >= 30u ? MOUSE_RIGHT : 0u);
+        ((buttons & STRONGHOLD_PAD_X) != 0u ? MOUSE_RIGHT : 0u);
     const int32_t cursor_x = cursor_pixels(state->cursor_x_fp);
     const int32_t cursor_y = cursor_pixels(state->cursor_y_fp);
     stronghold_user32_hle_set_host_mouse_state(
         guest, cursor_x, cursor_y, mouse_buttons);
 
-    /* LT tap/hold gestures are already arbitrated by pad_commands.c. Forward
-     * those resolved zoom actions as real WM_MOUSEWHEEL deltas. */
+    /* LT/RT pressure is rate-limited by pad_commands.c into native wheel notches. */
     if ((commands->actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u) {
         stronghold_user32_hle_set_host_mouse_wheel(
             guest, cursor_x, cursor_y, WHEEL_DELTA, 0u);
