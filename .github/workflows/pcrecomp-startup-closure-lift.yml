@@ -175,7 +175,7 @@ jobs:
           set -euo pipefail
           python3 tools/tests/test_stronghold_hd_eh3_seed_manifest.py
           python3 tools/tests/test_stronghold_hd_crt_seed_manifest.py
-          python3 tools/tests/test_stronghold_hd_shared_epilog_aliases.py
+          python3 tools/tests/test_stronghold_hd_shared_epilog_aliases.py --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
           python3 tools/tests/test_full_closure_boot_policy.py
           python3 tools/tests/test_full_closure_tls_diagnostics.py
       - name: Restore exact historical CFG catalog cache (same PE hash/revision)
@@ -866,6 +866,31 @@ jobs:
                   not set(expected_crt_vas).issubset(safe_vas)):
               raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback and all .CRT$XIA roots must be zero-TODO linked")
           print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 zero_todo=8")
+          shared = d.get("shared_epilog_alias_manifest", {})
+          expected_shared_vas = [
+              "0x00542891", "0x00544DA1",
+              "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
+              "0x00536CB0", "0x00536CB8", "0x00536CC8", "0x00536CDC",
+          ]
+          shared_vas = shared.get("seed_vas", [])
+          shared_kinds = shared.get("entry_kinds", {})
+          if (shared.get("seed_count") != len(expected_shared_vas) or
+                  shared_vas != expected_shared_vas or
+                  any(shared_kinds.get(va) != "alias" for va in expected_shared_vas) or
+                  not set(expected_shared_vas).issubset(safe_vas)):
+              raise SystemExit("SHARED_EPILOG_CLOSURE_GATE_FAIL: all ten aliases must be zero-TODO lifted")
+          expected_forward_vas = [
+              "0x00536B14", "0x00536B1C", "0x00536B28", "0x00536B3C",
+          ]
+          registry_path = Path("build/closure/closure_safe_list.h")
+          registry_text = registry_path.read_text(encoding="utf-8")
+          missing_registry = [
+              va for va in expected_forward_vas
+              if f"X({va[2:]})" not in registry_text
+          ]
+          if missing_registry:
+              raise SystemExit("MEMMOVE_FULL_CLOSURE_REGISTRY_FAIL: " + repr(missing_registry))
+          print("MEMMOVE_FULL_CLOSURE_REGISTRY_PASS forward_targets=4 back_targets=4")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
