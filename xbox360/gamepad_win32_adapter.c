@@ -129,7 +129,7 @@ bool stronghold_gamepad_win32_release(StrongholdWin32HleContext *guest)
     set_key(guest, VK_UP, false);
     set_key(guest, VK_RIGHT, false);
     set_key(guest, VK_DOWN, false);
-    for (uint8_t key = VK_1; key <= VK_9; ++key)
+    for (uint8_t key = VK_0; key <= VK_9; ++key)
         set_key(guest, key, false);
 
     stronghold_user32_hle_release_host_input(guest);
