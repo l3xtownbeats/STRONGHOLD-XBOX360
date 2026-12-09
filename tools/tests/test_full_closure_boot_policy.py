@@ -127,7 +127,7 @@ assert "0x0054E201:" in runtime_root_specs
 assert "0x0054E226:" in runtime_root_specs
 assert "0x00550E66:" in runtime_root_specs
 assert '"bytes": "b9e0146401e8ea1dfeff687a175500e82835feff59c3"' in runtime_root_specs
-assert "TLS-resolved function pointer" in closure_lift
+assert "PE32 TLS resolver at 0x0053ED90" in closure_lift
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
