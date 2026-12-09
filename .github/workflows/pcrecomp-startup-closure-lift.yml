@@ -548,10 +548,10 @@ jobs:
               raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all eighteen verified shared-block entries must be zero-TODO lifted")
           print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=18 zero_todo=18 call_return_entry=1")
           runtime_dispatch = d.get("runtime_dispatch_seed_manifest", {})
-          expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226"]
+          expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226", "0x00550E66"]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
-          if (runtime_dispatch.get("seed_count") != 2 or
+          if (runtime_dispatch.get("seed_count") != 3 or
                   runtime_dispatch_vas != expected_runtime_dispatch_vas or
                   any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
