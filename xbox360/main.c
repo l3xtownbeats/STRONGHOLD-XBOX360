@@ -988,6 +988,41 @@ static void log_full_closure_guest_context(
                 (unsigned)active);
         }
     }
+    for (uint32_t i = 0u;
+         i < cpu->dispatch_probe_count &&
+         i < STRONGHOLD_X86_DISPATCH_PROBE_CAPACITY; ++i) {
+        const StrongholdX86DispatchProbe *const probe =
+            &cpu->dispatch_probes[i];
+        xsdk_log_write(
+            "FULL_CLOSURE_CRT_STACK_PROBE index=%u guest_va=0x%08X "
+            "esp=0x%08X ebp=0x%08X eax=0x%08X ecx=0x%08X edx=0x%08X "
+            "ebx=0x%08X esi=0x%08X edi=0x%08X stack_mask=0x%02X",
+            (unsigned)i, (unsigned)probe->guest_va, (unsigned)probe->esp,
+            (unsigned)probe->ebp, (unsigned)probe->gpr[STRONGHOLD_X86_EAX],
+            (unsigned)probe->gpr[STRONGHOLD_X86_ECX],
+            (unsigned)probe->gpr[STRONGHOLD_X86_EDX],
+            (unsigned)probe->gpr[STRONGHOLD_X86_EBX],
+            (unsigned)probe->gpr[STRONGHOLD_X86_ESI],
+            (unsigned)probe->gpr[STRONGHOLD_X86_EDI],
+            (unsigned)probe->stack_read_mask);
+        xsdk_log_write(
+            "FULL_CLOSURE_CRT_ENTRY_ARGS index=%u a0=0x%08X a1=0x%08X "
+            "a2=0x%08X a3=0x%08X a4=0x%08X a5=0x%08X",
+            (unsigned)i, (unsigned)probe->stack_words[0],
+            (unsigned)probe->stack_words[1], (unsigned)probe->stack_words[2],
+            (unsigned)probe->stack_words[3], (unsigned)probe->stack_words[4],
+            (unsigned)probe->stack_words[5]);
+        xsdk_log_write(
+            "FULL_CLOSURE_CRT_EBP_FRAME index=%u mask=0x%02X "
+            "a0=0x%08X a1=0x%08X a2=0x%08X a3=0x%08X a4=0x%08X a5=0x%08X",
+            (unsigned)i, (unsigned)probe->ebp_frame_read_mask,
+            (unsigned)probe->ebp_frame_words[0],
+            (unsigned)probe->ebp_frame_words[1],
+            (unsigned)probe->ebp_frame_words[2],
+            (unsigned)probe->ebp_frame_words[3],
+            (unsigned)probe->ebp_frame_words[4],
+            (unsigned)probe->ebp_frame_words[5]);
+    }
     const StrongholdWin32HleHeapDiagnostics *const heap_diag =
         &bootstrap->runtime.context.heap_diagnostics;
     xsdk_log_write(

@@ -38,6 +38,61 @@ static void generated_entry_trace_noop(StrongholdX86CpuState *cpu)
     cpu->gpr[STRONGHOLD_X86_EAX] = 0xA5A5A5A5u;
 }
 
+static void test_dispatch_crt_probe_snapshot(void)
+{
+    uint8_t arena[256] = { 0 };
+    StrongholdGuestMemory memory;
+    StrongholdRecompDispatch dispatch;
+    StrongholdRecompEntry storage[1];
+    StrongholdX86CpuState cpu;
+    const uint32_t ebp = 0x00400040u;
+    const uint32_t entry_esp = 0x00400020u;
+    const uint32_t target = 0x00543195u;
+    const uint32_t entry_args[STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS] = {
+        0x11111111u, 0x22222222u, 0x33333333u,
+        0x44444444u, 0x55555555u, 0x66666666u
+    };
+    const uint32_t frame_args[STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS] = {
+        0x03001000u, 0x00558B7Cu, 0x00008000u,
+        0x00000040u, 0u, 0xCD6341E4u
+    };
+
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    for (size_t i = 0u; i < STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS; ++i) {
+        assert(stronghold_guest_write32(
+            &memory, entry_esp + 4u + (uint32_t)i * 4u, entry_args[i]));
+        assert(stronghold_guest_write32(
+            &memory, ebp + 8u + (uint32_t)i * 4u, frame_args[i]));
+    }
+    assert(stronghold_recomp_dispatch_init(&dispatch, storage, 1u));
+    stronghold_x86_cpu_reset(&cpu);
+    cpu.memory = &memory;
+    cpu.ebp = ebp;
+    cpu.esp = entry_esp;
+    cpu.eax = 0x48450001u;
+    cpu.esi = 0x12345678u;
+    cpu.edi = 0x87654321u;
+    assert(stronghold_recomp_bind(
+        &dispatch, target, generated_entry_trace_noop) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(stronghold_recomp_invoke(&dispatch, target, &cpu) ==
+        STRONGHOLD_RECOMP_DISPATCH_OK);
+    assert(cpu.dispatch_probe_count == 1u);
+    assert(cpu.dispatch_probes[0].guest_va == target);
+    assert(cpu.dispatch_probes[0].ebp == ebp);
+    assert(cpu.dispatch_probes[0].esp == entry_esp);
+    assert(cpu.dispatch_probes[0].gpr[STRONGHOLD_X86_EAX] == 0x48450001u);
+    assert(cpu.dispatch_probes[0].gpr[STRONGHOLD_X86_ESI] == 0x12345678u);
+    assert(cpu.dispatch_probes[0].gpr[STRONGHOLD_X86_EDI] == 0x87654321u);
+    assert(cpu.dispatch_probes[0].stack_read_mask == 0x3Fu);
+    assert(cpu.dispatch_probes[0].ebp_frame_read_mask == 0x3Fu);
+    for (size_t i = 0u; i < STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS; ++i) {
+        assert(cpu.dispatch_probes[0].stack_words[i] == entry_args[i]);
+        assert(cpu.dispatch_probes[0].ebp_frame_words[i] == frame_args[i]);
+    }
+}
+
 static void test_dispatch_stack_argument_trace(void)
 {
     uint8_t arena[128] = { 0 };
@@ -246,6 +301,7 @@ int main(void)
     test_sorted_lookup_and_mutation();
     test_dispatch_depth_trace();
     test_dispatch_stack_argument_trace();
+    test_dispatch_crt_probe_snapshot();
     puts("recomp_dispatch: PASS sorted VA index, 1,559-target stress, depth and stack-argument traces");
     return 0;
 }

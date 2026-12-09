@@ -72,7 +72,9 @@ enum {
     STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY = 64u,
     STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY = 32u,
     STRONGHOLD_X86_FS_READ_TRACE_CAPACITY = 32u,
-    STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY = 512u
+    STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY = 512u,
+    STRONGHOLD_X86_DISPATCH_PROBE_CAPACITY = 8u,
+    STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS = 6u
 };
 
 typedef struct {
@@ -96,6 +98,21 @@ typedef struct {
     uint32_t esp;
     uint32_t ebp;
 } StrongholdX86SehRegistrationStoreTrace;
+
+/* Targeted entry snapshots for the original CRT file-open failure path.
+ * These are populated only for three selected guest addresses. */
+typedef struct {
+    uint32_t guest_va;
+    uint32_t esp;
+    uint32_t ebp;
+    uint32_t gpr[8];
+    /* At function entry ESP points to the return address; arguments start at ESP+4. */
+    uint32_t stack_words[STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS];
+    uint32_t stack_read_mask;
+    /* Also retain EBP+8: some CRT helper entries reuse a caller's EBP frame. */
+    uint32_t ebp_frame_words[STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS];
+    uint32_t ebp_frame_read_mask;
+} StrongholdX86DispatchProbe;
 
 typedef struct StrongholdX86CpuState {
     union {
@@ -160,6 +177,9 @@ typedef struct StrongholdX86CpuState {
     uint32_t dispatch_depth;
     uint32_t dispatch_trace[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_total;
+    uint32_t dispatch_probe_count;
+    StrongholdX86DispatchProbe dispatch_probes[
+        STRONGHOLD_X86_DISPATCH_PROBE_CAPACITY];
     /* Per-call guest stack/register snapshots for bounded runtime fault diagnosis. */
     uint32_t dispatch_trace_esp_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_ebp_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
