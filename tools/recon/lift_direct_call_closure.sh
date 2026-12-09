@@ -23,7 +23,7 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 # from translated dispatch VA 0x00547F44. The thunk was a CFG "start" row but
 # absent from the static roots, so the dispatcher correctly stopped with
 # STRONGHOLD_X86_STATUS_UNSUPPORTED (0xE0000003). Seed only this observed target.
-runtime_dispatch_seeds = (0x0054E201, 0x0054E226)
+runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -228,6 +228,20 @@ runtime_dispatch_root_specs = {
             (0x0054E245, "ff25f0fd6300", "jmp"),
         ],
         "bytes": "68cf175300ff358c20640168f0fd630068a42856006858c05500e8f833feffff25f0fd6300",
+    },
+    # Xenia run 48341233303: the PE32 TLS resolver at 0x0053ED90 calls TlsGetValue
+    # at 0x0053EDB4 and then executes CALL EAX at 0x0053EDB6. The observed
+    # returned function pointer is this catalog-confirmed 22-byte function start.
+    0x00550E66: {
+        "instructions": [
+            (0x00550E66, "b9e0146401", "mov"),
+            (0x00550E6B, "e8ea1dfeff", "call"),
+            (0x00550E70, "687a175500", "push"),
+            (0x00550E75, "e82835feff", "call"),
+            (0x00550E7A, "59", "pop"),
+            (0x00550E7B, "c3", "ret"),
+        ],
+        "bytes": "b9e0146401e8ea1dfeff687a175500e82835feff59c3",
     },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
@@ -625,6 +639,14 @@ report = {
                 "dispatch_fault_target": "0x0054E201",
                 "exception_code": "0xE0000003",
                 "classification": "PE32 delay-load thunk: CALL 0x0053163D then JMP [0x0063FDE8]"
+            },
+            {
+                "workflow_run_id": 48341233303,
+                "source_commit": "0f8badacce1071e01e9b1b5eba83f15cf6577772",
+                "caller_guest_va": "0x0053EDB6",
+                "dispatch_fault_target": "0x00550E66",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 TLS-returned callback: TlsGetValue call at 0x0053EDB4 followed by CALL EAX at 0x0053EDB6"
             }
         ]
     },
