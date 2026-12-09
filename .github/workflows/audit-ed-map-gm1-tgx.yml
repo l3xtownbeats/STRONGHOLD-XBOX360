@@ -1,0 +1,122 @@
+name: Audit ED MAP GM1 TGX archive candidate
+
+on:
+  pull_request:
+    paths:
+      - "MAP + GM1 + TGX ED.part*.rar"
+      - ".github/workflows/audit-ed-map-gm1-tgx.yml"
+  push:
+    branches: [main]
+    paths:
+      - "MAP + GM1 + TGX ED.part*.rar"
+      - ".github/workflows/audit-ed-map-gm1-tgx.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ed-map-gm1-tgx-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate volumes
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          sparse-checkout: |
+            MAP + GM1 + TGX ED.part*.rar
+          sparse-checkout-cone-mode: false
+
+      - name: Install archive verifier
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Verify volume continuity, archive integrity and asset inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          python3 - <<'PY'
+          import glob, hashlib, json, os, re, sys
+          files = sorted(glob.glob("MAP + GM1 + TGX ED.part*.rar"))
+          rows = []
+          for path in files:
+              match = re.search(r"part(\d+)\.rar$", path)
+              if not match:
+                  raise SystemExit(f"unexpected volume name: {path}")
+              digest = hashlib.sha256()
+              with open(path, "rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      digest.update(block)
+              rows.append({"path": path, "part": int(match.group(1)),
+                           "bytes": os.path.getsize(path), "sha256": digest.hexdigest()})
+          parts = [row["part"] for row in rows]
+          report = {
+              "schema": 1,
+              "classification": "public ED candidate; not accepted as original Stronghold 1 source",
+              "volume_count": len(rows),
+              "parts": parts,
+              "contiguous_from_1": bool(rows) and parts == list(range(1, len(parts) + 1)),
+              "stored_bytes": sum(row["bytes"] for row in rows),
+              "volumes": rows
+          }
+          with open("audit/volume-manifest.json", "w") as stream:
+              json.dump(report, stream, indent=2)
+              stream.write("\n")
+          print(json.dumps(report, indent=2))
+          if not rows or parts != list(range(1, len(parts) + 1)):
+              raise SystemExit("FAIL: missing or non-contiguous archive volumes")
+          PY
+          sha256sum "MAP + GM1 + TGX ED.part"*.rar | tee audit/volume-sha256.txt
+          7z t "MAP + GM1 + TGX ED.part01.rar" | tee audit/7z-test.txt
+          7z l -slt "MAP + GM1 + TGX ED.part01.rar" > audit/archive-list-slt.txt
+          mkdir -p "$RUNNER_TEMP/ed-candidate"
+          7z x "MAP + GM1 + TGX ED.part01.rar" "-o$RUNNER_TEMP/ed-candidate" -y | tee audit/extract-log.txt
+          python3 - "$RUNNER_TEMP/ed-candidate" <<'PY'
+          import collections, hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          extensions = {".map", ".gm1", ".tgx", ".bik", ".wav"}
+          rows, counts = [], collections.Counter()
+          for path in sorted(root.rglob("*")):
+              if not path.is_file() or path.suffix.lower() not in extensions:
+                  continue
+              digest = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      digest.update(block)
+              rows.append({"path": path.relative_to(root).as_posix(),
+                           "bytes": path.stat().st_size, "sha256": digest.hexdigest()})
+              counts[path.suffix.lower()] += 1
+          report = {
+              "schema": 1,
+              "classification": "inventory only; ED candidate is not merged into original SH1 corpus",
+              "asset_count": len(rows),
+              "extension_counts": dict(sorted(counts.items())),
+              "assets": rows
+          }
+          with open("audit/asset-inventory-sha256.json", "w") as stream:
+              json.dump(report, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+          with open("audit/asset-inventory-sha256.txt", "w") as stream:
+              for row in rows:
+                  stream.write(f"{row['sha256']}  {row['path']}\n")
+          print(json.dumps({k: v for k, v in report.items() if k != "assets"}, indent=2))
+          if not rows:
+              raise SystemExit("FAIL: archive extracted no recognized MAP/GM1/TGX/BINK/WAV assets")
+          PY
+
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ed-map-gm1-tgx-audit-${{ github.run_id }}
+          path: audit/
+          if-no-files-found: warn
+          retention-days: 30
