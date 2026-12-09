@@ -111,10 +111,10 @@ shared_alias_test = Path("tools/tests/test_stronghold_hd_shared_block_aliases.py
 assert 'expected_hex = expected.get("bytes")' in shared_alias_test
 assert 'expected_hex is None or' in shared_alias_test
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
-assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=21 zero_todo=21" in closure_workflow
-assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2",') == 2
-assert "expected exact twenty-one block aliases" in closure_workflow
-assert "all twenty-one verified shared-block entries must be zero-TODO lifted" in closure_workflow
+assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=22 zero_todo=22" in closure_workflow
+assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2", "0x00542CF6",') == 2
+assert "expected exact twenty-two block aliases" in closure_workflow
+assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=4 zero_todo=4" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
@@ -122,7 +122,7 @@ assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" 
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
 assert "shared_epilog_vas +" in closure_lift
 assert "shared_block_vas +" in closure_lift
-assert "0x00534413, 0x00548EA2, 0x005485F8, 0x005485CA, 0x005427E2," in closure_lift
+assert "0x00534413, 0x00548EA2, 0x005485F8, 0x005485CA, 0x005427E2, 0x00542CF6," in closure_lift
 assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0)" in closure_lift
@@ -147,7 +147,8 @@ assert "shared_block_seed_rows_by_va" in closure_lift
 assert 'if seed_row.get("call_return_evidence"):' in closure_lift
 assert 'allowed_kinds.add("start")' in closure_lift
 assert 'expected_shared_block_kinds["0x0053E9C3"] = {"alias", "start"}' in closure_workflow
-assert "call_return_entry=1" in closure_workflow
+assert 'expected_shared_block_kinds["0x00542CF6"] = {"alias", "start"}' in closure_workflow
+assert "call_return_entry=2" in closure_workflow
 assert "RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch" in closure_lift
 assert '"runtime_dispatch_seed_manifest"' in closure_lift
 
@@ -235,6 +236,34 @@ assert crt_tls_retry_alias.get("branch_evidence") == [{
 }]
 assert crt_tls_retry_alias.get("runtime_evidence", {}).get("workflow_run_id") == 48356384780
 assert crt_tls_retry_alias.get("runtime_evidence", {}).get("dispatch_fault_target") == "0x005427E2"
+
+io_return_alias = next(
+    row for row in shared_block_manifest.get("seeds", [])
+    if row.get("va") == "0x00542CF6"
+)
+assert io_return_alias.get("kind") == "PE32_RUNTIME_CALL_RETURN_CONTINUATION_ALIAS"
+assert io_return_alias.get("entry_kind") == "alias"
+assert io_return_alias.get("host_va") == "0x00542A3C"
+assert io_return_alias.get("size_bytes") == 13
+assert io_return_alias.get("instruction_count") == 4
+assert io_return_alias.get("bytes") == "59e83baaffff8b00e98d040000"
+assert io_return_alias.get("branch_evidence") == [{
+    "host_va": "0x00542A3C",
+    "site_va": "0x00542DF7",
+    "bytes": "e9fafeffff",
+    "mnemonic": "jmp",
+    "op_str": "0x542cf6",
+    "target_va": "0x00542CF6",
+}]
+assert io_return_alias.get("call_return_evidence") == [{
+    "host_va": "0x00542A3C",
+    "site_va": "0x00542CF1",
+    "bytes": "e867aaffff",
+    "call_target_va": "0x0053D75D",
+    "return_va": "0x00542CF6",
+}]
+assert io_return_alias.get("runtime_evidence", {}).get("workflow_run_id") == 48360103248
+assert io_return_alias.get("runtime_evidence", {}).get("dispatch_fault_target") == "0x00542CF6"
 assert "shared_block_vas +" in closure_lift
 
 # The catalog rebuild consumes these JSON seed files. Keep seed generation
