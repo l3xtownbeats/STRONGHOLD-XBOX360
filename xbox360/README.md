@@ -102,7 +102,7 @@ The current XEX uses an edge-triggered, controller-first layout:
 | B | Return to startup artwork |
 | Back | Exit to Aurora/dashboard |
 
-Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings operate the current diagnostic renderer only; they are not yet the final Stronghold gameplay scheme. The full RTS layer will use the left stick for camera movement, the right stick for on-screen pointer movement, A for select/confirm, B for cancel/context-back, X/Y for contextual commands, bumpers for cycling panels/units, and triggers for zoom or modifiers once those game systems exist.
+Trigger pressure is analog, and fractional pixel movement is accumulated between frames so small stick deflections do not get rounded away. Camera bounds are clamped safely even when an image is smaller than the display. These bindings belong to the diagnostic renderer only. They are separate from the final game-control design below; do not infer gameplay bindings from the diagnostic viewer.
 
 
 ## Recommended console-first mouse-parity gamepad scheme — V8
@@ -137,4 +137,4 @@ Acceptance gates:
 5. Verify real unit selection, move/work/attack, build placement, control groups and order feedback against the Stronghold simulation.
 6. Complete Mission 1 using only the controller; test on Xenia and physical RGH/JTAG.
 
-The current native XEX is not yet a complete playable game. The C input core implements soft left-stick pointer edge-scrolling with regression tests, and the Win32 HLE adapter now maps A/X to real guest left/right mouse buttons (holding X holds the guest's native right-button camera gesture). The original guest's camera wheel, continuous trigger zoom, minimap interaction, actual selection/build/order callbacks and complete controller-only mission still require execution and gameplay validation. Keep verified MAP/GM1/TGX assets and unrelated subsystems unchanged.
+The current native XEX is not yet a complete playable game. The C input core implements LS cursor edge-scrolling and independent RS camera movement; the Win32 HLE adapter maps A/X to real guest left/right mouse buttons; V8 command routing now has host tests for stop, saved groups, D-pad tap/hold, rate-limited analog trigger zoom, map/pause navigation and recenter. The original guest camera wheel, minimap, real selection/build/order callbacks and a complete controller-only mission still require runtime integration and validation. Keep verified MAP/GM1/TGX assets and unrelated subsystems unchanged.
