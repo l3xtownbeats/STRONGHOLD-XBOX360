@@ -8,7 +8,7 @@ TARGETS=(
     0x004035D0, 0x00530960, 0x00530A4E, 0x00536990, 0x0053F3E0,
     0x0047D010, 0x0047D05D, 0x00464600, 0x00462F00,
     0x00535706, 0x00536B14, 0x00462D30, 0x004613A0, 0x005331AB,
-    0x00461210, 0x0053323C,
+    0x00461210, 0x0053323C, 0x00536990,
 )
 
 def parse_pe(pe: bytes):
@@ -129,7 +129,7 @@ def main():
             unresolved.append(f"0x{target:08X}")
             report["targets"][f"0x{target:08X}"]={"status":"NOT_MAPPED"}
             continue
-        after = 2048 if target == 0x0047D010 else (512 if target in (0x00464600, 0x00462F00, 0x00462D30, 0x004613A0, 0x005331AB, 0x00461210, 0x0053323C) else 96)
+        after = 2048 if target == 0x0047D010 else (512 if target in (0x00464600, 0x00462F00, 0x00462D30, 0x004613A0, 0x005331AB, 0x00461210, 0x0053323C, 0x00536990) else 96)
         context=disassemble_context(md,data,image_base,sec,target,after=after)
         report["targets"][f"0x{target:08X}"]={
             "status":"MAPPED","section":sec["name"],"section_va_start":sec["va_start"],

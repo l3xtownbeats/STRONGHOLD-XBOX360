@@ -38,7 +38,7 @@ def test_lowio_unwind_and_null_callback_targets_are_included() -> None:
     for target in (
         0x00530960, 0x00530A4E, 0x0047D010, 0x0047D05D,
         0x00464600, 0x00462F00, 0x00535706, 0x00536B14,
-        0x00462D30, 0x004613A0, 0x005331AB, 0x00461210, 0x0053323C,
+        0x00462D30, 0x004613A0, 0x005331AB, 0x00461210, 0x0053323C, 0x00536990,
     ):
         assert target in MODULE.TARGETS, hex(target)
 
