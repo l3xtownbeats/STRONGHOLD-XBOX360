@@ -36,6 +36,7 @@ def main() -> None:
     assert not oversized, f"GitHub Actions run block exceeds {LIMIT} chars: {oversized}"
     assert BUILDER.is_file(), "external full-closure builder is missing"
     assert "python tools/recon/build_stronghold_full_closure.py" in text
+    assert text.index('Path("${{ runner.temp }}/startup-function-seeds.json")') < text.index("python tools/stronghold_hd_recomp_prepare.py")
     assert "tools/recon/build_stronghold_full_closure.py" in text.split("sparse-checkout: |", 1)[1]
     assert "${{ runner.temp }}" not in BUILDER.read_text(encoding="utf-8")
     py_compile.compile(str(BUILDER), doraise=True)
