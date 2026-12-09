@@ -125,6 +125,9 @@ int main(void)
     assert(context.critical_section_diagnostics.leave_last_guest_address == cs);
     assert(context.critical_section_diagnostics.leave_last_slot_found == 0u);
     assert(context.critical_section_diagnostics.leave_last_failure_reason == 1u);
+    assert(context.critical_section_diagnostics.leave_last_memory_read_mask == 0x3Fu);
+    assert(context.critical_section_diagnostics.leave_last_memory_words[0] == 0u);
+    assert(context.critical_section_diagnostics.leave_last_memory_words[1] == 0u);
     assert(context.critical_section_diagnostics.initialize_guest_addresses[0] == cs);
     assert(context.critical_section_diagnostics.delete_calls == 1u);
     assert(context.critical_section_diagnostics.delete_failures == 0u);
