@@ -129,10 +129,11 @@ int main(void)
     /* Equal numeric indices must still address independent TLS/FLS values. */
     /* TLS index 0 is already allocated by the preceding TlsAlloc call. */
     const uint32_t independent_tls_index = 0u;
-    args[0] = 0u; /* FlsAlloc(NULL) still consumes its callback argument. */
+    args[0] = 0x00402000u; /* Preserve the registered cleanup callback. */
     invoke(&cpu, &memory, &dispatch, 0x0040005Cu, args, 1u);
     const uint32_t fls_index = cpu.gpr[STRONGHOLD_X86_EAX];
     assert(independent_tls_index == 0u && fls_index == 0u);
+    assert(context.fls_callbacks[fls_index] == 0x00402000u);
     args[0] = fls_index; args[1] = 0xCAFEBABEu;
     invoke(&cpu, &memory, &dispatch, 0x00400068u, args, 2u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
@@ -155,6 +156,8 @@ int main(void)
 
     invoke(&cpu, &memory, &dispatch, 0x00400040u, NULL, 0u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == independent_tls_index);
+    /* A TLS allocation with the same numeric index must not erase FLS state. */
+    assert(context.fls_callbacks[fls_index] == 0x00402000u);
     args[0] = independent_tls_index; args[1] = 0x11223344u;
     invoke(&cpu, &memory, &dispatch, 0x0040004Cu, args, 2u);
     assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
