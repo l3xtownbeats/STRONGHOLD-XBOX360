@@ -23,7 +23,7 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 # from translated dispatch VA 0x00547F44. The thunk was a CFG "start" row but
 # absent from the static roots, so the dispatcher correctly stopped with
 # STRONGHOLD_X86_STATUS_UNSUPPORTED (0xE0000003). Seed only this observed target.
-runtime_dispatch_seeds = (0x0054E201, 0x0054E226)
+runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -145,18 +145,32 @@ runtime_dispatch_root_specs = {
         ],
         "bytes": "68cf175300ff358c20640168f0fd630068a42856006858c05500e8f833feffff25f0fd6300",
     },
+    0x00550E66: {
+        "instructions": [
+            (0x00550E66, "b9e0146401", "mov"),
+            (0x00550E6B, "e8ea1dfeff", "call"),
+            (0x00550E70, "687a175500", "push"),
+            (0x00550E75, "e82835feff", "call"),
+            (0x00550E7A, "59", "pop"),
+            (0x00550E7B, "c3", "ret"),
+        ],
+        "bytes": "b9e0146401e8ea1dfeff687a175500e82835feff59c3",
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
 for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
     runtime_dispatch_root = by_va.get(runtime_dispatch_root_va)
+    expected_runtime_dispatch_size = len(bytes.fromhex(expected["bytes"]))
+    expected_runtime_dispatch_instruction_count = len(expected["instructions"])
     if (runtime_dispatch_root is None or
             runtime_dispatch_root.get("entry_kind") != "start" or
-            int(runtime_dispatch_root.get("size", 0)) != 37 or
-            int(runtime_dispatch_root.get("num_instructions", 0)) != 7):
+            int(runtime_dispatch_root.get("size", 0)) != expected_runtime_dispatch_size or
+            int(runtime_dispatch_root.get("num_instructions", 0)) != expected_runtime_dispatch_instruction_count):
         raise SystemExit(
             f"RUNTIME_DISPATCH_SEED_FAIL: 0x{runtime_dispatch_root_va:08X} "
-            "is not the recovered 37-byte/7-instruction function start"
+            f"is not the recovered {expected_runtime_dispatch_size}-byte/"
+            f"{expected_runtime_dispatch_instruction_count}-instruction function start"
         )
     runtime_dispatch_instructions = sorted(
         (ins for block in runtime_dispatch_root.get("blocks", [])
@@ -168,10 +182,11 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
          ins.get("mnemonic", "").lower())
         for ins in runtime_dispatch_instructions
     ]
-    runtime_dispatch_bytes = init_pe.get_data(
-        runtime_dispatch_root_va - init_image_base, 37,
-    )
     expected_runtime_dispatch_bytes = bytes.fromhex(expected["bytes"])
+    runtime_dispatch_bytes = init_pe.get_data(
+        runtime_dispatch_root_va - init_image_base,
+        len(expected_runtime_dispatch_bytes),
+    )
     if (actual_runtime_dispatch_instructions != expected["instructions"] or
             runtime_dispatch_bytes != expected_runtime_dispatch_bytes):
         raise SystemExit(
@@ -180,7 +195,9 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
         )
     print(
         f"RUNTIME_DISPATCH_SEED_PE_AUDIT_PASS "
-        f"target=0x{runtime_dispatch_root_va:08X} bytes=37 instructions=7"
+        f"target=0x{runtime_dispatch_root_va:08X} "
+        f"bytes={len(expected_runtime_dispatch_bytes)} "
+        f"instructions={len(expected['instructions'])}"
     )
 
 init_table_bytes = init_pe.get_data(
@@ -534,6 +551,14 @@ report = {
                 "dispatch_fault_target": "0x0054E201",
                 "exception_code": "0xE0000003",
                 "classification": "PE32 delay-load thunk: CALL 0x0053163D then JMP [0x0063FDE8]"
+            },
+            {
+                "workflow_run_id": 48341233303,
+                "source_commit": "0f8badacce1071e01e9b1b5eba83f15cf6577772",
+                "caller_guest_va": "0xF0000070",
+                "dispatch_fault_target": "0x00550E66",
+                "exception_code": "0xE0000003",
+                "classification": "runtime-observed indirect target: CFG function start, 22 bytes/6 instructions; invoked through the translated dispatch trampoline and verified against the locked PE32 bytes"
             }
         ]
     },
