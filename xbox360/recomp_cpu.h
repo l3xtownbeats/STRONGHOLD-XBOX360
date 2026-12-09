@@ -109,6 +109,9 @@ typedef struct {
     /* At function entry ESP points to the return address; arguments start at ESP+4. */
     uint32_t stack_words[STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS];
     uint32_t stack_read_mask;
+    /* Also retain EBP+8: some CRT helper entries reuse a caller's EBP frame. */
+    uint32_t ebp_frame_words[STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS];
+    uint32_t ebp_frame_read_mask;
 } StrongholdX86DispatchProbe;
 
 typedef struct StrongholdX86CpuState {

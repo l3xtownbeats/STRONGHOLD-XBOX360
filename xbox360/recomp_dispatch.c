@@ -123,22 +123,38 @@ StrongholdRecompDispatchResult stronghold_recomp_invoke(
             probe->ebp = cpu->ebp;
             memcpy(probe->gpr, cpu->gpr, sizeof(probe->gpr));
             probe->stack_read_mask = 0u;
+            probe->ebp_frame_read_mask = 0u;
             for (size_t word = 0u;
                  word < STRONGHOLD_X86_DISPATCH_PROBE_STACK_WORDS; ++word) {
-                /* A dispatch probe runs before the callee prologue. The
-                 * caller's EBP is not this callee's frame; x86 arguments
-                 * therefore begin immediately after the return address. */
-                const uint64_t address = (uint64_t)cpu->esp +
+                /* At a CALL target, ESP points to the return address. The
+                 * actual arguments therefore begin at ESP+4, independent
+                 * of whether the callee establishes its own EBP frame. */
+                const uint64_t entry_address = (uint64_t)cpu->esp +
                     sizeof(uint32_t) +
                     (uint64_t)word * sizeof(uint32_t);
                 uint32_t value = 0u;
-                if (address <= UINT32_MAX - 3u && cpu->memory != NULL &&
+                if (entry_address <= UINT32_MAX - 3u && cpu->memory != NULL &&
                     stronghold_guest_read32(
-                        cpu->memory, (uint32_t)address, &value)) {
+                        cpu->memory, (uint32_t)entry_address, &value)) {
                     probe->stack_words[word] = value;
                     probe->stack_read_mask |= UINT32_C(1) << word;
                 } else {
                     probe->stack_words[word] = 0u;
+                }
+
+                /* Keep the EBP-relative view separately. The PE contains
+                 * CRT helper entries that intentionally reuse a caller's
+                 * frame, so EBP+8 can carry different, equally useful data. */
+                const uint64_t frame_address = (uint64_t)cpu->ebp + 8u +
+                    (uint64_t)word * sizeof(uint32_t);
+                value = 0u;
+                if (frame_address <= UINT32_MAX - 3u && cpu->memory != NULL &&
+                    stronghold_guest_read32(
+                        cpu->memory, (uint32_t)frame_address, &value)) {
+                    probe->ebp_frame_words[word] = value;
+                    probe->ebp_frame_read_mask |= UINT32_C(1) << word;
+                } else {
+                    probe->ebp_frame_words[word] = 0u;
                 }
             }
         }
