@@ -23,7 +23,7 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 # from translated dispatch VA 0x00547F44. The thunk was a CFG "start" row but
 # absent from the static roots, so the dispatcher correctly stopped with
 # STRONGHOLD_X86_STATUS_UNSUPPORTED (0xE0000003). Seed only this observed target.
-runtime_dispatch_seeds = (0x0054E226,)
+runtime_dispatch_seeds = (0x0054E201, 0x0054E226)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -117,43 +117,70 @@ if len(set(crt_seed_vas)) != len(crt_seed_vas):
 init_pe = pefile.PE(str(exe), fast_load=True)
 init_image_base = int(init_pe.OPTIONAL_HEADER.ImageBase)
 
-# Byte-exact audit of the runtime-observed delay-load thunk before admitting it
-# as a root. This is a real function start, not an alias or guessed address.
-runtime_dispatch_root_va = 0x0054E226
-runtime_dispatch_root = by_va.get(runtime_dispatch_root_va)
-if (runtime_dispatch_root is None or
-        runtime_dispatch_root.get("entry_kind") != "start" or
-        int(runtime_dispatch_root.get("size", 0)) != 37 or
-        int(runtime_dispatch_root.get("num_instructions", 0)) != 7):
-    raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: target is not the recovered 37-byte/7-instruction function start")
-runtime_dispatch_instructions = sorted(
-    (ins for block in runtime_dispatch_root.get("blocks", [])
-     for ins in block.get("instructions", [])),
-    key=lambda ins: int(ins["address"]),
-)
-expected_runtime_dispatch_instructions = [
-    (0x0054E226, "68cf175300", "push"),
-    (0x0054E22B, "ff358c206401", "push"),
-    (0x0054E231, "68f0fd6300", "push"),
-    (0x0054E236, "68a4285600", "push"),
-    (0x0054E23B, "6858c05500", "push"),
-    (0x0054E240, "e8f833feff", "call"),
-    (0x0054E245, "ff25f0fd6300", "jmp"),
-]
-actual_runtime_dispatch_instructions = [
-    (int(ins["address"]), ins.get("bytes", "").lower(), ins.get("mnemonic", "").lower())
-    for ins in runtime_dispatch_instructions
-]
-runtime_dispatch_bytes = init_pe.get_data(
-    runtime_dispatch_root_va - init_image_base, 37,
-)
-expected_runtime_dispatch_bytes = bytes.fromhex(
-    "68cf175300ff358c20640168f0fd630068a42856006858c05500e8f833feffff25f0fd6300"
-)
-if (actual_runtime_dispatch_instructions != expected_runtime_dispatch_instructions or
-        runtime_dispatch_bytes != expected_runtime_dispatch_bytes):
-    raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch")
-print("RUNTIME_DISPATCH_SEED_PE_AUDIT_PASS target=0x0054E226 bytes=37 instructions=7")
+# Byte-exact audit of both runtime-observed delay-load thunks before admitting
+# them as roots. Each is a distinct 37-byte function start; neither is guessed.
+runtime_dispatch_root_specs = {
+    0x0054E201: {
+        "instructions": [
+            (0x0054E201, "6892175300", "push"),
+            (0x0054E206, "ff3590206401", "push"),
+            (0x0054E20C, "68e8fd6300", "push"),
+            (0x0054E211, "688c285600", "push"),
+            (0x0054E216, "6858c05500", "push"),
+            (0x0054E21B, "e81d34feff", "call"),
+            (0x0054E220, "ff25e8fd6300", "jmp"),
+        ],
+        "bytes": "6892175300ff359020640168e8fd6300688c2856006858c05500e81d34feffff25e8fd6300",
+    },
+    0x0054E226: {
+        "instructions": [
+            (0x0054E226, "68cf175300", "push"),
+            (0x0054E22B, "ff358c206401", "push"),
+            (0x0054E231, "68f0fd6300", "push"),
+            (0x0054E236, "68a4285600", "push"),
+            (0x0054E23B, "6858c05500", "push"),
+            (0x0054E240, "e8f833feff", "call"),
+            (0x0054E245, "ff25f0fd6300", "jmp"),
+        ],
+        "bytes": "68cf175300ff358c20640168f0fd630068a42856006858c05500e8f833feffff25f0fd6300",
+    },
+}
+if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
+    raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
+for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
+    runtime_dispatch_root = by_va.get(runtime_dispatch_root_va)
+    if (runtime_dispatch_root is None or
+            runtime_dispatch_root.get("entry_kind") != "start" or
+            int(runtime_dispatch_root.get("size", 0)) != 37 or
+            int(runtime_dispatch_root.get("num_instructions", 0)) != 7):
+        raise SystemExit(
+            f"RUNTIME_DISPATCH_SEED_FAIL: 0x{runtime_dispatch_root_va:08X} "
+            "is not the recovered 37-byte/7-instruction function start"
+        )
+    runtime_dispatch_instructions = sorted(
+        (ins for block in runtime_dispatch_root.get("blocks", [])
+         for ins in block.get("instructions", [])),
+        key=lambda ins: int(ins["address"]),
+    )
+    actual_runtime_dispatch_instructions = [
+        (int(ins["address"]), ins.get("bytes", "").lower(),
+         ins.get("mnemonic", "").lower())
+        for ins in runtime_dispatch_instructions
+    ]
+    runtime_dispatch_bytes = init_pe.get_data(
+        runtime_dispatch_root_va - init_image_base, 37,
+    )
+    expected_runtime_dispatch_bytes = bytes.fromhex(expected["bytes"])
+    if (actual_runtime_dispatch_instructions != expected["instructions"] or
+            runtime_dispatch_bytes != expected_runtime_dispatch_bytes):
+        raise SystemExit(
+            f"RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch "
+            f"at 0x{runtime_dispatch_root_va:08X}"
+        )
+    print(
+        f"RUNTIME_DISPATCH_SEED_PE_AUDIT_PASS "
+        f"target=0x{runtime_dispatch_root_va:08X} bytes=37 instructions=7"
+    )
 
 init_table_bytes = init_pe.get_data(
     crt_init_table_va - init_image_base,
