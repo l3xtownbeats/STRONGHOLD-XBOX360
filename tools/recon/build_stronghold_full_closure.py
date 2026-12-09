@@ -56,7 +56,7 @@ if runtime_indirect_manifest.get("input", {}).get("executable_sha256") != hashli
     raise SystemExit("RUNTIME_INDIRECT_SEED_FAIL: source PE hash mismatch")
 runtime_indirect_rows = runtime_indirect_manifest.get("seeds", [])
 runtime_indirect_vas = tuple(int(row["va"], 16) for row in runtime_indirect_rows)
-if runtime_indirect_vas != (0x0054E226, 0x0054E201) or len(set(runtime_indirect_vas)) != len(runtime_indirect_vas):
+if runtime_indirect_vas != (0x0054E226, 0x0054E201, 0x0053E9CA) or len(set(runtime_indirect_vas)) != len(runtime_indirect_vas):
     raise SystemExit("RUNTIME_INDIRECT_SEED_FAIL: unexpected callback target set")
 crt_seed_rows = crt_seed_manifest.get("seeds", [])
 crt_seed_vas = tuple(int(row["va"], 16) for row in crt_seed_rows)
@@ -198,7 +198,8 @@ for runtime_seed in runtime_indirect_rows:
     catalog_target_bytes = bytes.fromhex("".join(
         ins.get("bytes", "") for ins in target_instructions
     ))
-    if (target_row is None or target_row.get("entry_kind") != "start" or
+    expected_entry_kind = runtime_seed.get("entry_kind", "start")
+    if (target_row is None or target_row.get("entry_kind") != expected_entry_kind or
             int(target_row.get("size", 0)) != expected_size or
             len(expected_bytes) != expected_size or pe_target_bytes != expected_bytes or
             catalog_target_bytes != expected_bytes):
