@@ -408,7 +408,7 @@ jobs:
               0x0054042A, 0x00548F12, 0x00547BAD,
           )
           expected_crt_cleanup_vas = (0x00542897,)
-          expected_crt_epilog_vas = (0x00542891,)
+          expected_crt_epilog_vas = (0x00542891, 0x00544DA1)
           if crt_fallback_seed is None:
               raise SystemExit("CRT_SEED_FAIL: missing FlsAlloc fallback thunk")
           if tuple(int(row["va"], 16) for row in crt_init_rows) != expected_crt_init_vas:
@@ -846,10 +846,11 @@ jobs:
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
               "0x0054042A", "0x00548F12", "0x00547BAD",
-              "0x00542891", "0x00542897",
+              "0x00542891", "0x00542897", "0x00544DA1",
           ]
           expected_crt_entry_kinds = {va: "start" for va in expected_crt_vas}
           expected_crt_entry_kinds["0x00542891"] = "alias"
+          expected_crt_entry_kinds["0x00544DA1"] = "alias"
           expected_init_table = [
               "0x00000000",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
@@ -861,10 +862,10 @@ jobs:
                   crt.get("initializer_table_va") != "0x0055272C" or
                   crt.get("initializer_table_entries") != expected_init_table or
                   crt.get("cleanup_funclet_seed_vas") != ["0x00542897"] or
-                   crt.get("epilog_alias_seed_vas") != ["0x00542891"] or
+                   crt.get("epilog_alias_seed_vas") != ["0x00542891", "0x00544DA1"] or
                    not set(expected_crt_vas).issubset(safe_vas)):
               raise SystemExit("CRT_CLOSURE_GATE_FAIL: FLS fallback, .CRT$XIA roots, lock cleanup, and SEH epilog alias must be zero-TODO linked")
-          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 epilog_aliases=1 zero_todo=9")
+          print("CRT_CLOSURE_GATE_PASS flsalloc_fallback=1 init_array_roots=6 cleanup_funclets=1 epilog_aliases=2 zero_todo=10")
           PY
 
       - name: Compile only zero-TODO lifted functions as a host object
