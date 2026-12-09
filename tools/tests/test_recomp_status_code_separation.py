@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """Unsupported dispatch must not be mistaken for a normal process exit."""
 from pathlib import Path
-import re
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def macro_value(path: str, name: str) -> int:
     source = (ROOT / path).read_text(encoding="utf-8")
-    match = re.search(
-        rf"^#define++{re.escape(name)}++UINT32_C(0x([0-9A-Fa-f]+))",
-        source,
-        re.MULTILINE,
-    )
-    assert match, f"missing status definition: {name}"
-    return int(match.group(1), 16)
+    prefix = f"#define {name} "
+    for line in source.splitlines():
+        if line.startswith(prefix):
+            value = line.split("UINT32_C(", 1)[1].split(")", 1)[0]
+            return int(value, 16)
+    raise AssertionError(f"missing status definition: {name}")
 
 
 def main() -> None:
