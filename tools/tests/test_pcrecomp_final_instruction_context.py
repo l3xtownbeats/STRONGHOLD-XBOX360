@@ -41,6 +41,11 @@ def test_lowio_unwind_and_null_callback_targets_are_included() -> None:
     ):
         assert target in MODULE.TARGETS, hex(target)
 
+def test_faulting_callback_path_gets_extended_disassembly() -> None:
+    source = MODULE.__file__
+    contents = open(source, encoding="utf-8").read()
+    assert "after = 512 if target in (0x0047D010, 0x00464600, 0x00462F00) else 96" in contents
+
 
 def test_coff_optional_header_size_is_read_from_offset_16() -> None:
     base, rows, machine, magic, optional_size, nt_offset = MODULE.parse_pe(
@@ -98,6 +103,7 @@ def test_target_va_maps_to_file_offset_and_decodes_exactly() -> None:
 if __name__ == "__main__":
     test_crash_handler_is_included_in_probe_targets()
     test_lowio_unwind_and_null_callback_targets_are_included()
+    test_faulting_callback_path_gets_extended_disassembly()
     test_coff_optional_header_size_is_read_from_offset_16()
     test_truncated_section_table_fails_closed()
     test_target_va_maps_to_file_offset_and_decodes_exactly()

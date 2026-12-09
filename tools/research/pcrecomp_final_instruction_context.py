@@ -128,7 +128,8 @@ def main():
             unresolved.append(f"0x{target:08X}")
             report["targets"][f"0x{target:08X}"]={"status":"NOT_MAPPED"}
             continue
-        context=disassemble_context(md,data,image_base,sec,target,after=96)
+        after = 512 if target in (0x0047D010, 0x00464600, 0x00462F00) else 96
+        context=disassemble_context(md,data,image_base,sec,target,after=after)
         report["targets"][f"0x{target:08X}"]={
             "status":"MAPPED","section":sec["name"],"section_va_start":sec["va_start"],
             **context
