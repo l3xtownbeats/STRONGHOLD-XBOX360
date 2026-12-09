@@ -108,7 +108,7 @@ assert "tools/recon/stronghold_hd_eh3_seed_functions.json" in closure_workflow
 assert "tools/recon/stronghold_hd_shared_block_aliases.json" in closure_workflow
 assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
-assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=17 zero_todo=17" in closure_workflow
+assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=18 zero_todo=18" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=2 zero_todo=2" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
