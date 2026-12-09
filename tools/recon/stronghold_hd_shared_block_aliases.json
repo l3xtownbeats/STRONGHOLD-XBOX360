@@ -114,6 +114,26 @@
       "entry_kind": "alias"
     },
     {
+      "va": "0x0053E9CA",
+      "kind": "PE32_CRT_CALLBACK_REENTRY_ALIAS",
+      "host_va": "0x0053E993",
+      "size_bytes": 310,
+      "instruction_count": 141,
+      "bytes": "8975e433c039b8f8f063000f8491000000ff45e483c0303df000000072e781ffe8fd00000f846601000081ffe9fd00000f845a0100000fb7c750ff1500fe630085c00f84480100008d45e85057ff15ecfd630085c00f842901000068010100008d431c5650e86c55ffff33d24283c40c3955e8897b0489730c0f86f8000000807dee000f84cf0000008d75ef8a0e84c90f84c20000000fb646ff0fb6c9e9a600000068010100008d431c5650e82555ffff8b4de483c40c6bc9308975e08db108f163008975e4eb2a8a460184c074280fb63e0fb6c0eb128b45e08a80f4f0630008443b1d0fb64601473bf876ea8b7d084646803e0075d18b75e4ff45e083c608837de0048975e472e98bc7897b04c7430801000000e883fbffff6a0689430c8d43108d89fcf063005a668b31416689304140404a75f3",
+      "branch_evidence": [
+        {
+          "host_va": "0x0053E993",
+          "site_va": "0x0053E9BA",
+          "bytes": "750e",
+          "mnemonic": "jne",
+          "op_str": "0x53e9ca",
+          "target_va": "0x0053E9CA"
+        }
+      ],
+      "evidence": "The pinned PE32 CFG catalog identifies 0x0053E9CA as an exact interior alias entry (310 bytes, 141 instructions). The original callback wrapper at 0x0053E993 reaches it through the conditional branch at 0x0053E9BA (bytes 75 0E); the full alias span is byte-for-byte identical to the owner-supplied PE32.",
+      "entry_kind": "alias"
+    },
+    {
       "va": "0x0053EB00",
       "kind": "PE32_CRT_CALLBACK_SHARED_BLOCK_ALIAS",
       "host_va": "0x0053EB44",
