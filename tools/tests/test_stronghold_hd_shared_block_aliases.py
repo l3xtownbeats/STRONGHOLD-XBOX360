@@ -15,13 +15,18 @@ EXPECTED_VAS = (
     "0x0054841C", "0x0054841E", "0x00540B38",
     "0x0053E9BC", "0x0053E9C3", "0x0053ECFD", "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22",
     "0x0053EB41", "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
-    "0x00534413",
+    "0x00534413", "0x00548EA2",
 )
 EXPECTED_EXTENDED_SPANS = {
     "0x00534413": {
         "size_bytes": 47,
         "instruction_count": 15,
         "bytes": "566a00ff35401a6401ff157421550085c07516e80c9300008bf0ff158020550050e8c3920000890659e888af0000c3",
+    },
+    "0x00548EA2": {
+        "size_bytes": 16,
+        "instruction_count": 4,
+        "bytes": "c745fcfeffffff8b45e4e81865ffffc3",
     },
 }
 
