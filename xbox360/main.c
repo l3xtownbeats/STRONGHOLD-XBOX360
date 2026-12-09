@@ -911,7 +911,8 @@ static void log_full_closure_guest_context(
                 "FULL_CLOSURE_DISPATCH_TRACE ordinal=%u guest_va=0x%08X "
                 "esp=0x%08X->0x%08X ebp=0x%08X->0x%08X "
                 "gpr_before=%08X/%08X/%08X/%08X/%08X/%08X "
-                "eip_after=0x%08X eax_after=0x%08X exception=0x%08X",
+                "eip_after=0x%08X eax_after=0x%08X esi_after=0x%08X "
+                "edi_after=0x%08X exception=0x%08X",
                 (unsigned)(total - count + i),
                 (unsigned)cpu->dispatch_trace[slot],
                 (unsigned)cpu->dispatch_trace_esp_before[slot],
@@ -926,6 +927,8 @@ static void log_full_closure_guest_context(
                 (unsigned)cpu->dispatch_trace_edi_before[slot],
                 (unsigned)cpu->dispatch_trace_eip_after[slot],
                 (unsigned)cpu->dispatch_trace_eax_after[slot],
+                (unsigned)cpu->dispatch_trace_esi_after[slot],
+                (unsigned)cpu->dispatch_trace_edi_after[slot],
                 (unsigned)cpu->dispatch_trace_exception_after[slot]);
             const uint32_t trace_va = cpu->dispatch_trace[slot];
             if (trace_va == UINT32_C(0x00530960) ||
