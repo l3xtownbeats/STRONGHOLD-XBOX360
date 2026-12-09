@@ -102,6 +102,48 @@ int main(void)
         &result));
     assert(result.visible_tiles == 0u);
 
+    /* An undersized index destination also fails before either output is touched. */
+    vertices[0].x = 321.0f;
+    indices[0] = 654u;
+    assert(!stronghold_map_mesh_build(
+        &layer, 16u, 8u, 0, 0, &full_map,
+        tile_uvs, 2u, vertices,
+        (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 4u,
+        indices, 1u, &result));
+    assert(result.visible_tiles == 0u);
+    assert(result.vertex_count == 0u && result.index_count == 0u);
+    assert(vertices[0].x == 321.0f && indices[0] == 654u);
+
+    /* A null result pointer is rejected without dereferencing any other output. */
+    assert(!stronghold_map_mesh_build(
+        &layer, 16u, 8u, 0, 0, &full_map,
+        tile_uvs, 2u, vertices,
+        (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 4u,
+        indices, (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 6u,
+        NULL));
+
+    /* Degenerate UVs and inverted viewports are rejected transactionally. */
+    const StrongholdMapTileUv degenerate_uvs[2] = {
+        { 0.0f, 0.0f, 0.25f, 0.5f },
+        { 0.25f, 0.0f, 0.25f, 0.5f }
+    };
+    assert(!stronghold_map_mesh_build(
+        &layer, 16u, 8u, 0, 0, &full_map,
+        degenerate_uvs, 2u, vertices,
+        (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 4u,
+        indices, (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 6u,
+        &result));
+    const StrongholdMapViewport inverted = {
+        .left = 10, .top = 10, .right = 0, .bottom = 0
+    };
+    assert(!stronghold_map_mesh_build(
+        &layer, 16u, 8u, 0, 0, &inverted,
+        tile_uvs, 2u, vertices,
+        (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 4u,
+        indices, (size_t)STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 6u,
+        &result));
+    assert(result.visible_tiles == 0u);
+
     free(indices);
     free(vertices);
     free(tile_bytes);
