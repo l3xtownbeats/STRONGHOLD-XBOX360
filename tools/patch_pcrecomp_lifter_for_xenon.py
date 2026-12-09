@@ -192,7 +192,7 @@ REPLACEMENTS = (
     ('f" float _a = rdf32(_p), _b = rdf32(_p + 4u);"',
      'f" float _a = rdf32(c, _p), _b = rdf32(c, _p + 4u);"'),
     ('            for line in self.translate(ins, labels):\n                out.append(f"    {line:<60} /* {ins.address:08X}: {ins.mnemonic} {ins.op_str} */")\n',
-     '            for line in self.translate(ins, labels):\n                out.append(f"    {line:<60} /* {ins.address:08X}: {ins.mnemonic} {ins.op_str} */")\n            out.append("    if (c->exception_code != 0u) return;")\n'),
+     '            ins_text = ins.mnemonic\n            if ins.op_str:\n                ins_text += f" {ins.op_str}"\n            for line in self.translate(ins, labels):\n                out.append(f"    {line:<60} /* {ins.address:08X}: {ins_text} */")\n            out.append("    if (c->exception_code != 0u) return;")\n'),
 )
 
 def build():
@@ -467,10 +467,13 @@ def build():
                              0x005406E5, 0x005380F5, 0x00542706, 0x00542A3C,
                              0x00543195, 0x00544CEC, 0x00536990):
                     out.append(f"    c->eip = 0x{block_ins.address:08X}u;")
+                block_ins_text = block_ins.mnemonic
+                if block_ins.op_str:
+                    block_ins_text += f" {block_ins.op_str}"
                 for line in self.translate(block_ins, labels):
                     out.append(
                         f"    {line:<60} /* {block_ins.address:08X}: "
-                        f"{block_ins.mnemonic} {block_ins.op_str} */")
+                        f"{block_ins_text} */")
                 out.append("    if (c->exception_code != 0u) return;")
             fallthrough = recovered_fallthrough.get(block_start)
             if fallthrough is not None:
