@@ -109,9 +109,14 @@ assert "test_stronghold_hd_shared_block_aliases.py" in closure_workflow
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
 assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=12 zero_todo=12" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=1 zero_todo=1" in closure_workflow
+assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
 assert "shared_epilog_vas + shared_block_vas" in closure_lift
 assert "SHARED_BLOCK_ALIAS_FAIL" in closure_lift
+assert "runtime_dispatch_seeds = (0x0054E226,)" in closure_lift
+assert "RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch" in closure_lift
+assert '"runtime_dispatch_seed_manifest"' in closure_lift
 
 # The catalog rebuild consumes these JSON seed files. Keep seed generation
 # earlier in the same step so a cache miss cannot invoke the disassembler
