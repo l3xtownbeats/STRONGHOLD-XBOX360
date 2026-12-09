@@ -166,6 +166,7 @@ The standard diagnostic XEX reads resources below `game:/GameData/`. Use the doc
 
 ## PROJECT LINKS
 
+- [Current project snapshot — 9 December 2026](docs/PROJECT_SNAPSHOT_2026-12-09.md)
 - [Repository](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360)
 - [Main branch](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/tree/main)
 - [Actions / CI](https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions)
