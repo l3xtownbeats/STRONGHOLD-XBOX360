@@ -917,6 +917,7 @@ int main(void)
             StrongholdWin32HleContext local_context;
             StrongholdX86CpuState local_cpu;
             uint32_t get_last_error_va = 0u;
+            uint32_t is_processor_feature_present_va = 0u;
             uint32_t encode_pointer_va = 0u;
             uint32_t decode_pointer_va = 0u;
             uint32_t initialize_critical_section_and_spin_count_va = 0u;
@@ -939,6 +940,24 @@ int main(void)
             assert(local_cpu.exception_code==0u);
             assert(local_cpu.eip==return_va);
             assert(local_cpu.esp==guest_stack+4u);
+            assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==0u);
+
+            /* The guest CRT dynamically resolves this Kernel32 API during
+             * startup; verify both export discovery and stdcall execution. */
+            assert(stronghold_pe32_find_export_by_name(
+                &synthetic_memory,&synthetic_image,"IsProcessorFeaturePresent",
+                &is_processor_feature_present_va)==STRONGHOLD_PE32_EXPORT_FOUND);
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack,return_va));
+            assert(stronghold_guest_write32(
+                &synthetic_memory,guest_stack+4u,0u));
+            local_cpu.esp=guest_stack;
+            local_cpu.eip=is_processor_feature_present_va;
+            assert(stronghold_recomp_step(
+                &synthetic_dispatch,&local_cpu)==STRONGHOLD_RECOMP_DISPATCH_OK);
+            assert(local_cpu.exception_code==0u);
+            assert(local_cpu.eip==return_va);
+            assert(local_cpu.esp==guest_stack+8u);
             assert(local_cpu.gpr[STRONGHOLD_X86_EAX]==0u);
 
             /* The synthetic Kernel32 PE must expose both halves of the pair,
