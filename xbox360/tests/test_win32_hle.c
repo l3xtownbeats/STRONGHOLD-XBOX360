@@ -212,14 +212,16 @@ int main(void)
                         fls_args, 1u);
         stronghold_win32_hle_fls_alloc(&cpu);
         assert(cpu.exception_code == 0u);
-        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
+        assert(cpu.gpr[STRONGHOLD_X86_EAX] == 0u);
         assert(cpu.gpr[STRONGHOLD_X86_ESP] == fls_stack + 8u);
         assert(context.fls_diagnostics.alloc_calls == 1u);
         assert(context.fls_diagnostics.alloc_last_callback == callback);
-        assert(context.fls_diagnostics.alloc_last_result == 1u);
-        assert(context.fls_callbacks[1] == callback);
+        assert(context.fls_diagnostics.alloc_last_result == 0u);
+        assert(context.fls_callbacks[0] == callback);
+        assert(context.tls_used[0]);
+        assert(context.fls_used[0]);
 
-        fls_args[0] = 1u;
+        fls_args[0] = 0u;
         fls_args[1] = 0x02001060u;
         prepare_stdcall(&memory, &cpu, fls_stack, 0x00406018u,
                         fls_args, 2u);
@@ -227,9 +229,10 @@ int main(void)
         assert(cpu.exception_code == 0u);
         assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
         assert(context.fls_diagnostics.set_calls == 1u);
-        assert(context.tls_threads[0].values[1] == 0x02001060u);
+        assert(context.tls_threads[0].fls_values[0] == 0x02001060u);
+        assert(context.tls_threads[0].values[0] == 0x12345678u);
 
-        fls_args[0] = 1u;
+        fls_args[0] = 0u;
         prepare_stdcall(&memory, &cpu, fls_stack, 0x0040601Cu,
                         fls_args, 1u);
         stronghold_win32_hle_fls_get_value(&cpu);
@@ -243,10 +246,11 @@ int main(void)
         assert(cpu.exception_code == 0u);
         assert(cpu.gpr[STRONGHOLD_X86_EAX] == 1u);
         assert(context.fls_diagnostics.free_calls == 1u);
-        assert(context.fls_diagnostics.free_last_index == 1u);
+        assert(context.fls_diagnostics.free_last_index == 0u);
         assert(context.fls_diagnostics.free_last_result == 1u);
-        assert(!context.tls_used[1]);
-        assert(context.fls_callbacks[1] == 0u);
+        assert(context.tls_used[0]);
+        assert(!context.fls_used[0]);
+        assert(context.fls_callbacks[0] == 0u);
     }
 
     /* CRT's dynamic DecodePointer bootstrap requires a reversible guest
