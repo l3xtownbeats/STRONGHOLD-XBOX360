@@ -72,7 +72,8 @@ enum {
     STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY = 64u,
     STRONGHOLD_X86_FS_WRITE_TRACE_CAPACITY = 32u,
     STRONGHOLD_X86_FS_READ_TRACE_CAPACITY = 32u,
-    STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY = 512u
+    STRONGHOLD_X86_SEH_STORE_TRACE_CAPACITY = 512u,
+    STRONGHOLD_X86_DISPATCH_TRACE_STACK_WORDS = 8u
 };
 
 typedef struct {
@@ -166,9 +167,15 @@ typedef struct StrongholdX86CpuState {
     uint32_t dispatch_trace_esp_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_ebp_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_eip_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
-    uint32_t dispatch_trace_eax_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_eax_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_ecx_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_edx_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_ebx_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_esi_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
+    uint32_t dispatch_trace_edi_before[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_stack_words_before[
-        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY][3];
+        STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY]
+        [STRONGHOLD_X86_DISPATCH_TRACE_STACK_WORDS];
     uint32_t dispatch_trace_stack_read_mask_before[
         STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];
     uint32_t dispatch_trace_exception_after[STRONGHOLD_X86_DISPATCH_TRACE_CAPACITY];

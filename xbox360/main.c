@@ -910,6 +910,7 @@ static void log_full_closure_guest_context(
             xsdk_log_write(
                 "FULL_CLOSURE_DISPATCH_TRACE ordinal=%u guest_va=0x%08X "
                 "esp=0x%08X->0x%08X ebp=0x%08X->0x%08X "
+                "gpr_before=%08X/%08X/%08X/%08X/%08X/%08X "
                 "eip_after=0x%08X eax_after=0x%08X exception=0x%08X",
                 (unsigned)(total - count + i),
                 (unsigned)cpu->dispatch_trace[slot],
@@ -917,9 +918,44 @@ static void log_full_closure_guest_context(
                 (unsigned)cpu->dispatch_trace_esp_after[slot],
                 (unsigned)cpu->dispatch_trace_ebp_before[slot],
                 (unsigned)cpu->dispatch_trace_ebp_after[slot],
+                (unsigned)cpu->dispatch_trace_eax_before[slot],
+                (unsigned)cpu->dispatch_trace_ecx_before[slot],
+                (unsigned)cpu->dispatch_trace_edx_before[slot],
+                (unsigned)cpu->dispatch_trace_ebx_before[slot],
+                (unsigned)cpu->dispatch_trace_esi_before[slot],
+                (unsigned)cpu->dispatch_trace_edi_before[slot],
                 (unsigned)cpu->dispatch_trace_eip_after[slot],
                 (unsigned)cpu->dispatch_trace_eax_after[slot],
                 (unsigned)cpu->dispatch_trace_exception_after[slot]);
+            const uint32_t trace_va = cpu->dispatch_trace[slot];
+            if (trace_va == UINT32_C(0x00530960) ||
+                trace_va == UINT32_C(0x00536003) ||
+                trace_va == UINT32_C(0x00543195) ||
+                trace_va == UINT32_C(0x00542A3C) ||
+                trace_va == UINT32_C(0x00542706)) {
+                const uint32_t mask =
+                    cpu->dispatch_trace_stack_read_mask_before[slot];
+                xsdk_log_write(
+                    "FULL_CLOSURE_CALL_ABI va=0x%08X esp=0x%08X "
+                    "eax=0x%08X esi=0x%08X edi=0x%08X "
+                    "stack_mask=0x%02X "
+                    "w0=%08X w1=%08X w2=%08X w3=%08X "
+                    "w4=%08X w5=%08X w6=%08X w7=%08X",
+                    (unsigned)trace_va,
+                    (unsigned)cpu->dispatch_trace_esp_before[slot],
+                    (unsigned)cpu->dispatch_trace_eax_before[slot],
+                    (unsigned)cpu->dispatch_trace_esi_before[slot],
+                    (unsigned)cpu->dispatch_trace_edi_before[slot],
+                    (unsigned)mask,
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][0],
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][1],
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][2],
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][3],
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][4],
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][5],
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][6],
+                    (unsigned)cpu->dispatch_trace_stack_words_before[slot][7]);
+            }
             if (cpu->dispatch_trace[slot] == UINT32_C(0x0053F2E0)) {
                 const uint32_t stack_mask =
                     cpu->dispatch_trace_stack_read_mask_before[slot];
