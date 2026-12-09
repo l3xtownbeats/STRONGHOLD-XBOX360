@@ -11,6 +11,19 @@
 
 > Screenshot: Stronghold HD gameplay image from the LaunchBox Games Database. The image is original game material and is shown for project presentation; it is not a screenshot of this port running on Xbox 360.
 
+## Live verification — 2026-12-09
+
+**Main branch head:** `4f4ebe6517d278f58cac73a99f1f08f473f55629`.
+
+| Current check | Result | Acceptance boundary |
+|---|---|---|
+| Fast Track run 5752 (`48333276930`) | **SUCCESS** — host regression tests, GCC static analysis, R101 source-safety gate, pinned XSDK/XEX2 build, and the diagnostic Xenia Canary smoke passed. | Proves the current diagnostic native build and its mandatory checks; it does not prove original guest gameplay. |
+| Mission 1 build run 776 (`48333276755`) | **SUCCESS** — Xenon XEX2 compilation and Aurora folder packaging completed. | The generated package is explicitly a MAP-preview developer build: `RTS_HOST=NOT_ATTACHED`; original AI, economy, construction, units, pathfinding and combat are not connected. Artifact upload is skipped for this public repository, so this run does not provide a downloadable XEX. |
+| Direct-call closure run 568 (`48333276813`) | **IN PROGRESS** — currently at PE32 shared branch-block alias validation; source archive, exact PE32 extraction/import audit, EH3 metadata/seed checks and CFG catalog preparation have passed. | PPC closure compilation and full original-guest Xenia boot have not yet run in this attempt. |
+| Controller integration PR #113 | **MERGED** — V8 mouse-parity controller core and its host regression coverage are in `main`. | Original guest camera-tool/minimap and real selection, build, move, work and attack callbacks still require runtime integration; a complete controller-only mission is not accepted. |
+
+The latest mainline changes also pin byte-verified CRT CALL-return continuation evidence at `0x0053E9C3` and `0x0053ECFD`. These are control-flow/catalog improvements, not proof that the original guest has booted into a playable mission. Preserve this distinction in all release reports.
+
 ## Project at a glance
 
 | Item | Target / implementation |
@@ -58,7 +71,7 @@ Input pipeline: `XamInputGetState` → normalized gamepad sample → masked V6 s
 
 ## Current status — engineering audit updated 2026-12-09
 
-**Full-port requirement:** preserve the complete Stronghold HD game and its owner-estimated ~800 MB original content corpus. The 851,968-byte standard XEX is diagnostic only, not a playable release. The latest known PCRecomp runtime fault is an access violation at guest EIP `0x0053F3E0`; its disassembly is the immediate investigation target. The full-port research matrix, candidate-port audit framework, modern tooling strategy and milestone gates are documented in [`docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md`](docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md). The survey is a structured plan; repository-level audits of every Reddit-listed project are not yet complete.
+**Full-port requirement:** preserve the complete Stronghold HD game and its owner-estimated ~800 MB original content corpus. The 851,968-byte standard XEX is diagnostic only, not a playable release. The earlier guest stop at `0x0053F3E0` is a historical checkpoint; later mainline commits added byte-verified CRT CALL-return continuation evidence at `0x0053E9C3` and `0x0053ECFD`. The current closure rerun is still pending its full guest-boot result, as recorded above. The full-port research matrix, candidate-port audit framework, modern tooling strategy and milestone gates are documented in [`docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md`](docs/XBOX360_PORTING_TECHNOLOGY_SURVEY_2026-12-09.md). The survey is a structured plan; repository-level audits of every Reddit-listed project are not yet complete.
 
 ## Current status — verified 2026-12-06
 
