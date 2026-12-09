@@ -28,6 +28,8 @@ def main() -> None:
         "labels.add(block_start)",
         'out.append(f"L_{block_start:08X}:")',
         "fallthrough = recovered_fallthrough.get(block_start)",
+        "ins_text = ins.mnemonic",
+        "block_ins_text = block_ins.mnemonic",
         'out.append(f"    goto L_{fallthrough:08X};")',
     )
     missing = [needle for needle in required if needle not in generated]
