@@ -2565,8 +2565,10 @@ static volatile uint32_t *runtime_gpu_frame_clock_slot(
 
 static bool runtime_gpu_frame_clock_written(volatile const uint32_t *slot)
 {
-    return slot[0] != STRONGHOLD_GPU_PROFILE_UNWRITTEN ||
-        slot[2] != STRONGHOLD_GPU_PROFILE_UNWRITTEN;
+    /* XSDK writes high/low/high. Seeing only one high word can be a partial
+     * DMA write; the low word itself is not a sentinel because 0xFFFFFFFF is
+     * a valid value immediately before the counter wraps. */
+    return stronghold_gpu_clock_high_words_complete(slot[0], slot[2]);
 }
 
 static void runtime_gpu_frame_profile_open(StrongholdGpuFrameProfiler *profiler)

@@ -8,7 +8,8 @@ labelled with that workload and must not be presented as gameplay benchmarks.
 
 ## Measurements emitted by the XEX
 
-Each completed one-second frame window logs:
+Each completed one-second frame window logs. Stage percentile values use a bounded 64-sample ring (the full sample
+count and average still cover the whole report window), keeping the per-frame profiler allocation-free:
 
 - PERF_FRAME_WINDOW: FPS in milli-FPS, average frame time, p95/p99 (1 ms histogram buckets), maximum frame time and
   frames over 50 ms.
@@ -18,7 +19,9 @@ Each completed one-second frame window logs:
   and system/XAM draws.
 - PERF_PRESENT_WINDOW: vblanks, flips, missed vblanks, late flips, longest front-buffer acquire wait and system frames.
 - PERF_GPU_WINDOW (only when the CMake option is enabled): GPU-clock duration around draw/submit/present work, plus
-  sample count and dropped samples.
+  sample count and dropped samples. A timestamp is consumed only after both high-word writes of XSDK's
+  high/low/high sequence are visible; the low word is not used as a completion sentinel because 0xFFFFFFFF is valid
+  immediately before wrap.
 
 The GPU timestamp option is deliberately OFF by default. It uses XSDK's hardware clock with idle timestamp boundaries,
 matching the technique used by Vulkan4Xenon's profiler. Those boundaries can serialize GPU work, so use a dedicated

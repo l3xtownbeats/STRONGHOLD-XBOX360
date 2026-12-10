@@ -10,6 +10,13 @@ int main(void)
     assert(stronghold_frame_ticks_to_us(1995u) == 4u);
     assert(stronghold_frame_ticks_to_us(498750000u) == 1000000u);
 
+    assert(!stronghold_gpu_clock_high_words_complete(UINT32_MAX, UINT32_MAX));
+    assert(!stronghold_gpu_clock_high_words_complete(0u, UINT32_MAX));
+    assert(!stronghold_gpu_clock_high_words_complete(UINT32_MAX, 0u));
+    assert(stronghold_gpu_clock_high_words_complete(0u, 0u));
+    /* A high-word transition is valid when the 32-bit low counter wraps. */
+    assert(stronghold_gpu_clock_high_words_complete(4u, 5u));
+
     StrongholdFrameProfile profile;
     StrongholdFrameReport report = {0};
     stronghold_frame_profile_init(&profile, 100u);
@@ -65,6 +72,22 @@ int main(void)
     assert(begin->average_us == 933u);
     assert(begin->p95_us == 960u);
     assert(strcmp(stronghold_frame_stage_name(STRONGHOLD_FRAME_STAGE_DRAW), "cpu_draw") == 0);
-    puts("PASS: frame profiler reports FPS, freeze counts and per-stage p50/p95/max timings");
+
+    /* A window retains the latest 64 values for percentiles but averages all samples. */
+    stronghold_frame_profile_init(&profile, 0u);
+    for (uint32_t i = 1u; i <= 65u; ++i)
+        stronghold_frame_profile_stage_record(
+            &profile, STRONGHOLD_FRAME_STAGE_INPUT, i);
+    assert(stronghold_frame_profile_record(&profile, 1000000u, &report));
+    const StrongholdFrameStageReport *const wrapped =
+        &report.stages[STRONGHOLD_FRAME_STAGE_INPUT];
+    assert(wrapped->samples == 65u);
+    assert(wrapped->average_us == 33u);
+    assert(wrapped->median_us == 33u);
+    assert(wrapped->p95_us == 62u);
+    assert(wrapped->p99_us == 65u);
+    assert(wrapped->max_us == 65u);
+
+    puts("PASS: frame profiler reports FPS, freeze counts, per-stage percentiles and safe GPU timestamp readiness");
     return 0;
 }

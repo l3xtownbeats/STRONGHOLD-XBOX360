@@ -60,6 +60,12 @@ typedef struct {
     StrongholdFrameStageReport stages[STRONGHOLD_FRAME_STAGE_COUNT];
 } StrongholdFrameReport;
 
+/* XSDK stores a GPU clock sample as high/low/high. Both high-word writes
+ * must land before consuming it; the low word may validly be UINT32_MAX. */
+bool stronghold_gpu_clock_high_words_complete(
+    uint32_t high_before,
+    uint32_t high_after);
+
 uint64_t stronghold_frame_ticks_to_us(uint64_t ticks);
 
 const char *stronghold_frame_stage_name(StrongholdFrameStage stage);
