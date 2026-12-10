@@ -379,7 +379,7 @@ jobs:
               raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT function roots {crt_starts!r}")
           # Xenia run 48623238569 observed the CRT/FLS callback adjustor thunk at 0x005516E0.
           # Include it in the function-root seed set so the exact CFG catalog is rebuilt.
-          function_starts = starts + crt_starts + cpp_init_starts + ["0x005516E0"]
+          function_starts = starts + crt_starts + cpp_init_starts + ["0x005516E0", "0x005516D0"]
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
           print(f"CRT_CPP_INIT_TABLE_SEED_PASS slots=259 runtime_roots={len(cpp_init_starts)}")
@@ -574,16 +574,16 @@ jobs:
           expected_runtime_dispatch_vas = [
               "0x0054E201", "0x0054E226", "0x00550E66", "0x004D3FA0",
               "0x00551784", "0x00458150", "0x00551770", "0x00551760", "0x004548A0", "0x00551750",
-              "0x00551740", "0x00408750", "0x004083A0", "0x00551730", "0x00551720", "0x00551710", "0x00551700", "0x005516F0", "0x005516E0",
+              "0x00551740", "0x00408750", "0x004083A0", "0x00551730", "0x00551720", "0x00551710", "0x00551700", "0x005516F0", "0x005516E0", "0x005516D0",
           ]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
-          if (runtime_dispatch.get("seed_count") != 19 or
+          if (runtime_dispatch.get("seed_count") != 20 or
                   runtime_dispatch_vas != expected_runtime_dispatch_vas or
                   any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
               raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: all observed delay-load, TLS, CRT callback, adjustor-thunk, branch-veneer and JMP-target functions must be zero-TODO lifted")
-          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=19 zero_todo=19")
+          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=20 zero_todo=20")
           cpp_table = d.get("crt_cpp_init_table_manifest", {})
           cpp_vas = cpp_table.get("seed_vas", [])
           cpp_kinds = cpp_table.get("entry_kinds", {})
