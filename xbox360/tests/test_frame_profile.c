@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 int main(void)
 {
@@ -34,6 +35,29 @@ int main(void)
     assert(report.max_frame_us == 950000u);
 
     assert(!stronghold_frame_profile_record(&profile, 1u, &report));
-    puts("PASS: fixed-cost frame profiler reports FPS and >50ms freezes");
+    stronghold_frame_profile_init(&profile, 0u);
+    for (uint32_t i = 1u; i <= 60u; ++i) {
+        stronghold_frame_profile_stage_record(
+            &profile, STRONGHOLD_FRAME_STAGE_INPUT, 100u + i);
+        if ((i % 6u) == 0u)
+            stronghold_frame_profile_stage_record(
+                &profile, STRONGHOLD_FRAME_STAGE_PRESENT_BEGIN, 900u + i);
+        const uint64_t now = (uint64_t)i * 16667u;
+        (void)stronghold_frame_profile_record(&profile, now, &report);
+    }
+    const StrongholdFrameStageReport *const input =
+        &report.stages[STRONGHOLD_FRAME_STAGE_INPUT];
+    assert(input->samples == 60u);
+    assert(input->average_us == 130u);
+    assert(input->median_us == 131u);
+    assert(input->p95_us == 157u);
+    assert(input->max_us == 160u);
+    const StrongholdFrameStageReport *const begin =
+        &report.stages[STRONGHOLD_FRAME_STAGE_PRESENT_BEGIN];
+    assert(begin->samples == 10u);
+    assert(begin->average_us == 930u);
+    assert(begin->p95_us == 960u);
+    assert(strcmp(stronghold_frame_stage_name(STRONGHOLD_FRAME_STAGE_DRAW), "cpu_draw") == 0);
+    puts("PASS: frame profiler reports FPS, freeze counts and per-stage p50/p95/max timings");
     return 0;
 }
