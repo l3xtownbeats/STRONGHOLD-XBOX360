@@ -66,7 +66,6 @@ set(STRONGHOLD_SOURCES
   terrain_mesh.c
   terrain_xenos.c
   xenos_draw.c
-  frame_profile.c
   monotonic_clock.c
   resource_budget.c
   camera.c
@@ -173,7 +172,10 @@ target_compile_options(StrongholdHD PRIVATE -Wall -Wextra -Werror)
 option(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS
   "Enable serialized Xenos GPU clock samples for performance profiling" OFF)
 if(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS)
-  target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS=1)
+  target_sources(StrongholdHD PRIVATE frame_profile.c)
+  target_compile_definitions(StrongholdHD PRIVATE
+    STRONGHOLD_ENABLE_FRAME_PROFILE=1
+    STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS=1)
 endif()
 
 # Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.
@@ -189,12 +191,12 @@ xsdk_add_xex(
   VERSION 0.2.0.0
 )
 
-# A separate opt-in profiling XEX compiles the serialized GPU timestamp path.
-# It is never staged into the normal Aurora package or used as the release XEX.
+# A separate opt-in profiling XEX compiles CPU stage metrics and serialized GPU
+# timestamps. Neither profiler is linked into the normal XEX by default.
 option(STRONGHOLD_BUILD_PERF_PROFILE
   "Build a separate XEX with diagnostic Xenos GPU timestamps" OFF)
 if(STRONGHOLD_BUILD_PERF_PROFILE)
-  add_executable(StrongholdHDPerfProfile ${STRONGHOLD_SOURCES})
+  add_executable(StrongholdHDPerfProfile ${STRONGHOLD_SOURCES} frame_profile.c)
   stronghold_enable_experimental_startup_abi(StrongholdHDPerfProfile)
   set_target_properties(StrongholdHDPerfProfile PROPERTIES
     OUTPUT_NAME "StrongholdHDPerfProfile" C_STANDARD 17 C_EXTENSIONS ON)
@@ -203,6 +205,7 @@ if(STRONGHOLD_BUILD_PERF_PROFILE)
     STRONGHOLD_XSDK_TARGET=1
     STRONGHOLD_MISSION1_BOOT=1
     STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW=1
+    STRONGHOLD_ENABLE_FRAME_PROFILE=1
     STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS=1)
   xsdk_add_shaders(StrongholdHDPerfProfile tgx.vert tgx.frag)
   xsdk_add_xex(
@@ -221,11 +224,14 @@ endif()
 # XEX retains the XSDK hardware display and vblank presentation path.
 option(STRONGHOLD_BUILD_XENIA_PROFILE "Build the isolated offscreen Xenia telemetry title" OFF)
 if(STRONGHOLD_BUILD_XENIA_PROFILE)
-  add_executable(StrongholdXeniaProfile ${STRONGHOLD_SOURCES})
+  add_executable(StrongholdXeniaProfile ${STRONGHOLD_SOURCES} frame_profile.c)
   stronghold_enable_experimental_startup_abi(StrongholdXeniaProfile)
   set_target_properties(StrongholdXeniaProfile PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
   target_compile_options(StrongholdXeniaProfile PRIVATE -Wall -Wextra -Werror)
-  target_compile_definitions(StrongholdXeniaProfile PRIVATE STRONGHOLD_XENIA_PROFILE=1 STRONGHOLD_DIAGNOSTIC_INPUT=1)
+  target_compile_definitions(StrongholdXeniaProfile PRIVATE
+    STRONGHOLD_XENIA_PROFILE=1
+    STRONGHOLD_DIAGNOSTIC_INPUT=1
+    STRONGHOLD_ENABLE_FRAME_PROFILE=1)
   xsdk_add_shaders(StrongholdXeniaProfile tgx.vert tgx.frag)
   xsdk_add_xex(
     StrongholdXeniaProfile
