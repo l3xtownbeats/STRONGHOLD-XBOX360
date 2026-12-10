@@ -22,6 +22,7 @@ python3 tools/tests/test_full_closure_boot_policy.py
 python3 tools/tests/test_stronghold_hd_shared_epilog_aliases.py
 python3 tools/tests/test_full_closure_call_abi_diagnostics.py
 python3 tools/tests/test_full_closure_post_dispatch_registers.py
+python3 tools/tests/test_runtime_log_fallback.py
 python3 tools/tests/test_live_hle_import_coverage_ordinals.py
 
 # Generated PCRecomp FS: accesses must use the bounded CPU helpers, not
