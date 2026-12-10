@@ -62,6 +62,11 @@ typedef struct {
 
 uint64_t stronghold_frame_ticks_to_us(uint64_t ticks);
 
+/* A timestamp is complete only after all queued high/low/high words landed. */
+bool stronghold_frame_clock_sample_complete(
+    volatile const uint32_t *clock_words,
+    uint32_t unwritten_word);
+
 const char *stronghold_frame_stage_name(StrongholdFrameStage stage);
 
 void stronghold_frame_profile_init(StrongholdFrameProfile *profile, uint64_t now_us);

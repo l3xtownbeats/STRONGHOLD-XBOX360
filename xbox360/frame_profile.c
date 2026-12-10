@@ -18,6 +18,16 @@ static const char *const stage_names[STRONGHOLD_FRAME_STAGE_COUNT] = {
     "gpu_wait"
 };
 
+bool stronghold_frame_clock_sample_complete(
+    volatile const uint32_t *clock_words,
+    uint32_t unwritten_word)
+{
+    return clock_words != NULL &&
+        clock_words[0] != unwritten_word &&
+        clock_words[1] != unwritten_word &&
+        clock_words[2] != unwritten_word;
+}
+
 uint64_t stronghold_frame_ticks_to_us(uint64_t ticks)
 {
     return (ticks / 1995u) * 4u + ((ticks % 1995u) * 4u) / 1995u;

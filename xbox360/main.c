@@ -2565,8 +2565,8 @@ static volatile uint32_t *runtime_gpu_frame_clock_slot(
 
 static bool runtime_gpu_frame_clock_written(volatile const uint32_t *slot)
 {
-    return slot[0] != STRONGHOLD_GPU_PROFILE_UNWRITTEN ||
-        slot[2] != STRONGHOLD_GPU_PROFILE_UNWRITTEN;
+    return stronghold_frame_clock_sample_complete(
+        slot, STRONGHOLD_GPU_PROFILE_UNWRITTEN);
 }
 
 static void runtime_gpu_frame_profile_open(StrongholdGpuFrameProfiler *profiler)

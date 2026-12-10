@@ -7,6 +7,16 @@
 
 int main(void)
 {
+    assert(stronghold_frame_clock_sample_complete(NULL, UINT32_MAX) == false);
+    uint32_t clock_words[3] = {UINT32_MAX, UINT32_MAX, UINT32_MAX};
+    assert(!stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
+    clock_words[0] = 0x12345678u;
+    assert(!stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
+    clock_words[2] = 0x12345678u;
+    assert(!stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
+    clock_words[1] = 0x9ABCDEF0u;
+    assert(stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
+
     assert(stronghold_frame_ticks_to_us(1995u) == 4u);
     assert(stronghold_frame_ticks_to_us(498750000u) == 1000000u);
 
