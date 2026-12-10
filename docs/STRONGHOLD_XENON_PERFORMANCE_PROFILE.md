@@ -23,11 +23,12 @@ Each completed one-second frame window logs:
   work, sample count and dropped samples.
 
 The GPU timestamp option is deliberately OFF for the primary StrongholdHD XEX. Fast Track builds a separate
-StrongholdHDPerfProfile XEX with this option enabled; it is not staged or published. It uses XSDK's hardware clock with
-idle timestamp boundaries, matching Vulkan4Xenon's profiler technique. The writeback is a high/low/high triple and a
-sample is complete only after both high words arrive; the low word is not a sentinel because 0xFFFFFFFF is valid
-immediately before wrap. Those boundaries can serialize GPU work, so use that dedicated diagnostic build when gathering
-GPU timings; do not infer production frame pacing from that build alone.
+StrongholdHDPerfProfile XEX with this option enabled; it is never staged in the Aurora folder or included in a release.
+For a private repository, CI uploads it as a separate short-lived Actions artifact for manual FreeBoot profiling. It uses
+XSDK's hardware clock with idle timestamp boundaries, matching Vulkan4Xenon's profiler technique. The writeback is a
+high/low/high triple and a sample is complete only after both high words arrive; the low word is not a sentinel because
+0xFFFFFFFF is valid immediately before wrap. Those boundaries can serialize GPU work, so use that dedicated diagnostic
+build when gathering GPU timings; do not infer production frame pacing from that build alone.
 
 ## Measurement protocol
 
@@ -58,7 +59,7 @@ solely to reduce bytes: compare reference images, transparency, edge blocks and 
 
 ## Memory and threading policy
 
-- Keep large CPU allocations 16-byte aligned; the pinned XSDK newlib revision is being updated to its VMX-safe allocator.
+- Keep large CPU allocations 16-byte aligned; the pinned XSDK newlib revision provides its VMX-safe 16-byte malloc alignment.
 - Xenos GPU allocations consume 64 KiB pages. Pool small GPU buffers into a few persistent allocations rather than
   creating many tiny independent allocations.
 - Never write a vertex/index/texture range while queued GPU work may still read it; use fences at ownership boundaries.
