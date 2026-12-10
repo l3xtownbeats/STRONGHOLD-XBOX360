@@ -133,7 +133,8 @@ env:
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
 
 concurrency:
-  group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}
+  # Isolate each commit so a stale runner for an older SHA cannot block fresh evidence.
+  group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
