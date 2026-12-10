@@ -208,7 +208,9 @@ print("PASS: Xenia 14-second survival precedes and validates forced timeout shut
 closure_workflow = Path(
     ".github/workflows/pcrecomp-startup-closure-lift.yml"
 ).read_text(encoding="utf-8")
-assert "group: stronghold-hd111-direct-call-closure-lift" in closure_workflow
+assert "group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}-${{ github.sha }}" in closure_workflow, (
+    "full-closure runs must be isolated by commit so a stale run cannot block fresh evidence"
+)
 assert "cancel-in-progress: false" in closure_workflow, (
     "full-closure lift evidence must not be cancelled by a later push"
 )
