@@ -377,7 +377,9 @@ jobs:
               raise SystemExit(f"EH3_SEED_FAIL: expected 105 aliases + 4 function starts; got {len(aliases)} + {len(starts)}")
           if crt_starts != expected_crt_starts:
               raise SystemExit(f"CRT_SEED_FAIL: unexpected CRT function roots {crt_starts!r}")
-          function_starts = starts + crt_starts + cpp_init_starts
+          # Xenia run 48623238569 observed the CRT/FLS callback adjustor thunk at 0x005516E0.
+          # Include it in the function-root seed set so the exact CFG catalog is rebuilt.
+          function_starts = starts + crt_starts + cpp_init_starts + ["0x005516E0"]
           if len(set(function_starts)) != len(function_starts):
               raise SystemExit("CRT_SEED_FAIL: duplicate function root")
           print(f"CRT_CPP_INIT_TABLE_SEED_PASS slots=259 runtime_roots={len(cpp_init_starts)}")
