@@ -820,9 +820,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      # The timestamp-enabled binary is a private diagnostic only. It is
-      # never included in the Aurora folder or any public release asset.
-      - name: Upload optional GPU profile XEX (private diagnostic artifact only)
+      # The CPU/GPU profile binary is private diagnostic only. It is never
+      # included in the Aurora folder or any public release asset.
+      - name: Upload optional CPU/GPU profile XEX (private diagnostic artifact only)
         if: ${{ success() && github.event.repository.private == true }}
         uses: actions/upload-artifact@v4
         with:
