@@ -6,9 +6,16 @@ This change adds measurement before optimization. The current XEX is an incremen
 probe; it is not yet a playable Stronghold campaign. Results from the diagnostic viewer or an isolated Xenia run must be
 labelled with that workload and must not be presented as gameplay benchmarks.
 
-## Measurements emitted by the XEX
+## Measurement streams and target isolation
 
-Each completed one-second frame window logs:
+The default `StrongholdHD.xex` does not compile or link `frame_profile.c`; CPU frame-percentile and stage-timer calls are
+compiled out. This keeps instrumentation clock reads, profiler state and per-window telemetry out of the normal title.
+
+The opt-in `StrongholdHDPerfProfile.xex` contains CPU frame/stage profiling and the serialized Xenos GPU timestamp
+path. `StrongholdXeniaProfile.xex` contains CPU frame/stage profiling for offscreen emulator diagnostics, without the
+hardware GPU timestamp boundaries. The normal Aurora package stages only `StrongholdHD.xex`.
+
+Each completed one-second frame window in a profile-enabled diagnostic XEX logs:
 
 - PERF_FRAME_WINDOW: FPS in milli-FPS, average/median/p95/p99/max frame time and frames over 50 ms. Whole-frame
   percentile values use a fixed 64-sample ring and nearest-rank p50/p95/p99.
@@ -23,9 +30,12 @@ Each completed one-second frame window logs:
   work, sample count and dropped samples.
 
 The GPU timestamp option is deliberately OFF for the primary StrongholdHD XEX. Fast Track builds a separate
-StrongholdHDPerfProfile XEX with this option enabled; it is never staged in the Aurora folder or included in a release.
-For a private repository, CI uploads it as a separate short-lived Actions artifact for manual FreeBoot profiling. It uses
-XSDK's hardware clock with idle timestamp boundaries, matching Vulkan4Xenon's profiler technique. The writeback is a
+StrongholdHDPerfProfile XEX with both `STRONGHOLD_ENABLE_FRAME_PROFILE` and
+`STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS` enabled; it is never staged in the Aurora folder or included in a release.
+For a private repository, CI uploads it as a separate short-lived Actions artifact for manual FreeBoot profiling. A
+manual build can opt the primary target into both modules by setting `STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS=ON`;
+do not use that diagnostic configuration as the release build. The profile target uses XSDK's hardware clock with idle
+timestamp boundaries, matching Vulkan4Xenon's profiler technique. The writeback is a
 high/low/high triple and a sample is complete only after both high words arrive; the low word is not a sentinel because
 0xFFFFFFFF is valid immediately before wrap. Those boundaries can serialize GPU work, so use that dedicated diagnostic
 build when gathering GPU timings; do not infer production frame pacing from that build alone.
