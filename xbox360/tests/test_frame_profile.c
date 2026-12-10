@@ -65,6 +65,25 @@ int main(void)
     assert(begin->average_us == 933u);
     assert(begin->p95_us == 960u);
     assert(strcmp(stronghold_frame_stage_name(STRONGHOLD_FRAME_STAGE_DRAW), "cpu_draw") == 0);
-    puts("PASS: frame profiler reports FPS, freeze counts and per-stage p50/p95/max timings");
+
+    /* A 70-sample stage window retains the newest 64 for percentiles while
+     * average/max still cover all 70 samples in the reporting window. */
+    stronghold_frame_profile_init(&profile, 0u);
+    for (uint32_t i = 1u; i <= 70u; ++i)
+        stronghold_frame_profile_stage_record(
+            &profile, STRONGHOLD_FRAME_STAGE_INPUT, i);
+    for (uint32_t i = 1u; i <= 60u; ++i)
+        (void)stronghold_frame_profile_record(
+            &profile, (uint64_t)i * 16667u, &report);
+    const StrongholdFrameStageReport *const wrapped =
+        &report.stages[STRONGHOLD_FRAME_STAGE_INPUT];
+    assert(wrapped->samples == 70u);
+    assert(wrapped->average_us == 35u);
+    assert(wrapped->median_us == 38u);
+    assert(wrapped->p95_us == 67u);
+    assert(wrapped->p99_us == 70u);
+    assert(wrapped->max_us == 70u);
+
+    puts("PASS: frame profiler reports FPS, freezes, exact stage percentiles and 64-sample ring wrap");
     return 0;
 }
