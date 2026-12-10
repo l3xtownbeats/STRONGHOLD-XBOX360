@@ -116,7 +116,7 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=23 zero_todo=23" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=24 zero_todo=24" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -162,11 +162,13 @@ assert "0x00551700:" in runtime_root_specs
 assert "0x005516F0:" in runtime_root_specs
 assert "0x005516E0:" in runtime_root_specs
 assert "0x005516A0:" in runtime_root_specs
+assert "0x00551690:" in runtime_root_specs
 for callback_va, callback_bytes, branch_va, branch_bytes in (
     ("0x005516D0", "b9c0d8c700e9c6adf0ff", "0x005516D5", "e9c6adf0ff"),
     ("0x005516C0", "b9f80d5c01e9d6adf0ff", "0x005516C5", "e9d6adf0ff"),
     ("0x005516B0", "b9e06eae00e9e6adf0ff", "0x005516B5", "e9e6adf0ff"),
     ("0x005516A0", "b938a9a100e9f6adf0ff", "0x005516A5", "e9f6adf0ff"),
+    ("0x00551690", "b9f09b8800e906aef0ff", "0x00551695", "e906aef0ff"),
 ):
     row_start = runtime_root_specs.index(f"{callback_va}: {{")
     row_end = runtime_root_specs.find("\n    },", row_start)
@@ -243,7 +245,7 @@ assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
 assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=23 zero_todo=23" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=24 zero_todo=24" in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
