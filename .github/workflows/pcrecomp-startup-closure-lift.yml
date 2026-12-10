@@ -253,7 +253,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/closure/catalog-cache
-          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-v1
+          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa-v1
       - name: Prepare exact PE32 CFG catalog
         shell: bash
         run: |
@@ -472,7 +472,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: build/closure/catalog-cache
-          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-v1
+          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa-v1
 
       - name: Verify PE32 shared branch-block aliases against CFG and original bytes
         shell: bash
