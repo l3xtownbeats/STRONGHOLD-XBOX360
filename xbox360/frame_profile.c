@@ -22,9 +22,11 @@ bool stronghold_frame_clock_sample_complete(
     volatile const uint32_t *clock_words,
     uint32_t unwritten_word)
 {
+    /* XSDK writes high/low/high. Both high words must be present. The low
+     * word is not a completion marker: UINT32_MAX is valid immediately before
+     * the 32-bit counter wraps. */
     return clock_words != NULL &&
         clock_words[0] != unwritten_word &&
-        clock_words[1] != unwritten_word &&
         clock_words[2] != unwritten_word;
 }
 

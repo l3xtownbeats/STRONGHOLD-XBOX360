@@ -24,8 +24,10 @@ Each completed one-second frame window logs:
 
 The GPU timestamp option is deliberately OFF for the primary StrongholdHD XEX. Fast Track builds a separate
 StrongholdHDPerfProfile XEX with this option enabled; it is not staged or published. It uses XSDK's hardware clock with
-idle timestamp boundaries, matching Vulkan4Xenon's profiler technique. Those boundaries can serialize GPU work, so use
-that dedicated diagnostic build when gathering GPU timings; do not infer production frame pacing from that build alone.
+idle timestamp boundaries, matching Vulkan4Xenon's profiler technique. The writeback is a high/low/high triple and a
+sample is complete only after both high words arrive; the low word is not a sentinel because 0xFFFFFFFF is valid
+immediately before wrap. Those boundaries can serialize GPU work, so use that dedicated diagnostic build when gathering
+GPU timings; do not infer production frame pacing from that build alone.
 
 ## Measurement protocol
 

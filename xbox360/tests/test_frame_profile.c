@@ -13,8 +13,12 @@ int main(void)
     clock_words[0] = 0x12345678u;
     assert(!stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
     clock_words[2] = 0x12345678u;
-    assert(!stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
+    /* Low word is still UINT32_MAX: it can be a valid counter value. */
+    assert(stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
     clock_words[1] = 0x9ABCDEF0u;
+    assert(stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
+    /* The two high words may differ when the low counter wraps. */
+    clock_words[2] = 0x12345679u;
     assert(stronghold_frame_clock_sample_complete(clock_words, UINT32_MAX));
 
     assert(stronghold_frame_ticks_to_us(1995u) == 4u);
