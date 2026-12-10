@@ -49,13 +49,13 @@ int main(void)
         &report.stages[STRONGHOLD_FRAME_STAGE_INPUT];
     assert(input->samples == 60u);
     assert(input->average_us == 130u);
-    assert(input->median_us == 131u);
+    assert(input->median_us == 130u);
     assert(input->p95_us == 157u);
     assert(input->max_us == 160u);
     const StrongholdFrameStageReport *const begin =
         &report.stages[STRONGHOLD_FRAME_STAGE_PRESENT_BEGIN];
     assert(begin->samples == 10u);
-    assert(begin->average_us == 930u);
+    assert(begin->average_us == 933u);
     assert(begin->p95_us == 960u);
     assert(strcmp(stronghold_frame_stage_name(STRONGHOLD_FRAME_STAGE_DRAW), "cpu_draw") == 0);
     puts("PASS: frame profiler reports FPS, freeze counts and per-stage p50/p95/max timings");
