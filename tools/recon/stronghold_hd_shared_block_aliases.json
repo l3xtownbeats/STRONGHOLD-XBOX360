@@ -582,6 +582,42 @@
         "exception_code": "0xE0000003"
       },
       "entry_kind": "alias"
+    },
+    {
+      "va": "0x00542CF6",
+      "kind": "PE32_RUNTIME_CALL_RETURN_CONTINUATION_ALIAS",
+      "host_va": "0x00542A3C",
+      "size_bytes": 13,
+      "instruction_count": 4,
+      "bytes": "59e83baaffff8b00e98d040000",
+      "branch_evidence": [
+        {
+          "host_va": "0x00542A3C",
+          "site_va": "0x00542DF7",
+          "bytes": "e9fafeffff",
+          "mnemonic": "jmp",
+          "op_str": "0x542cf6",
+          "target_va": "0x00542CF6"
+        }
+      ],
+      "call_return_evidence": [
+        {
+          "host_va": "0x00542A3C",
+          "site_va": "0x00542CF1",
+          "bytes": "e867aaffff",
+          "call_target_va": "0x0053D75D",
+          "return_va": "0x00542CF6"
+        }
+      ],
+      "evidence": "The Xenia Full Closure run 48360103248 reached this exact continuation as a missing dispatch target after the PE32 CALL at 0x00542CF1. The 13-byte block is POP ECX; CALL 0x0053D737; MOV EAX,[EAX]; JMP 0x00543190. The overlapping CFG alias row at 0x00542DF0 also contains this block, and an unconditional JMP at 0x00542DF7 targets it. CI verifies the complete byte span, exact CALL-return address and target, and branch provenance against the locked Stronghold HD 1.11 PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48360103248,
+        "source_commit": "906f431a06d3018952cae6c4f842912c84d4c717",
+        "caller_guest_va": "0x00542CF1",
+        "dispatch_fault_target": "0x00542CF6",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
     }
   ]
 }

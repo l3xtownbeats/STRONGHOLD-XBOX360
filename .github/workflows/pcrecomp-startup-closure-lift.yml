@@ -361,12 +361,12 @@ jobs:
               "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41",
               "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
               "0x00534413",
-              "0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2",
+              "0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2", "0x00542CF6",
           ]
           if shared_block_aliases != expected_shared_block_aliases or any(
               row.get("entry_kind") != "alias" for row in shared_block_manifest.get("seeds", [])
           ):
-              raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: expected exact twenty-one block aliases")
+              raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: expected exact twenty-two block aliases")
           expected_crt_starts = [
               "0x0053EE75",
               "0x00534337", "0x0053BFCA", "0x0053ED06",
@@ -549,7 +549,7 @@ jobs:
               "0x0053E9CA", "0x0053986E", "0x0053EB00", "0x0053EB12", "0x0053EB22", "0x0053EB41",
               "0x0053EB44", "0x0053EB4E", "0x0053EB5A", "0x0053EB5D",
               "0x00534413",
-              "0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2",
+              "0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2", "0x00542CF6",
           ]
           shared_block_vas = shared_block.get("seed_vas", [])
           shared_block_kinds = shared_block.get("entry_kinds", {})
@@ -560,23 +560,29 @@ jobs:
           # CFG as either an alias or an independently recovered function
           # start. No other shared-block entry may use the start classification.
           expected_shared_block_kinds["0x0053E9C3"] = {"alias", "start"}
+          expected_shared_block_kinds["0x00542CF6"] = {"alias", "start"}
           if (shared_block.get("seed_count") != len(expected_shared_block_vas) or
                   shared_block_vas != expected_shared_block_vas or
                   any(shared_block_kinds.get(va) not in expected_shared_block_kinds[va]
                       for va in expected_shared_block_vas) or
                   not set(expected_shared_block_vas).issubset(safe_vas)):
-              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all twenty-one verified shared-block entries must be zero-TODO lifted")
-          print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=21 zero_todo=21 call_return_entry=1")
+              raise SystemExit("SHARED_BLOCK_CLOSURE_GATE_FAIL: all twenty-two verified shared-block entries must be zero-TODO lifted")
+          print("SHARED_BLOCK_CLOSURE_GATE_PASS aliases=22 zero_todo=22 call_return_entry=2")
           runtime_dispatch = d.get("runtime_dispatch_seed_manifest", {})
-          expected_runtime_dispatch_vas = ["0x0054E201", "0x0054E226", "0x00550E66", "0x004D3FA0"]
+          expected_runtime_dispatch_vas = [
+              "0x0054E201", "0x0054E226", "0x00550E66", "0x004D3FA0",
+              "0x00551784", "0x00458150", "0x00551770", "0x00551760", "0x004548A0", "0x00551750",
+              "0x00551740", "0x00408750", "0x004083A0", "0x00551730", "0x00551720", "0x00551710", "0x00551700", "0x005516F0",
+              "0x005516E0",
+          ]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
-          if (runtime_dispatch.get("seed_count") != 4 or
+          if (runtime_dispatch.get("seed_count") != 19 or
                   runtime_dispatch_vas != expected_runtime_dispatch_vas or
                   any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
-              raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: observed delay-load, TLS-derived and CRT tail-call function targets must be zero-TODO lifted")
-          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=4 zero_todo=4")
+              raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: all observed delay-load, TLS, CRT callback, adjustor-thunk, branch-veneer and JMP-target functions must be zero-TODO lifted")
+          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=19 zero_todo=19")
           cpp_table = d.get("crt_cpp_init_table_manifest", {})
           cpp_vas = cpp_table.get("seed_vas", [])
           cpp_kinds = cpp_table.get("entry_kinds", {})
