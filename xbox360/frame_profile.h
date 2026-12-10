@@ -32,6 +32,7 @@ typedef struct {
     uint32_t average_us;
     uint32_t median_us;
     uint32_t p95_us;
+    uint32_t p99_us;
     uint32_t max_us;
 } StrongholdFrameStageReport;
 
@@ -42,6 +43,7 @@ typedef struct {
     uint32_t frames;
     uint32_t freezes_gt_50ms;
     uint32_t max_frame_us;
+    StrongholdFrameStageProfile frame_times;
     StrongholdFrameStageProfile stages[STRONGHOLD_FRAME_STAGE_COUNT];
 } StrongholdFrameProfile;
 
@@ -50,6 +52,9 @@ typedef struct {
     uint64_t fps_milli;
     uint32_t frames;
     uint32_t average_frame_us;
+    uint32_t median_frame_us;
+    uint32_t p95_frame_us;
+    uint32_t p99_frame_us;
     uint32_t max_frame_us;
     uint32_t freezes_gt_50ms;
     StrongholdFrameStageReport stages[STRONGHOLD_FRAME_STAGE_COUNT];

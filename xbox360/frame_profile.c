@@ -40,15 +40,10 @@ void stronghold_frame_profile_init(StrongholdFrameProfile *profile, uint64_t now
     };
 }
 
-void stronghold_frame_profile_stage_record(
-    StrongholdFrameProfile *profile,
-    StrongholdFrameStage stage,
-    uint64_t duration_us)
+static void sample_record(StrongholdFrameStageProfile *sample, uint64_t duration_us)
 {
-    if (profile == NULL || (uint32_t)stage >= STRONGHOLD_FRAME_STAGE_COUNT)
+    if (sample == NULL)
         return;
-
-    StrongholdFrameStageProfile *const sample = &profile->stages[stage];
     const uint32_t duration = duration_us > UINT32_MAX
         ? UINT32_MAX : (uint32_t)duration_us;
     if (sample->total_samples != UINT32_MAX)
@@ -59,12 +54,21 @@ void stronghold_frame_profile_stage_record(
         sample->total_us += duration_us;
     if (duration > sample->max_us)
         sample->max_us = duration;
-
     sample->samples_us[sample->next_sample] = duration;
     sample->next_sample =
         (sample->next_sample + 1u) % STRONGHOLD_FRAME_PROFILE_STAGE_SAMPLES;
     if (sample->stored_samples < STRONGHOLD_FRAME_PROFILE_STAGE_SAMPLES)
         ++sample->stored_samples;
+}
+
+void stronghold_frame_profile_stage_record(
+    StrongholdFrameProfile *profile,
+    StrongholdFrameStage stage,
+    uint64_t duration_us)
+{
+    if (profile == NULL || (uint32_t)stage >= STRONGHOLD_FRAME_STAGE_COUNT)
+        return;
+    sample_record(&profile->stages[stage], duration_us);
 }
 
 static void sort_samples(
@@ -115,6 +119,7 @@ static StrongholdFrameStageReport stage_report(
         ? UINT32_MAX : (uint32_t)(stage->total_us / stage->total_samples);
     report.median_us = percentile_nearest_rank(sorted, count, 50u);
     report.p95_us = percentile_nearest_rank(sorted, count, 95u);
+    report.p99_us = percentile_nearest_rank(sorted, count, 99u);
     report.max_us = stage->max_us;
     return report;
 }
@@ -141,17 +146,22 @@ bool stronghold_frame_profile_record(
     if (frame_us > STRONGHOLD_FRAME_FREEZE_THRESHOLD_US &&
         profile->freezes_gt_50ms != UINT32_MAX)
         ++profile->freezes_gt_50ms;
+    sample_record(&profile->frame_times, frame_us);
 
     const uint64_t elapsed_us = now_us - profile->window_start_us;
     if (elapsed_us < STRONGHOLD_FRAME_REPORT_WINDOW_US || profile->frames == 0u)
         return false;
 
+    const StrongholdFrameStageReport frame_time_report = stage_report(&profile->frame_times);
     *report = (StrongholdFrameReport){
         .elapsed_us = elapsed_us,
         .fps_milli = ((uint64_t)profile->frames * 1000000000u) / elapsed_us,
         .frames = profile->frames,
         .average_frame_us = profile->frame_time_sum_us / profile->frames > UINT32_MAX
             ? UINT32_MAX : (uint32_t)(profile->frame_time_sum_us / profile->frames),
+        .median_frame_us = frame_time_report.median_us,
+        .p95_frame_us = frame_time_report.p95_us,
+        .p99_frame_us = frame_time_report.p99_us,
         .max_frame_us = profile->max_frame_us,
         .freezes_gt_50ms = profile->freezes_gt_50ms
     };
@@ -163,6 +173,7 @@ bool stronghold_frame_profile_record(
     profile->frames = 0u;
     profile->freezes_gt_50ms = 0u;
     profile->max_frame_us = 0u;
+    memset(&profile->frame_times, 0, sizeof(profile->frame_times));
     memset(profile->stages, 0, sizeof(profile->stages));
     return true;
 }

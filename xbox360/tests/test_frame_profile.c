@@ -26,6 +26,9 @@ int main(void)
     assert(report.fps_milli >= 59900u && report.fps_milli <= 60100u);
     assert(report.freezes_gt_50ms == 0u);
     assert(report.max_frame_us == 16667u);
+    assert(report.median_frame_us == 16667u);
+    assert(report.p95_frame_us == 16667u);
+    assert(report.p99_frame_us == 16667u);
 
     stronghold_frame_profile_init(&profile, 0u);
     assert(!stronghold_frame_profile_record(&profile, 50001u, &report));
@@ -33,6 +36,9 @@ int main(void)
     assert(report.frames == 2u);
     assert(report.freezes_gt_50ms == 2u);
     assert(report.max_frame_us == 950000u);
+    assert(report.median_frame_us == 950000u);
+    assert(report.p95_frame_us == 950000u);
+    assert(report.p99_frame_us == 950000u);
 
     assert(!stronghold_frame_profile_record(&profile, 1u, &report));
     stronghold_frame_profile_init(&profile, 0u);
@@ -51,6 +57,7 @@ int main(void)
     assert(input->average_us == 130u);
     assert(input->median_us == 130u);
     assert(input->p95_us == 157u);
+    assert(input->p99_us == 160u);
     assert(input->max_us == 160u);
     const StrongholdFrameStageReport *const begin =
         &report.stages[STRONGHOLD_FRAME_STAGE_PRESENT_BEGIN];
