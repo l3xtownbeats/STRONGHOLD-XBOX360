@@ -142,8 +142,8 @@ typedef struct {
 static StrongholdGuestFrameBridge runtime_full_closure_frame_bridge;
 static HANDLE runtime_full_closure_guest_thread;
 static bool runtime_full_closure_guest_thread_started;
-static uint8_t *runtime_full_closure_guest_rgba;
-static size_t runtime_full_closure_guest_rgba_capacity;
+static uint8_t *runtime_full_closure_guest_rgb565;
+static size_t runtime_full_closure_guest_rgb565_capacity;
 static StrongholdImage runtime_full_closure_guest_image;
 static bool runtime_full_closure_renderer_ready;
 
@@ -1982,6 +1982,80 @@ static bool upload_rgba_image(
     return true;
 }
 
+static bool upload_rgb565_image(
+    const char *path, const char *format_name, uint32_t width, uint32_t height,
+    uint8_t *pixels_be, size_t pixel_bytes, StrongholdImage *image)
+{
+    if (path == NULL || pixels_be == NULL || image == NULL ||
+        width == 0u || height == 0u ||
+        width > XSDK_TEXTURE_MAX_SIZE || height > XSDK_TEXTURE_MAX_SIZE ||
+        (size_t)width > SIZE_MAX / 2u / (size_t)height)
+        return false;
+    const size_t expected_bytes = (size_t)width * (size_t)height * 2u;
+    if (pixel_bytes != expected_bytes)
+        return false;
+
+    memset(&image->texture, 0, sizeof(image->texture));
+    const NTSTATUS status = xsdk_texture_init(
+        &image->texture, XSDK_FORMAT_R5G6B5, width, height, 1, true);
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write("%s: xsdk_texture_init(R5G6B5 %ux%u) failed: 0x%08X",
+                       format_name, (unsigned)width, (unsigned)height,
+                       (unsigned)status);
+        return false;
+    }
+    uint32_t allocation_bytes = 0u;
+    if (!stronghold_texture_allocation_bytes(
+            image->texture.size_bytes, &allocation_bytes)) {
+        memset(&image->texture, 0, sizeof(image->texture));
+        return false;
+    }
+    if (!stronghold_texture_budget_reserve(
+            &runtime_texture_budget, allocation_bytes)) {
+        xsdk_log_write(
+            "%s: RGB565 texture budget exceeded layout=%u allocation=%u used=%u limit=%u",
+            format_name, (unsigned)image->texture.size_bytes,
+            (unsigned)allocation_bytes,
+            (unsigned)runtime_texture_budget.used_bytes,
+            (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
+        memset(&image->texture, 0, sizeof(image->texture));
+        return false;
+    }
+
+    volatile uint32_t *const texture_memory =
+        xsdk_gpu_alloc(image->texture.size_bytes);
+    if (texture_memory == NULL) {
+        (void)stronghold_texture_budget_release(
+            &runtime_texture_budget, allocation_bytes);
+        memset(&image->texture, 0, sizeof(image->texture));
+        return false;
+    }
+    xsdk_texture_attach(&image->texture, texture_memory);
+    xsdk_texture_upload(&image->texture, 0u, pixels_be, width * 2u);
+    xsdk_gpu_invalidate(image->texture.address, image->texture.size_bytes);
+
+    const XsdkSampler sampler = {
+        .mag_filter = XSDK_FILTER_POINT,
+        .min_filter = XSDK_FILTER_POINT,
+        .mip_filter = XSDK_FILTER_POINT,
+        .address_u = XSDK_ADDRESS_CLAMP,
+        .address_v = XSDK_ADDRESS_CLAMP
+    };
+    xsdk_texture_sampler_state(&image->sampler, &sampler);
+    image->width = width;
+    image->height = height;
+    image->budget_bytes = allocation_bytes;
+    (void)snprintf(image->path, sizeof(image->path), "%s", path);
+    image->loaded = true;
+    xsdk_log_write(
+        "%s: uploaded native RGB565 %s (%ux%u cpu_bytes=%u gpu_budget=%u used=%u/%u)",
+        format_name, path, (unsigned)width, (unsigned)height,
+        (unsigned)pixel_bytes, (unsigned)allocation_bytes,
+        (unsigned)runtime_texture_budget.used_bytes,
+        (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
+    return true;
+}
+
 #if defined(STRONGHOLD_XENIA_PROFILE)
 static bool load_xenia_profile_fixture(StrongholdImage *image)
 {
@@ -3124,34 +3198,42 @@ static bool runtime_full_closure_poll_guest_frame(
         return false;
     }
 
-    const size_t rgba_bytes =
-        (size_t)width * (size_t)height * 4u;
-    if (rgba_bytes > runtime_full_closure_guest_rgba_capacity) {
+    if ((size_t)width > SIZE_MAX / 2u / (size_t)height) {
+        xsdk_log_write("FULL_CLOSURE_DDRAW_FRAME=SIZE_OVERFLOW size=%ux%u",
+                       (unsigned)width, (unsigned)height);
+        __atomic_store_n(
+            &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+        (void)NtSetEvent(bridge->frame_consumed_event, NULL);
+        return false;
+    }
+    const size_t rgb565_bytes =
+        (size_t)width * (size_t)height * 2u;
+    if (rgb565_bytes > runtime_full_closure_guest_rgb565_capacity) {
         uint8_t *const replacement =
-            (uint8_t *)realloc(runtime_full_closure_guest_rgba, rgba_bytes);
+            (uint8_t *)realloc(runtime_full_closure_guest_rgb565, rgb565_bytes);
         if (replacement == NULL) {
             xsdk_log_write(
                 "FULL_CLOSURE_DDRAW_FRAME=STAGING_ALLOC_FAILED bytes=%u",
-                (unsigned)rgba_bytes);
+                (unsigned)rgb565_bytes);
             __atomic_store_n(
                 &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
             (void)NtSetEvent(bridge->frame_consumed_event, NULL);
             return false;
         }
-        runtime_full_closure_guest_rgba = replacement;
-        runtime_full_closure_guest_rgba_capacity = rgba_bytes;
+        runtime_full_closure_guest_rgb565 = replacement;
+        runtime_full_closure_guest_rgb565_capacity = rgb565_bytes;
     }
 
     size_t converted_bytes = 0u;
     const StrongholdGuestFrameResult convert_status =
-        stronghold_guest_frame_rgb565_to_rgba8(
+        stronghold_guest_frame_rgb565_to_be16(
             &runtime_full_closure_bootstrap.memory,
             pixels_va, width, height, pitch,
-            runtime_full_closure_guest_rgba,
-            runtime_full_closure_guest_rgba_capacity,
+            runtime_full_closure_guest_rgb565,
+            runtime_full_closure_guest_rgb565_capacity,
             &converted_bytes);
     if (convert_status != STRONGHOLD_GUEST_FRAME_OK ||
-        converted_bytes != rgba_bytes) {
+        converted_bytes != rgb565_bytes) {
         xsdk_log_write(
             "FULL_CLOSURE_DDRAW_FRAME=CONVERT_FAILED status=%u "
             "pixels=0x%08X size=%ux%u pitch=%u",
@@ -3198,11 +3280,11 @@ static bool runtime_full_closure_poll_guest_frame(
             }
         }
         release_image(&runtime_full_closure_guest_image);
-        if (!upload_rgba_image(
+        if (!upload_rgb565_image(
                 "guest:directdraw-rgb565",
                 "Original Stronghold DirectDraw surface",
                 width, height,
-                runtime_full_closure_guest_rgba,
+                runtime_full_closure_guest_rgb565,
                 converted_bytes,
                 &runtime_full_closure_guest_image)) {
             xsdk_log_write(
@@ -3219,13 +3301,13 @@ static bool runtime_full_closure_poll_guest_frame(
                 screen_width, screen_height);
         xsdk_log_write(
             "FULL_CLOSURE_DDRAW_FRAME=FIRST_FRAME sequence=%u "
-            "guest_va=0x%08X size=%ux%u pitch=%u format=RGB565",
+            "guest_va=0x%08X size=%ux%u pitch=%u format=R5G6B5_NATIVE_CPU_ORDER",
             (unsigned)sequence, (unsigned)pixels_va,
             (unsigned)width, (unsigned)height, (unsigned)pitch);
     } else {
         xsdk_texture_upload(
             &runtime_full_closure_guest_image.texture,
-            0u, runtime_full_closure_guest_rgba, width * 4u);
+            0u, runtime_full_closure_guest_rgb565, width * 2u);
         xsdk_gpu_invalidate(
             runtime_full_closure_guest_image.texture.address,
             runtime_full_closure_guest_image.texture.size_bytes);
@@ -3754,6 +3836,12 @@ int main(void)
 
     StrongholdFrameProfile frame_profile;
     stronghold_frame_profile_init(&frame_profile, runtime_time_us());
+    XsdkGpuStats previous_gpu_stats = {0};
+    XsdkPresentStats previous_present_stats = {0};
+    xsdk_gpu_stats(&previous_gpu_stats);
+#if !defined(STRONGHOLD_XENIA_PROFILE)
+    xsdk_present_stats(&previous_present_stats);
+#endif
     xsdk_log_write("XENIA_PROFILE_STAGE=FRAME_LOOP_READY");
     (void)runtime_memory_profile_sample("start");
     uint64_t last_memory_sample_us = runtime_time_us();
@@ -3823,6 +3911,7 @@ int main(void)
 #endif
         uint32_t clear = CLEAR_ARGB;
         INPUT_STATE input = { 0 };
+        const uint64_t input_stage_start_us = runtime_time_us();
 
         /* XAM owns Guide/dialog navigation; never route those frames into RTS commands. */
         system_ui_open = xsdk_system_ui_open();
@@ -4138,11 +4227,19 @@ int main(void)
         }
 #endif
 
+        const uint64_t input_stage_end_us = runtime_time_us();
+        if (input_stage_end_us >= input_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_INPUT,
+                input_stage_end_us - input_stage_start_us);
+        }
+
         if (!running)
             break;
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
         bool guest_frame_ack_pending = false;
+        const uint64_t guest_upload_stage_start_us = runtime_time_us();
         if (!runtime_full_closure_poll_guest_frame(
                 &renderer, width, height,
                 &image, &map_preview_image, &baked_atlas_image,
@@ -4152,8 +4249,15 @@ int main(void)
             running = false;
             break;
         }
+        const uint64_t guest_upload_stage_end_us = runtime_time_us();
+        if (guest_upload_stage_end_us >= guest_upload_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_GUEST_UPLOAD,
+                guest_upload_stage_end_us - guest_upload_stage_start_us);
+        }
 #endif
 
+        const uint64_t present_wait_stage_start_us = runtime_time_us();
         uint32_t address = 0;
 #if defined(STRONGHOLD_XENIA_PROFILE)
         status = stronghold_xenia_present_begin(
@@ -4167,6 +4271,12 @@ int main(void)
             runtime_log_line("FATAL", "xsdk_present_begin", (uint32_t)status);
             runtime_fault = true;
             break;
+        }
+        const uint64_t present_wait_stage_end_us = runtime_time_us();
+        if (present_wait_stage_end_us >= present_wait_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_PRESENT_WAIT,
+                present_wait_stage_end_us - present_wait_stage_start_us);
         }
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!xenia_first_begin_logged) {
@@ -4213,15 +4323,23 @@ int main(void)
             uv_rect[2] = (float)(source_x + view_width) / (float)baked_atlas_image.width;
             uv_rect[3] = (float)(source_y + view_height) / (float)baked_atlas_image.height;
         }
+        const uint64_t draw_stage_start_us = runtime_time_us();
         draw_frame(&renderer, frame_image, &map_preview_gpu,
                    frame_draw_map,
                    address, width, height, frame_overlay, uv_rect, clear);
+        const uint64_t draw_stage_end_us = runtime_time_us();
+        if (draw_stage_end_us >= draw_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_DRAW_RESOLVE,
+                draw_stage_end_us - draw_stage_start_us);
+        }
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!xenia_first_draw_logged) {
             xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_DRAW_COMPLETE");
             xenia_first_draw_logged = true;
         }
 #endif
+        const uint64_t present_submit_stage_start_us = runtime_time_us();
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!stronghold_xenia_present_end(&xenia_present_state)) {
             xsdk_log_write("probe: Xenia offscreen present end failed");
@@ -4236,9 +4354,16 @@ int main(void)
 #else
         xsdk_present_end();
 #endif
+        const uint64_t present_submit_stage_end_us = runtime_time_us();
+        if (present_submit_stage_end_us >= present_submit_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_PRESENT_SUBMIT,
+                present_submit_stage_end_us - present_submit_stage_start_us);
+        }
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
         if (guest_frame_ack_pending) {
+            const uint64_t guest_ack_stage_start_us = runtime_time_us();
             const NTSTATUS guest_frame_fence =
                 xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
             const NTSTATUS guest_frame_ack = NtSetEvent(
@@ -4254,11 +4379,24 @@ int main(void)
                 running = false;
                 break;
             }
+            const uint64_t guest_ack_stage_end_us = runtime_time_us();
+            if (guest_ack_stage_end_us >= guest_ack_stage_start_us) {
+                stronghold_frame_profile_stage_record(
+                    &frame_profile, STRONGHOLD_FRAME_STAGE_GUEST_ACK,
+                    guest_ack_stage_end_us - guest_ack_stage_start_us);
+            }
         }
 #endif
 
 #if defined(STRONGHOLD_XENIA_PROFILE)
+        const uint64_t pacing_stage_start_us = runtime_time_us();
         xenia_profile_pace_frame(frame_start_us);
+        const uint64_t pacing_stage_end_us = runtime_time_us();
+        if (pacing_stage_end_us >= pacing_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_FRAME_PACING,
+                pacing_stage_end_us - pacing_stage_start_us);
+        }
 #endif
         const uint64_t frame_now_us = runtime_time_us();
         StrongholdFrameReport frame_report;
@@ -4272,6 +4410,48 @@ int main(void)
                 (unsigned)frame_report.average_frame_us,
                 (unsigned)frame_report.max_frame_us,
                 (unsigned)frame_report.freezes_gt_50ms);
+            for (uint32_t stage_index = 0u;
+                 stage_index < STRONGHOLD_FRAME_STAGE_COUNT;
+                 ++stage_index) {
+                const StrongholdFrameStageReport *const stage =
+                    &frame_report.stages[stage_index];
+                if (stage->samples != 0u) {
+                    xsdk_log_write(
+                        "PERF_STAGE name=%s samples=%u avg_us=%u max_us=%u",
+                        stronghold_frame_stage_name((StrongholdFrameStage)stage_index),
+                        (unsigned)stage->samples,
+                        (unsigned)stage->average_us,
+                        (unsigned)stage->max_us);
+                }
+            }
+
+            XsdkGpuStats current_gpu_stats = {0};
+            xsdk_gpu_stats(&current_gpu_stats);
+            xsdk_log_write(
+                "PERF_GPU_WINDOW dwords=%llu kicks=%u waits=%u waited_us=%llu "
+                "swaps=%u system_draws=%u",
+                (unsigned long long)(current_gpu_stats.dwords - previous_gpu_stats.dwords),
+                (unsigned)(current_gpu_stats.kicks - previous_gpu_stats.kicks),
+                (unsigned)(current_gpu_stats.waits - previous_gpu_stats.waits),
+                (unsigned long long)(current_gpu_stats.waited_us - previous_gpu_stats.waited_us),
+                (unsigned)(current_gpu_stats.swaps - previous_gpu_stats.swaps),
+                (unsigned)(current_gpu_stats.system_draws - previous_gpu_stats.system_draws));
+            previous_gpu_stats = current_gpu_stats;
+#if !defined(STRONGHOLD_XENIA_PROFILE)
+            XsdkPresentStats current_present_stats = {0};
+            xsdk_present_stats(&current_present_stats);
+            xsdk_log_write(
+                "PERF_VBLANK_WINDOW vblanks=%u flips=%u missed=%u late=%u "
+                "longest_wait_us=%u system_frames=%u last_flip_vblank=%u",
+                (unsigned)(current_present_stats.vblanks - previous_present_stats.vblanks),
+                (unsigned)(current_present_stats.flips - previous_present_stats.flips),
+                (unsigned)(current_present_stats.missed - previous_present_stats.missed),
+                (unsigned)(current_present_stats.late - previous_present_stats.late),
+                (unsigned)current_present_stats.longest_wait_us,
+                (unsigned)(current_present_stats.system_frames - previous_present_stats.system_frames),
+                (unsigned)current_present_stats.last_flip_vblank);
+            previous_present_stats = current_present_stats;
+#endif
         }
 
         /* 15-second cadence gives the 45-second Xenia canary multiple RSS observations. */
@@ -4317,9 +4497,9 @@ int main(void)
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
     release_image(&runtime_full_closure_guest_image);
     if (!runtime_full_closure_bootstrap_initialized) {
-        free(runtime_full_closure_guest_rgba);
-        runtime_full_closure_guest_rgba = NULL;
-        runtime_full_closure_guest_rgba_capacity = 0u;
+        free(runtime_full_closure_guest_rgb565);
+        runtime_full_closure_guest_rgb565 = NULL;
+        runtime_full_closure_guest_rgb565_capacity = 0u;
     }
 #endif
     xsdk_text_close();
