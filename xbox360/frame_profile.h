@@ -5,22 +5,34 @@
 #include <stdint.h>
 
 enum {
-    STRONGHOLD_FRAME_HISTOGRAM_BUCKETS = 2048
+    STRONGHOLD_FRAME_PROFILE_STAGE_SAMPLES = 64u
 };
 
 typedef enum {
-    STRONGHOLD_FRAME_STAGE_INPUT_UPDATE = 0,
-    STRONGHOLD_FRAME_STAGE_GUEST_FRAME_POLL,
-    STRONGHOLD_FRAME_STAGE_PRESENT_ACQUIRE,
-    STRONGHOLD_FRAME_STAGE_DRAW_SUBMIT,
-    STRONGHOLD_FRAME_STAGE_GPU_FRAME_ACK,
+    STRONGHOLD_FRAME_STAGE_INPUT = 0,
+    STRONGHOLD_FRAME_STAGE_PREPARE,
+    STRONGHOLD_FRAME_STAGE_PRESENT_BEGIN,
+    STRONGHOLD_FRAME_STAGE_DRAW,
+    STRONGHOLD_FRAME_STAGE_PRESENT_END,
+    STRONGHOLD_FRAME_STAGE_GPU_WAIT,
     STRONGHOLD_FRAME_STAGE_COUNT
 } StrongholdFrameStage;
 
 typedef struct {
     uint64_t total_us;
+    uint32_t total_samples;
+    uint32_t max_us;
+    uint32_t stored_samples;
+    uint32_t next_sample;
+    uint32_t samples_us[STRONGHOLD_FRAME_PROFILE_STAGE_SAMPLES];
+} StrongholdFrameStageProfile;
+
+typedef struct {
     uint32_t samples;
     uint32_t average_us;
+    uint32_t median_us;
+    uint32_t p95_us;
+    uint32_t p99_us;
     uint32_t max_us;
 } StrongholdFrameStageReport;
 
@@ -31,10 +43,8 @@ typedef struct {
     uint32_t frames;
     uint32_t freezes_gt_50ms;
     uint32_t max_frame_us;
-    uint16_t frame_histogram[STRONGHOLD_FRAME_HISTOGRAM_BUCKETS];
-    uint64_t stage_time_sum_us[STRONGHOLD_FRAME_STAGE_COUNT];
-    uint32_t stage_samples[STRONGHOLD_FRAME_STAGE_COUNT];
-    uint32_t stage_max_us[STRONGHOLD_FRAME_STAGE_COUNT];
+    StrongholdFrameStageProfile frame_times;
+    StrongholdFrameStageProfile stages[STRONGHOLD_FRAME_STAGE_COUNT];
 } StrongholdFrameProfile;
 
 typedef struct {
@@ -42,6 +52,7 @@ typedef struct {
     uint64_t fps_milli;
     uint32_t frames;
     uint32_t average_frame_us;
+    uint32_t median_frame_us;
     uint32_t p95_frame_us;
     uint32_t p99_frame_us;
     uint32_t max_frame_us;
@@ -51,9 +62,11 @@ typedef struct {
 
 uint64_t stronghold_frame_ticks_to_us(uint64_t ticks);
 
+const char *stronghold_frame_stage_name(StrongholdFrameStage stage);
+
 void stronghold_frame_profile_init(StrongholdFrameProfile *profile, uint64_t now_us);
 
-void stronghold_frame_profile_add_stage(
+void stronghold_frame_profile_stage_record(
     StrongholdFrameProfile *profile,
     StrongholdFrameStage stage,
     uint64_t duration_us);

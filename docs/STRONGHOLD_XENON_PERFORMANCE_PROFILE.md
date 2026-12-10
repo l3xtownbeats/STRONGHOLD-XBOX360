@@ -10,19 +10,22 @@ labelled with that workload and must not be presented as gameplay benchmarks.
 
 Each completed one-second frame window logs:
 
-- PERF_FRAME_WINDOW: FPS in milli-FPS, average frame time, p95/p99 (1 ms histogram buckets), maximum frame time and
-  frames over 50 ms.
-- PERF_FRAME_STAGE: CPU time and sample count for input update, guest DirectDraw frame polling, front-buffer acquire,
-  draw/submit/present enqueue, and guest-frame GPU-fence acknowledgement.
-- PERF_XENOS_WINDOW: deltas for command-processor dwords, kicks, ring waits, time spent waiting for ring space, swaps,
-  and system/XAM draws.
-- PERF_PRESENT_WINDOW: vblanks, flips, missed vblanks, late flips, longest front-buffer acquire wait and system frames.
-- PERF_GPU_WINDOW (only when the CMake option is enabled): GPU-clock duration around draw/submit/present work, plus
-  sample count and dropped samples.
+- PERF_FRAME_WINDOW: FPS in milli-FPS, average/median/p95/p99/max frame time and frames over 50 ms. Whole-frame
+  percentile values use a fixed 64-sample ring and nearest-rank p50/p95/p99.
+- PERF_FRAME_STAGE: input, frame preparation/guest-frame handoff, front-buffer acquire, CPU draw, present-end/queueing,
+  and explicit GPU-fence waits. Each stage reports a full-window average/max and nearest-rank p50/p95/p99 over its
+  most recent 64 samples. Samples use fixed-size storage; no per-frame heap allocations occur.
+- PERF_GPU_WINDOW: XSDK command-processor dwords, dwords/frame, kicks, ring waits and wait time, swap submissions,
+  XAM system draws and pending swap fences.
+- PERF_PRESENT_WINDOW: vblanks, flips, missed vblanks, late flips, system frames, present wait high-water mark and
+  first late-frame vblank/scanline since title open.
+- PERF_GPU_TIME_WINDOW (only in the separate GPU-timestamp profiling XEX): GPU-clock duration around draw/submit/present
+  work, sample count and dropped samples.
 
-The GPU timestamp option is deliberately OFF by default. It uses XSDK's hardware clock with idle timestamp boundaries,
-matching the technique used by Vulkan4Xenon's profiler. Those boundaries can serialize GPU work, so use a dedicated
-diagnostic build when gathering GPU timings; do not infer production frame pacing from that build alone.
+The GPU timestamp option is deliberately OFF for the primary StrongholdHD XEX. Fast Track builds a separate
+StrongholdHDPerfProfile XEX with this option enabled; it is not staged or published. It uses XSDK's hardware clock with
+idle timestamp boundaries, matching Vulkan4Xenon's profiler technique. Those boundaries can serialize GPU work, so use
+that dedicated diagnostic build when gathering GPU timings; do not infer production frame pacing from that build alone.
 
 ## Measurement protocol
 
