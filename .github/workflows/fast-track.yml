@@ -72,7 +72,7 @@ env:
 jobs:
   smoke:
     name: "SMOKE FIRST — host GM1/MAP fixtures + Aurora packager"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
       - name: Checkout smoke harness
@@ -112,7 +112,7 @@ jobs:
 
   source-policy:
     name: "OWNER-AUTHORIZED SOURCE ARCHIVE LOCK — 73 RAR archives pinned, release-excluded"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Checkout archive metadata and release packagers only
@@ -136,7 +136,7 @@ jobs:
     if: ${{ github.event.repository.private == true && vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
     name: "G3 Reference — private 512-record GM1 pixel comparison"
     needs: [smoke]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout project harness
@@ -212,7 +212,7 @@ jobs:
   build:
     needs: [smoke]
     name: "GATE-A BUILD — host tests then XEX2"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -810,7 +810,7 @@ jobs:
 
   dispatch-current-full-closure:
     name: "DIAG — dispatch Full Closure for verified PE32 aliases"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     needs: [build, source-policy]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.source-policy.result == 'success' && contains(github.event.head_commit.message, '[run-full-closure]') }}
@@ -1000,7 +1000,7 @@ jobs:
     if: ${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
     needs: [smoke]
     name: "GATE-B SPOT-CHECK — private real MAP + full GM1 table"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout parser sources
@@ -1099,7 +1099,7 @@ jobs:
     if: ${{ github.event.repository.private == true }}
     needs: [smoke, build]
     name: "PREP-RELEASE — metadata and honest changelog"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Checkout commit history
@@ -1157,7 +1157,7 @@ jobs:
   release-lock:
     name: "RELEASE-LOCK — authoritative gate ledger"
     needs: [release-prep]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       actions: read
@@ -1289,7 +1289,7 @@ jobs:
 
   publish-pre-release:
     name: "PUBLISH [DIAG] pre-N — every green CI commit"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [build, spot-check, release-prep, release-lock, source-policy]
     if: ${{ always() && github.event.repository.private == true && needs.build.result == 'success' && (needs.spot-check.result == 'success' || needs.spot-check.result == 'skipped') && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.source-policy.result == 'success' }}
     permissions:
@@ -1339,7 +1339,7 @@ jobs:
 
   publish-final-release:
     name: "PUBLISH v1.0 — GitHub Release only, after G1-G9 and milestone contour"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [build, spot-check, release-prep, release-lock, source-policy]
     if: ${{ github.event.repository.private == true && needs.build.result == 'success' && needs.xenia-profile.result == 'success' && needs.spot-check.result == 'success' && needs.release-prep.result == 'success' && needs.release-lock.result == 'success' && needs.source-policy.result == 'success' && needs.release-lock.outputs.all_gates_closed == 'true' && needs.release-lock.outputs.milestones_passed == 'true' && needs.release-lock.outputs.release_authorized == 'true' }}
     permissions:
