@@ -166,6 +166,16 @@ if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
 endif()
 target_compile_options(StrongholdHD PRIVATE -Wall -Wextra -Werror)
 
+# GPU timestamps use xsdk_gpu_write_clock(after_work=true), the same hardware
+# timestamp path used by Vulkan4Xenon's profiler. It is intentionally opt-in:
+# the idle timestamp boundaries perturb normal frame overlap and must be used
+# for diagnostics/benchmarks, not as the default retail pacing path.
+option(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS
+  "Enable serialized Xenos GPU clock samples for performance profiling" OFF)
+if(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS)
+  target_compile_definitions(StrongholdHD PRIVATE STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS=1)
+endif()
+
 # Xenos GPU shaders: one baked SHBE image is uploaded to an Xenos texture.
 # The terrain backend consumes a FLOAT3 position plus FLOAT2 UV vertex stream.
 # The existing TGX fragment shader samples the baked Xenos terrain/atlas texture.
