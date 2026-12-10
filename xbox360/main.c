@@ -4521,7 +4521,7 @@ int main(void)
             xsdk_present_stats(&present_stats);
             xsdk_log_write(
                 "PERF_PRESENT_WINDOW vblanks=%u flips=%u missed=%u late=%u "
-                "max_buffer_wait_us=%u system_frames=%u",
+                "longest_buffer_wait_since_start_us=%u system_frames=%u",
                 (unsigned)(present_stats.vblanks - last_present_stats.vblanks),
                 (unsigned)(present_stats.flips - last_present_stats.flips),
                 (unsigned)(present_stats.missed - last_present_stats.missed),

@@ -684,8 +684,12 @@ jobs:
           cmake -S xbox360 -B build-xbox360 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
-            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release -DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" -DCMAKE_BUILD_TYPE=Release \
+            -DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF -DSTRONGHOLD_BUILD_PERF_PROFILE=ON
           cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)" 2>&1 | tee build/logs/xex2-build.log
+          # Compile the opt-in timestamp diagnostic as a separate XEX. It is
+          # never staged or published; the normal StrongholdHD.xex stays uninstrumented.
+          cmake --build build-xbox360 --target StrongholdHDPerfProfile --parallel "$(nproc)" 2>&1 | tee build/logs/perf-profile-build.log
           python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \

@@ -97,6 +97,8 @@ assert "-c tools/research/map_section_stats.c -o /tmp/map_section_stats.o" in wo
 assert "/tmp/map_corpus_probe.o /tmp/map_section_stats.o /tmp/map_directory_probe.o" in workflow_text
 
 assert 'cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)"' in workflow
+assert "-DSTRONGHOLD_BUILD_PERF_PROFILE=ON" in workflow
+assert 'cmake --build build-xbox360 --target StrongholdHDPerfProfile --parallel "$(nproc)"' in workflow
 
 assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF" in workflow
 assert "cmake --build build-xbox360 --target StrongholdXeniaProfile" not in workflow
@@ -114,6 +116,8 @@ assert '"${CMAKE_CURRENT_LIST_DIR}"' in cmake_text, (
 assert 'tools/experimental/pcrecomp_abi' in cmake_text
 assert "STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE" in cmake_text
 assert 'set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD"' in cmake_text
+assert "option(STRONGHOLD_BUILD_PERF_PROFILE" in cmake_text
+assert "STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS=1" in cmake_text
 
 assert "CCACHE_DIR: ${{ github.workspace }}/.cache/ccache" in workflow
 assert "CCACHE_COMPILERCHECK: content" in workflow
