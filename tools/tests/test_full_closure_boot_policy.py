@@ -390,6 +390,18 @@ seed_aliases_write = 'Path("build/closure/eh3-alias-seeds.json").write_text'
 catalog_rebuild = 'CFG_CATALOG_REBUILD_FOR_SHARED_EPILOG_ALIASES=PASS'
 assert closure_workflow.index(seed_aliases_write) < closure_workflow.index(catalog_rebuild)
 assert closure_workflow.index(seed_functions_write) < closure_workflow.index(catalog_rebuild)
+assert "- name: Restore exact PE32 CFG catalog cache" in closure_workflow
+assert "id: cfg-catalog-cache" in closure_workflow
+assert "uses: actions/cache/restore@v4" in closure_workflow
+assert "uses: actions/cache/save@v4" in closure_workflow
+assert "steps.cfg-catalog-cache.outputs.cache-hit != 'true'" in closure_workflow
+assert "CFG_CATALOG_CACHE_STAGE_PASS" in closure_workflow
+assert "CFG_CATALOG_CACHE_DOWNLOAD=MISS" not in closure_workflow
+assert "15969636206" not in closure_workflow, "expired artifact IDs must not gate catalog restoration"
+assert closure_workflow.count("stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-v1") == 2
+assert closure_workflow.index("Prepare exact PE32 CFG catalog") < closure_workflow.index("Validate and stage exact PE32 CFG catalog cache")
+assert closure_workflow.index("Validate and stage exact PE32 CFG catalog cache") < closure_workflow.index("Save exact PE32 CFG catalog cache")
+assert closure_workflow.index("Save exact PE32 CFG catalog cache") < closure_workflow.index("Verify PE32 shared branch-block aliases against CFG and original bytes")
 assert "if len(aliases) != 105 or len(starts) != 4:" in closure_workflow
 assert "{ UINT32_C(0x0053F3E0), -0x04, 0x10 }" in seh_dispatch
 assert "LOCKED_LOCAL_HANDLER = 0x0053F3E0u" in seh_test
