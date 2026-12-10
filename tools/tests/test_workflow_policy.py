@@ -211,6 +211,8 @@ closure_workflow = Path(
 assert "group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}-${{ github.sha }}" in closure_workflow, (
     "full-closure runs must be isolated by commit so a stale run cannot block fresh evidence"
 )
+assert "timeout --signal=TERM --kill-after=30s 10m python -m pip install --disable-pip-version-check --retries 2 --timeout 20 -r tools/requirements-pcrecomp.txt" in closure_workflow
+assert 'echo "PCRECOMP_PIP_INSTALL=PASS"' in closure_workflow
 assert "cancel-in-progress: false" in closure_workflow, (
     "full-closure lift evidence must not be cancelled by a later push"
 )
