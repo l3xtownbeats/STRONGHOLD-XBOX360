@@ -28,7 +28,8 @@
       "repository": "sourcehold/sourcehold-maps",
       "commit": "4f54a802b622180aab99e2767d8f27b723429def",
       "path": "/",
-      "purpose": "MAP container and preview parsing reference; Crusader-specific semantics are not transferred automatically."
+      "purpose": "Pinned MAP format research reference only; no code imported in this audit. Preserve GPL-3.0 notices if any future code is reused. Validate all section semantics against original Stronghold 1 fixtures; Crusader-specific layouts are not transferred automatically.",
+      "license": "GPL-3.0"
     },
     {
       "id": "gm1_pixel_oracle",
