@@ -248,25 +248,12 @@ jobs:
           python3 tools/tests/test_stronghold_hd_shared_epilog_aliases.py --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
           python3 tools/tests/test_full_closure_boot_policy.py
           python3 tools/tests/test_full_closure_tls_diagnostics.py
-      - name: Restore exact historical CFG catalog cache (same PE hash/revision)
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build/closure/catalog-cache
-          cache_zip="$RUNNER_TEMP/stronghold-hd-cfg-cache.zip"
-          if curl --fail --location --retry 3 --retry-all-errors \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15969636206/zip" \
-            -o "$cache_zip"; then
-            unzip -q "$cache_zip" -d build/closure/catalog-cache
-            echo "CFG_CATALOG_CACHE_DOWNLOAD=PASS"
-          else
-            echo "CFG_CATALOG_CACHE_DOWNLOAD=MISS"
-          fi
+      - name: Restore exact PE32 CFG catalog cache
+        id: cfg-catalog-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/closure/catalog-cache
+          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-v1
       - name: Prepare exact PE32 CFG catalog
         shell: bash
         run: |
@@ -446,6 +433,46 @@ jobs:
               --seed-functions "build/closure/startup-function-seeds.json" \
               --seed-aliases "build/closure/eh3-alias-seeds.json"
           fi
+
+      - name: Validate and stage exact PE32 CFG catalog cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import shutil
+          from pathlib import Path
+
+          catalog = Path("build/closure/catalog")
+          cache = Path("build/closure/catalog-cache")
+          names = ("functions.json", "manifest.json", "funcs.txt")
+          if any(not (catalog / name).is_file() or (catalog / name).stat().st_size == 0 for name in names):
+              raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: generated catalog files missing")
+          manifest = json.loads((catalog / "manifest.json").read_text(encoding="utf-8"))
+          expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          expected_revision = "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26"
+          catalog_sha = hashlib.sha256((catalog / "functions.json").read_bytes()).hexdigest()
+          if manifest.get("input", {}).get("sha256") != expected_sha:
+              raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: source PE SHA mismatch")
+          if manifest.get("pcrecomp", {}).get("revision") != expected_revision:
+              raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: PCRecomp revision mismatch")
+          if catalog_sha != "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa":
+              raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: functions catalog SHA mismatch")
+          cache.mkdir(parents=True, exist_ok=True)
+          for name in names:
+              shutil.copyfile(catalog / name, cache / name)
+          print("CFG_CATALOG_CACHE_STAGE_PASS pe_sha256=" + expected_sha)
+          print("CFG_CATALOG_CACHE_STAGE_PASS pcrecomp=" + expected_revision)
+          print("CFG_CATALOG_CACHE_STAGE_PASS functions_sha256=" + catalog_sha)
+          PY
+
+      - name: Save exact PE32 CFG catalog cache
+        if: ${{ success() && steps.cfg-catalog-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: build/closure/catalog-cache
+          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-v1
 
       - name: Verify PE32 shared branch-block aliases against CFG and original bytes
         shell: bash
