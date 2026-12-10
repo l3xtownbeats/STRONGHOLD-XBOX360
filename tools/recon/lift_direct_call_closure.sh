@@ -23,7 +23,15 @@ startup_seeds = (0x005394D4, 0x00548079, 0x005392F4, 0x00530960)
 # from translated dispatch VA 0x00547F44. The thunk was a CFG "start" row but
 # absent from the static roots, so the dispatcher correctly stopped with
 # STRONGHOLD_X86_STATUS_UNSUPPORTED (0xE0000003). Seed only this observed target.
-runtime_dispatch_seeds = (0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0)
+# Xenia run 48372471830 reached a callback pointer returned by the CRT/FLS helper
+# 0x0053EE07. The pointer is a 10-byte this-adjustor thunk at 0x00551784;
+# its byte-exact unconditional JMP targets the independently recovered function
+# 0x00458150. Direct-call closure does not follow JMP edges, so seed both starts.
+runtime_dispatch_seeds = (
+    0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
+    0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
+    0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0, 0x005516E0,
+)
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
@@ -74,7 +82,7 @@ expected_shared_block_vas = (
     0x0054841C, 0x0054841E, 0x00540B38, 0x0053E9BC, 0x0053E9C3, 0x0053ECFD,
     0x0053E9CA, 0x0053986E, 0x0053EB00, 0x0053EB12, 0x0053EB22,
     0x0053EB41, 0x0053EB44, 0x0053EB4E, 0x0053EB5A, 0x0053EB5D,
-    0x00534413, 0x00548EA2, 0x005485F8, 0x005485CA, 0x005427E2,
+    0x00534413, 0x00548EA2, 0x005485F8, 0x005485CA, 0x005427E2, 0x00542CF6,
 )
 if shared_block_vas != expected_shared_block_vas:
     raise SystemExit("SHARED_BLOCK_ALIAS_FAIL: unexpected block alias VA order")
@@ -263,6 +271,399 @@ runtime_dispatch_root_specs = {
             "target_va": 0x004D3FA0,
         },
     },
+    # Run 48372471830: the CRT callback helper returns this exact thunk in EAX.
+    # It is a 10-byte start entry whose CFG row also carries the tail-JMP body;
+    # audit only instructions in this root's own [VA, VA+size) span.
+    0x00551784: {
+        "instructions": [
+            (0x00551784, "b904156401", "mov"),
+            (0x00551789, "e9c269f0ff", "jmp"),
+        ],
+        "bytes": "b904156401e9c269f0ff",
+        "indirect_call_evidence": {
+            "host_va": 0x0053EE07,
+            "site_va": 0x0053EE69,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EE33,
+            "pointer_load_bytes": "8b80fc010000",
+            "pointer_load_mnemonic": "mov",
+        },
+    },
+    # The preceding thunk's unconditional E9 branch lands here. This complete
+    # 76-byte function is separately seeded because the direct-call lifter does
+    # not infer function targets reached through JMP.
+    0x00458150: {
+        "instructions": [
+            (0x00458150, "51", "push"),
+            (0x00458151, "57", "push"),
+            (0x00458152, "8b39", "mov"),
+            (0x00458154, "85ff", "test"),
+            (0x00458156, "7441", "je"),
+            (0x00458158, "6a00", "push"),
+            (0x0045815A, "8d4c2408", "lea"),
+            (0x0045815E, "e84fab0d00", "call"),
+            (0x00458163, "8b4704", "mov"),
+            (0x00458166, "85c0", "test"),
+            (0x00458168, "760b", "jbe"),
+            (0x0045816A, "83f8ff", "cmp"),
+            (0x0045816D, "7306", "jae"),
+            (0x0045816F, "83c0ff", "add"),
+            (0x00458172, "894704", "mov"),
+            (0x00458175, "56", "push"),
+            (0x00458176, "8b7704", "mov"),
+            (0x00458179, "f7de", "neg"),
+            (0x0045817B, "1bf6", "sbb"),
+            (0x0045817D, "f7d6", "not"),
+            (0x0045817F, "8d4c2408", "lea"),
+            (0x00458183, "23f7", "and"),
+            (0x00458185, "e849ab0d00", "call"),
+            (0x0045818A, "85f6", "test"),
+            (0x0045818C, "740a", "je"),
+            (0x0045818E, "8b06", "mov"),
+            (0x00458190, "8b10", "mov"),
+            (0x00458192, "6a01", "push"),
+            (0x00458194, "8bce", "mov"),
+            (0x00458196, "ffd2", "call"),
+            (0x00458198, "5e", "pop"),
+            (0x00458199, "5f", "pop"),
+            (0x0045819A, "59", "pop"),
+            (0x0045819B, "c3", "ret"),
+        ],
+        "bytes": "51578b3985ff74416a008d4c2408e84fab0d008b470485c0760b83f8ff730683c0ff894704568b7704f7de1bf6f7d68d4c240823f7e849ab0d0085f6740a8b068b106a018bceffd25e5f59c3",
+        "tailcall_evidence": {
+            "host_va": 0x00551784,
+            "site_va": 0x00551789,
+            "bytes": "e9c269f0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x00458150,
+        },
+    },
+    # Run 48376216654: helper 0x0053EE07 returns EAX=0x00551770 at
+    # 0x005382D1; the caller invokes the returned callback at 0x005382D7.
+    # This thunk JMPs to 0x0045C4A0, already in the zero-TODO closure.
+    0x00551770: {
+        "instructions": [
+            (0x00551770, "b9b059d000", "mov"),
+            (0x00551775, "e926adf0ff", "jmp"),
+        ],
+        "bytes": "b9b059d000e926adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551770,
+            "site_va": 0x00551775,
+            "bytes": "e926adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Run 48379636914: the same CRT resolver returns another object adjustor
+    # thunk, 0x00551760. Its JMP target 0x004548A0 is a separate function start
+    # absent from the previous zero-TODO closure; both spans must be compiled.
+    0x00551760: {
+        "instructions": [
+            (0x00551760, "b9a073c600", "mov"),
+            (0x00551765, "e93631f0ff", "jmp"),
+        ],
+        "bytes": "b9a073c600e93631f0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551760,
+            "site_va": 0x00551765,
+            "bytes": "e93631f0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x004548A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Complete 14-byte destination function reached by the thunk's JMP.
+    0x004548A0: {
+        "instructions": [
+            (0x004548A0, "8b01", "mov"),
+            (0x004548A2, "85c0", "test"),
+            (0x004548A4, "7407", "je"),
+            (0x004548A6, "50", "push"),
+            (0x004548A7, "e808fb0d00", "call"),
+            (0x004548AC, "59", "pop"),
+            (0x004548AD, "c3", "ret"),
+        ],
+        "bytes": "8b0185c0740750e808fb0d0059c3",
+    },
+    # Run 48381973371: the CRT callback helper returned this adjustor thunk.
+    # It moves ECX=0x009DDE20 and jumps to 0x0045C4A0, already in zero-TODO.
+    0x00551750: {
+        "instructions": [
+            (0x00551750, "b920de9d00", "mov"),
+            (0x00551755, "e946adf0ff", "jmp"),
+        ],
+        "bytes": "b920de9d00e946adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551750,
+            "site_va": 0x00551755,
+            "bytes": "e946adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Run 48384732634: CRT helper 0x0053EE07 returned EAX=0x00551740,
+    # then caller 0x005382D7 invoked it. Its thunk jumps to a short trampoline
+    # at 0x00408750, which in turn jumps to the 25-byte function 0x004083A0.
+    0x00551740: {
+        "instructions": [
+            (0x00551740, "b998533d01", "mov"),
+            (0x00551745, "e90670ebff", "jmp"),
+        ],
+        "bytes": "b998533d01e90670ebff",
+        "tailcall_evidence": {
+            "host_va": 0x00551740,
+            "site_va": 0x00551745,
+            "bytes": "e90670ebff",
+            "mnemonic": "jmp",
+            "target_va": 0x00408750,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    0x00408750: {
+        "instructions": [
+            (0x00408750, "e94bfcffff", "jmp"),
+        ],
+        "bytes": "e94bfcffff",
+        "tailcall_evidence": {
+            "host_va": 0x00408750,
+            "site_va": 0x00408750,
+            "bytes": "e94bfcffff",
+            "mnemonic": "jmp",
+            "target_va": 0x004083A0,
+        },
+    },
+    0x004083A0: {
+        "instructions": [
+            (0x004083A0, "56", "push"),
+            (0x004083A1, "57", "push"),
+            (0x004083A2, "8bf9", "mov"),
+            (0x004083A4, "33f6", "xor"),
+            (0x004083A6, "56", "push"),
+            (0x004083A7, "8bcf", "mov"),
+            (0x004083A9, "e872ffffff", "call"),
+            (0x004083AE, "83c601", "add"),
+            (0x004083B1, "83fe02", "cmp"),
+            (0x004083B4, "7cf0", "jl"),
+            (0x004083B6, "5f", "pop"),
+            (0x004083B7, "5e", "pop"),
+            (0x004083B8, "c3", "ret"),
+        ],
+        "bytes": "56578bf933f6568bcfe872ffffff83c60183fe027cf05f5ec3",
+    },
+    # Run 48387428740: CRT helper 0x0053EE07 returned EAX=0x00551730;
+    # caller 0x005382D7 invoked it through CALL EAX. This exact 10-byte
+    # adjustor thunk JMPs to 0x004548A0, already a verified zero-TODO root.
+    0x00551730: {
+        "instructions": [
+            (0x00551730, "b9d8346201", "mov"),
+            (0x00551735, "e96631f0ff", "jmp"),
+        ],
+        "bytes": "b9d8346201e96631f0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551730,
+            "site_va": 0x00551735,
+            "bytes": "e96631f0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x004548A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Run 48593155907: after 0x00551730 returned through 0x004548A0,
+    # the CRT FLS callback path produced a second adjustor thunk at 0x00551720.
+    # It moves ECX=0x009DC628 and tail-jumps to 0x0045C4A0, already in closure.
+    0x00551720: {
+        "instructions": [
+            (0x00551720, "b928c69d00", "mov"),
+            (0x00551725, "e976adf0ff", "jmp"),
+        ],
+        "bytes": "b928c69d00e976adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551720,
+            "site_va": 0x00551725,
+            "bytes": "e976adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Run 48596202241 on 45447d0: the same CRT callback path returned the
+    # next object adjustor thunk at 0x00551710. This ten-byte entry moves
+    # ECX=0x009E02F8 and JMPs to 0x0045C4A0, which is already in zero-TODO.
+    0x00551710: {
+        "instructions": [
+            (0x00551710, "b9f8029e00", "mov"),
+            (0x00551715, "e986adf0ff", "jmp"),
+        ],
+        "bytes": "b9f8029e00e986adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551710,
+            "site_va": 0x00551715,
+            "bytes": "e986adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Run 48618495327 on commit 206b893: CRT callback resolver returned
+    # EAX=0x00551700 at 0x005382D1; CALL EAX at 0x005382D7 then faulted.
+    # This two-instruction thunk moves ECX=0x008D1918 and jumps to the
+    # already zero-TODO-lifted common adjustor target 0x0045C4A0.
+    0x00551700: {
+        "instructions": [
+            (0x00551700, "b918198d00", "mov"),
+            (0x00551705, "e996adf0ff", "jmp"),
+        ],
+        "bytes": "b918198d00e996adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551700,
+            "site_va": 0x00551705,
+            "bytes": "e996adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Run 48620926601 on commit 0f1bc68: CRT callback resolver returned
+    # EAX=0x005516F0 and caller 0x005382D7 invoked it through CALL EAX.
+    # This ten-byte thunk moves ECX=0x0092D800 and jumps to existing
+    # zero-TODO target 0x0045C4A0.
+    0x005516F0: {
+        "instructions": [
+            (0x005516F0, "b900d89200", "mov"),
+            (0x005516F5, "e9a6adf0ff", "jmp"),
+        ],
+        "bytes": "b900d89200e9a6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516F0,
+            "site_va": 0x005516F5,
+            "bytes": "e9a6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Run 48623238569: Xenia resolved another CRT/FLS callback to this PE32
+    # adjustor thunk. The captured fault disassembly gives its exact 10-byte span.
+    0x005516E0: {
+        "instructions": [
+            (0x005516E0, "b948e0cb00", "mov"),
+            (0x005516E5, "e9b6adf0ff", "jmp"),
+        ],
+        "bytes": "b948e0cb00e9b6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516E0,
+            "site_va": 0x005516E5,
+            "bytes": "e9b6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -270,20 +671,22 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
     runtime_dispatch_root = by_va.get(runtime_dispatch_root_va)
     expected_runtime_dispatch_size = len(bytes.fromhex(expected["bytes"]))
     expected_runtime_dispatch_instruction_count = len(expected["instructions"])
+    runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size
+    runtime_dispatch_instructions = sorted(
+        (ins for block in (runtime_dispatch_root or {}).get("blocks", [])
+         for ins in block.get("instructions", [])
+         if runtime_dispatch_root_va <= int(ins["address"]) < runtime_dispatch_entry_end),
+        key=lambda ins: int(ins["address"]),
+    )
     if (runtime_dispatch_root is None or
             runtime_dispatch_root.get("entry_kind") != "start" or
             int(runtime_dispatch_root.get("size", 0)) != expected_runtime_dispatch_size or
-            int(runtime_dispatch_root.get("num_instructions", 0)) != expected_runtime_dispatch_instruction_count):
+            len(runtime_dispatch_instructions) != expected_runtime_dispatch_instruction_count):
         raise SystemExit(
             f"RUNTIME_DISPATCH_SEED_FAIL: 0x{runtime_dispatch_root_va:08X} "
             f"is not the recovered {expected_runtime_dispatch_size}-byte/"
-            f"{expected_runtime_dispatch_instruction_count}-instruction function start"
+            f"{expected_runtime_dispatch_instruction_count}-instruction entry span"
         )
-    runtime_dispatch_instructions = sorted(
-        (ins for block in runtime_dispatch_root.get("blocks", [])
-         for ins in block.get("instructions", [])),
-        key=lambda ins: int(ins["address"]),
-    )
     actual_runtime_dispatch_instructions = [
         (int(ins["address"]), ins.get("bytes", "").lower(),
          ins.get("mnemonic", "").lower())
@@ -335,6 +738,40 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
             f"RUNTIME_DISPATCH_TAILCALL_PE_AUDIT_PASS "
             f"caller=0x{host_va:08X} site=0x{site_va:08X} "
             f"target=0x{branch_target:08X}"
+        )
+    indirect_call = expected.get("indirect_call_evidence")
+    if indirect_call:
+        callback_host_va = int(indirect_call["host_va"])
+        callback_site_va = int(indirect_call["site_va"])
+        pointer_load_site_va = int(indirect_call["pointer_load_site_va"])
+        callback_host = by_va.get(callback_host_va)
+        callback_instructions = {
+            int(ins["address"]): ins
+            for block in (callback_host or {}).get("blocks", [])
+            for ins in block.get("instructions", [])
+        }
+        callback_call = callback_instructions.get(callback_site_va)
+        pointer_load = callback_instructions.get(pointer_load_site_va)
+        callback_call_bytes = bytes.fromhex(indirect_call["bytes"])
+        pointer_load_bytes = bytes.fromhex(indirect_call["pointer_load_bytes"])
+        if (callback_host is None or callback_host.get("entry_kind") != "start" or
+                callback_call is None or pointer_load is None or
+                init_pe.get_data(callback_site_va - init_image_base, len(callback_call_bytes)) != callback_call_bytes or
+                init_pe.get_data(pointer_load_site_va - init_image_base, len(pointer_load_bytes)) != pointer_load_bytes or
+                callback_call.get("bytes", "").lower() != indirect_call["bytes"] or
+                callback_call.get("mnemonic", "").lower() != indirect_call["mnemonic"] or
+                callback_call.get("op_str", "").strip() != indirect_call["operand"] or
+                pointer_load.get("bytes", "").lower() != indirect_call["pointer_load_bytes"] or
+                pointer_load.get("mnemonic", "").lower() != indirect_call["pointer_load_mnemonic"] or
+                (indirect_call.get("pointer_load_operand") is not None and
+                 pointer_load.get("op_str", "").strip() != indirect_call["pointer_load_operand"])):
+            raise SystemExit(
+                f"RUNTIME_DISPATCH_SEED_FAIL: indirect callback provenance mismatch at 0x{callback_site_va:08X}"
+            )
+        print(
+            f"RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS "
+            f"resolver=0x{callback_host_va:08X} source=0x{pointer_load_site_va:08X} "
+            f"call=0x{callback_site_va:08X} target=0x{runtime_dispatch_root_va:08X}"
         )
     print(
         f"RUNTIME_DISPATCH_SEED_PE_AUDIT_PASS "
@@ -713,6 +1150,234 @@ report = {
                 "dispatch_fault_target": "0x00550E66",
                 "exception_code": "0xE0000003",
                 "classification": "PE32 TLS-returned callback: TlsGetValue call at 0x0053EDB4 followed by CALL EAX at 0x0053EDB6"
+            },
+            {
+                "workflow_run_id": 48372471830,
+                "source_commit": "131ddad51a74e8a833826abcee73789cb5139736",
+                "caller_guest_va": "0x0053EE69",
+                "resolver_guest_va": "0x0053EE07",
+                "callback_load_site_va": "0x0053EE33",
+                "callback_load_bytes": "8b80fc010000",
+                "dispatch_fault_target": "0x00551784",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 CRT callback: object+0x1FC is loaded then called through EAX at 0x0053EE69; Xenia observed target 0x00551784"
+            },
+            {
+                "workflow_run_id": 48372471830,
+                "source_commit": "131ddad51a74e8a833826abcee73789cb5139736",
+                "caller_guest_va": "0x00551789",
+                "branch_site_va": "0x00551789",
+                "branch_bytes": "e9c269f0ff",
+                "derived_target_va": "0x00458150",
+                "classification": "PE32 this-adjustor thunk: 0x00551784 unconditionally JMPs to independently recovered function start 0x00458150"
+            },
+            {
+                "workflow_run_id": 48376216654,
+                "source_commit": "ccd8e757c96ec924f7733360f4380902fabe5522",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551770",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returns EAX=0x00551770 at 0x005382D1; caller invokes it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48376216654,
+                "source_commit": "ccd8e757c96ec924f7733360f4380902fabe5522",
+                "branch_site_va": "0x00551775",
+                "branch_bytes": "e926adf0ff",
+                "derived_target_va": "0x0045C4A0",
+                "classification": "PE32 adjustor thunk 0x00551770 moves ECX=0x00D059B0 and JMPs to the already zero-TODO-lifted RET function 0x0045C4A0"
+            },
+            {
+                "workflow_run_id": 48379636914,
+                "source_commit": "55a7560a0d1183bd876815015ea26c249b465ad6",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551760",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returns EAX=0x00551760; caller invokes it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48379636914,
+                "source_commit": "55a7560a0d1183bd876815015ea26c249b465ad6",
+                "branch_site_va": "0x00551765",
+                "branch_bytes": "e93631f0ff",
+                "derived_target_va": "0x004548A0",
+                "classification": "PE32 adjustor thunk 0x00551760 moves ECX=0x00C673A0 and JMPs to recovered 14-byte function 0x004548A0"
+            },
+            {
+                "workflow_run_id": 48381973371,
+                "source_commit": "19e14d9692e0a3548c7ff83fdfe8ec5fec405b6a",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551750",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returned EAX=0x00551750; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48381973371,
+                "source_commit": "19e14d9692e0a3548c7ff83fdfe8ec5fec405b6a",
+                "branch_site_va": "0x00551755",
+                "branch_bytes": "e946adf0ff",
+                "derived_target_va": "0x0045C4A0",
+                "classification": "PE32 adjustor thunk 0x00551750 moves ECX=0x009DDE20 and jumps to already zero-TODO-lifted RET function 0x0045C4A0"
+            },
+            {
+                "workflow_run_id": 48384732634,
+                "source_commit": "4dcadcdfbb570b55fb3672c5b4f47f73a6b22d0b",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551740",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returned EAX=0x00551740; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48384732634,
+                "source_commit": "4dcadcdfbb570b55fb3672c5b4f47f73a6b22d0b",
+                "branch_site_va": "0x00551745",
+                "branch_bytes": "e90670ebff",
+                "derived_target_va": "0x00408750",
+                "classification": "PE32 adjustor thunk 0x00551740 moves ECX=0x013D5398 and JMPs to the five-byte branch veneer 0x00408750"
+            },
+            {
+                "workflow_run_id": 48384732634,
+                "source_commit": "4dcadcdfbb570b55fb3672c5b4f47f73a6b22d0b",
+                "branch_site_va": "0x00408750",
+                "branch_bytes": "e94bfcffff",
+                "derived_target_va": "0x004083A0",
+                "classification": "PE32 five-byte JMP veneer 0x00408750 reaches the separate 25-byte function 0x004083A0"
+            },
+            {
+                "workflow_run_id": 48387428740,
+                "source_commit": "8d3d0032f142833c936ddbafbd7695e04d414257",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551730",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returned EAX=0x00551730; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48387428740,
+                "source_commit": "8d3d0032f142833c936ddbafbd7695e04d414257",
+                "branch_site_va": "0x00551735",
+                "branch_bytes": "e96631f0ff",
+                "derived_target_va": "0x004548A0",
+                "classification": "PE32 adjustor thunk 0x00551730 moves ECX=0x016234D8 and JMPs to the already zero-TODO-lifted function 0x004548A0"
+            },
+            {
+                "workflow_run_id": 48593155907,
+                "source_commit": "36d1a2715a4a78d3cbdc90f4f927a428b718a4cd",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551720",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returned EAX=0x00551720; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48593155907,
+                "source_commit": "36d1a2715a4a78d3cbdc90f4f927a428b718a4cd",
+                "branch_site_va": "0x00551725",
+                "branch_bytes": "e976adf0ff",
+                "derived_target_va": "0x0045C4A0",
+                "classification": "PE32 adjustor thunk 0x00551720 moves ECX=0x009DC628 and JMPs to the already zero-TODO-lifted function 0x0045C4A0"
+            },
+            {
+                "workflow_run_id": 48596202241,
+                "source_commit": "45447d049592ca4c8c7aeec168bf14198a0adc52",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551710",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returned EAX=0x00551710; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48596202241,
+                "source_commit": "45447d049592ca4c8c7aeec168bf14198a0adc52",
+                "branch_site_va": "0x00551715",
+                "branch_bytes": "e986adf0ff",
+                "derived_target_va": "0x0045C4A0",
+                "classification": "PE32 adjustor thunk 0x00551710 moves ECX=0x009E02F8 and JMPs to the already zero-TODO-lifted function 0x0045C4A0"
+            },
+            {
+                "workflow_run_id": 48618495327,
+                "source_commit": "206b893e020d62034846825ec59749d2ebd4452c",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551700",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returned EAX=0x00551700; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48618495327,
+                "source_commit": "206b893e020d62034846825ec59749d2ebd4452c",
+                "branch_site_va": "0x00551705",
+                "branch_bytes": "e996adf0ff",
+                "derived_target_va": "0x0045C4A0",
+                "classification": "PE32 adjustor thunk 0x00551700 moves ECX=0x008D1918 and JMPs to the already zero-TODO-lifted function 0x0045C4A0"
+            },
+            {
+                "workflow_run_id": 48620926601,
+                "source_commit": "0f1bc68549b612722c2d9a6d420595bf692b689b",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x005516F0",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 returned CRT callback: helper 0x0053EE07 returned EAX=0x005516F0; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48620926601,
+                "source_commit": "0f1bc68549b612722c2d9a6d420595bf692b689b",
+                "branch_site_va": "0x005516F5",
+                "branch_bytes": "e9a6adf0ff",
+                "derived_target_va": "0x0045C4A0",
+                "classification": "PE32 adjustor thunk 0x005516F0 moves ECX=0x0092D800 and JMPs to the already zero-TODO-lifted function 0x0045C4A0"
+            },
+            {
+                "workflow_run_id": 48623238569,
+                "source_commit": "9d20ae63372ea97de89376fdfc6447712bed0dd9",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x005516E0",
+                "exception_code": "0xE0000003",
+                "classification": "PE32 CRT/FLS callback resolver returned EAX=0x005516E0; caller invoked it with CALL EAX at 0x005382D7"
+            },
+            {
+                "workflow_run_id": 48623238569,
+                "source_commit": "9d20ae63372ea97de89376fdfc6447712bed0dd9",
+                "branch_site_va": "0x005516E5",
+                "branch_bytes": "e9b6adf0ff",
+                "derived_target_va": "0x0045C4A0",
+                "classification": "PE32 adjustor thunk 0x005516E0 moves ECX=0x00CBE048 and JMPs to the already zero-TODO-lifted function 0x0045C4A0"
             }
         ]
     },
