@@ -271,7 +271,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
+          echo "PCRECOMP_PIP_INSTALL=BEGIN"
+          timeout --signal=TERM --kill-after=30s 10m python -m pip install --disable-pip-version-check --retries 2 --timeout 20 -r tools/requirements-pcrecomp.txt
+          echo "PCRECOMP_PIP_INSTALL=PASS"
           python tools/patch_pcrecomp_lifter_for_xenon.py
           python tools/tests/test_eh3_store_instruction_eip.py
           python tools/tests/test_xenon_cpuid_sse.py
