@@ -97,6 +97,9 @@ assert "-c tools/research/map_section_stats.c -o /tmp/map_section_stats.o" in wo
 assert "/tmp/map_corpus_probe.o /tmp/map_section_stats.o /tmp/map_directory_probe.o" in workflow_text
 
 assert 'cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)"' in workflow
+assert "XSDK_REV: 9e6de98f6b5d737bce0fecd2864edae94bdd2637" in workflow
+assert "#define MALLOC_ALIGNMENT 16" in workflow
+assert "#define MMAP_LEAD (MALLOC_ALIGNMENT - 2 * SIZE_SZ)" in workflow
 assert "-DSTRONGHOLD_BUILD_PERF_PROFILE=ON" in workflow
 assert 'cmake --build build-xbox360 --target StrongholdHDPerfProfile --parallel "$(nproc)"' in workflow
 
