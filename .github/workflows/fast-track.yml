@@ -694,6 +694,11 @@ jobs:
           # never staged or published; the normal StrongholdHD.xex stays uninstrumented.
           cmake --build build-xbox360 --target StrongholdHDPerfProfile --parallel "$(nproc)" 2>&1 | tee build/logs/perf-profile-build.log
           python3 tools/release/inspect_xex2.py \
+            build-xbox360/StrongholdHDPerfProfile.xex "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output build-xbox360/xex-inspection/StrongholdHDPerfProfile.imports-sections.json \
+            | tee build/logs/perf-profile-xex-check.log
+          python3 tools/release/inspect_xex2.py \
             build-xbox360/StrongholdHD.xex "$HOME/xsdk/imports/imports.txt" \
             --title-id-cmake xbox360/title-id.cmake \
             --output build-xbox360/xex-inspection/StrongholdHD.imports-sections.json \
@@ -701,7 +706,7 @@ jobs:
           python3 - <<'PY' | tee build/logs/xex2-hash.log
           from pathlib import Path
           import hashlib
-          for name in ("StrongholdHD.xex",):
+          for name in ("StrongholdHD.xex", "StrongholdHDPerfProfile.xex"):
               p = Path("build-xbox360") / name
               data = p.read_bytes()
               if data[:4] != b"XEX2":
@@ -813,6 +818,22 @@ jobs:
             build-xbox360/xex-inspection/
             build/logs/
           if-no-files-found: warn
+          retention-days: 7
+
+      # The timestamp-enabled binary is a private diagnostic only. It is
+      # never included in the Aurora folder or any public release asset.
+      - name: Upload optional GPU profile XEX (private diagnostic artifact only)
+        if: ${{ success() && github.event.repository.private == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHDPerfProfile-${{ github.sha }}
+          path: |
+            build-xbox360/StrongholdHDPerfProfile.xex
+            build-xbox360/xex-inspection/StrongholdHDPerfProfile.imports-sections.json
+            build/logs/perf-profile-build.log
+            build/logs/perf-profile-xex-check.log
+            build/logs/xex2-hash.log
+          if-no-files-found: error
           retention-days: 7
 
   dispatch-current-full-closure:

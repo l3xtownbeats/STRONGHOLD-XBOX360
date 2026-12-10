@@ -102,6 +102,10 @@ assert "#define MALLOC_ALIGNMENT 16" in workflow
 assert "#define MMAP_LEAD (MALLOC_ALIGNMENT - 2 * SIZE_SZ)" in workflow
 assert "-DSTRONGHOLD_BUILD_PERF_PROFILE=ON" in workflow
 assert 'cmake --build build-xbox360 --target StrongholdHDPerfProfile --parallel "$(nproc)"' in workflow
+assert "build-xbox360/StrongholdHDPerfProfile.xex \"$HOME/xsdk/imports/imports.txt\"" in workflow
+assert 'name: StrongholdHDPerfProfile-${{ github.sha }}' in workflow
+assert "Upload optional GPU profile XEX (private diagnostic artifact only)" in workflow
+assert "if: ${{ success() && github.event.repository.private == true }}" in workflow
 
 assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF" in workflow
 assert "cmake --build build-xbox360 --target StrongholdXeniaProfile" not in workflow
