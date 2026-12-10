@@ -31,6 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
+    0x005516E0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -635,6 +636,34 @@ runtime_dispatch_root_specs = {
             "pointer_load_bytes": "e8316b0000",
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Run 48623238569 (Full Closure #627): GetProcAddress returned EAX=0x005516E0
+    # inside CRT resolver 0x0053ED90; its CALL EAX at 0x0053EDF2 faulted with
+    # E0000003 because this valid ten-byte adjustor thunk was absent from closure.
+    # The thunk's MOV ECX / JMP target is byte-verified against the pinned PE.
+    0x005516E0: {
+        "instructions": [
+            (0x005516E0, "b948e0cb00", "mov"),
+            (0x005516E5, "e9b6adf0ff", "jmp"),
+        ],
+        "bytes": "b948e0cb00e9b6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516E0,
+            "site_va": 0x005516E5,
+            "bytes": "e9b6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDF2,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDE4,
+            "pointer_load_bytes": "ff15f8fd6300",
+            "pointer_load_mnemonic": "call",
         },
     },
 }
