@@ -4,18 +4,23 @@
 #define LEFT_DEADZONE_RAW 2621u
 #define RIGHT_DEADZONE_RAW 3932u
 #define AXIS_Q 1000
-static uint32_t isqrt_u64(uint64_t value)
+/* A 2-axis signed-16-bit stick has a maximum squared magnitude of 2^31. */
+static uint32_t isqrt_u32(uint32_t value)
 {
-    uint64_t bit = (uint64_t)1u << 62, result = 0u;
-    while (bit > value) bit >>= 2;
+    uint32_t bit = UINT32_C(1) << 30;
+    uint32_t result = 0u;
+    while (bit > value)
+        bit >>= 2;
     while (bit != 0u) {
         if (value >= result + bit) {
             value -= result + bit;
             result = (result >> 1) + bit;
-        } else result >>= 1;
+        } else {
+            result >>= 1;
+        }
         bit >>= 2;
     }
-    return result > UINT32_MAX ? UINT32_MAX : (uint32_t)result;
+    return result;
 }
 static int32_t clamp_fp(int64_t value, int32_t maximum)
 {
@@ -23,13 +28,18 @@ static int32_t clamp_fp(int64_t value, int32_t maximum)
     if (value > maximum) return maximum;
     return (int32_t)value;
 }
-static int32_t shape_component(int16_t raw_x, int16_t raw_y,
-    bool x_axis, uint32_t deadzone, bool cubic)
+static uint32_t stick_magnitude(int16_t raw_x, int16_t raw_y)
 {
-    const int32_t x = raw_x, y = raw_y;
-    const uint64_t mag2 = (uint64_t)((int64_t)x * x) + (uint64_t)((int64_t)y * y);
-    const uint32_t magnitude = isqrt_u64(mag2);
-    const int32_t component = x_axis ? x : y;
+    const int32_t x = raw_x;
+    const int32_t y = raw_y;
+    const uint32_t magnitude_squared = (uint32_t)(
+        (uint64_t)((int64_t)x * x) + (uint64_t)((int64_t)y * y));
+    return isqrt_u32(magnitude_squared);
+}
+
+static int32_t shape_component(int16_t component, uint32_t magnitude,
+    uint32_t deadzone, bool cubic)
+{
     if (magnitude <= deadzone || component == 0) return 0;
     uint32_t scaled = ((magnitude - deadzone) * AXIS_Q) / (32767u - deadzone);
     if (scaled > AXIS_Q) scaled = AXIS_Q;
@@ -112,12 +122,18 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     state->held = held;
     ++state->frame_number;
     update_buffer(state, rising);
-    const int32_t lx = shape_component(sample->left_x, sample->left_y, true, LEFT_DEADZONE_RAW, false);
+    /* Each radial magnitude is shared by the X and Y response curves. */
+    const uint32_t left_magnitude = stick_magnitude(sample->left_x, sample->left_y);
+    const uint32_t right_magnitude = stick_magnitude(sample->right_x, sample->right_y);
+    const int32_t lx = shape_component(
+        sample->left_x, left_magnitude, LEFT_DEADZONE_RAW, false);
     /* XInput thumb-Y is positive when pushed up; screen-space Y grows down. */
-    const int32_t ly = -shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
-    const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, true);
+    const int32_t ly = -shape_component(
+        sample->left_y, left_magnitude, LEFT_DEADZONE_RAW, false);
+    const int32_t rx = shape_component(
+        sample->right_x, right_magnitude, RIGHT_DEADZONE_RAW, true);
     const int32_t ry = consume_right_y_for_zoom ? 0 :
-        shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, true);
+        shape_component(sample->right_y, right_magnitude, RIGHT_DEADZONE_RAW, true);
     const uint32_t max_view_x = viewport_width - 1u, max_view_y = viewport_height - 1u;
     const int32_t cursor_max_x = max_view_x > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_x << 16);
