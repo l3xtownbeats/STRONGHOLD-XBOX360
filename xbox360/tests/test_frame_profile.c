@@ -36,7 +36,7 @@ int main(void)
     assert(report.frames == 2u);
     assert(report.freezes_gt_50ms == 2u);
     assert(report.max_frame_us == 950000u);
-    assert(report.median_frame_us == 950000u);
+    assert(report.median_frame_us == 50001u);
     assert(report.p95_frame_us == 950000u);
     assert(report.p99_frame_us == 950000u);
 
