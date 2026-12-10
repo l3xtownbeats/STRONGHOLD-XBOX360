@@ -179,6 +179,30 @@ xsdk_add_xex(
   VERSION 0.2.0.0
 )
 
+# This opt-in diagnostic target compiles the serialized Xenos GPU timestamp path.
+# It is never staged into the normal Aurora package or used as the release XEX.
+option(STRONGHOLD_BUILD_PERF_PROFILE
+  "Build a separate XEX with diagnostic Xenos GPU timestamps" OFF)
+if(STRONGHOLD_BUILD_PERF_PROFILE)
+  add_executable(StrongholdHDPerfProfile ${STRONGHOLD_SOURCES})
+  stronghold_enable_experimental_startup_abi(StrongholdHDPerfProfile)
+  set_target_properties(StrongholdHDPerfProfile PROPERTIES
+    OUTPUT_NAME "StrongholdHDPerfProfile" C_STANDARD 17 C_EXTENSIONS ON)
+  target_compile_options(StrongholdHDPerfProfile PRIVATE -Wall -Wextra -Werror)
+  target_compile_definitions(StrongholdHDPerfProfile PRIVATE
+    STRONGHOLD_XSDK_TARGET=1
+    STRONGHOLD_MISSION1_BOOT=1
+    STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW=1
+    STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS=1)
+  xsdk_add_shaders(StrongholdHDPerfProfile tgx.vert tgx.frag)
+  xsdk_add_xex(
+    StrongholdHDPerfProfile
+    TITLE_ID ${STRONGHOLD_TITLE_ID}
+    NAME "Stronghold X360 Performance Profile"
+    VERSION 0.1.0.0
+  )
+endif()
+
 # The primary target itself emits StrongholdHD.xex; no alias/copy target exists.
 
 

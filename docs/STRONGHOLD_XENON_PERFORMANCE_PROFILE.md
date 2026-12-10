@@ -1,0 +1,78 @@
+# Stronghold HD — Xenon performance profiling and backend policy
+
+## Purpose
+
+This change adds measurement before optimization. The current XEX is an incremental asset/renderer and guest-runtime
+probe; it is not yet a playable Stronghold campaign. Results from the diagnostic viewer or an isolated Xenia run must be
+labelled with that workload and must not be presented as gameplay benchmarks.
+
+## Measurements emitted by the XEX
+
+Each completed one-second frame window logs:
+
+- PERF_FRAME_WINDOW: FPS in milli-FPS, average frame time, p95/p99 (1 ms histogram buckets), maximum frame time and
+  frames over 50 ms.
+- PERF_FRAME_STAGE: CPU time and sample count for input update, guest DirectDraw frame polling, front-buffer acquire,
+  draw/submit/present enqueue, and guest-frame GPU-fence acknowledgement.
+- PERF_XENOS_WINDOW: deltas for command-processor dwords, kicks, ring waits, time spent waiting for ring space, swaps,
+  and system/XAM draws.
+- PERF_PRESENT_WINDOW: vblanks, flips, missed vblanks, late flips, longest front-buffer acquire wait and system frames.
+- PERF_GPU_WINDOW (only when the CMake option is enabled): GPU-clock duration around draw/submit/present work, plus
+  sample count and dropped samples.
+
+The GPU timestamp option is deliberately OFF by default. It uses XSDK's hardware clock with idle timestamp boundaries,
+matching the technique used by Vulkan4Xenon's profiler. Those boundaries can serialize GPU work, so use a dedicated
+diagnostic build when gathering GPU timings; do not infer production frame pacing from that build alone.
+
+## Measurement protocol
+
+1. Run the same executable, display mode, resolution, resource set and input trace for each comparison.
+2. Warm up at least 60 frames, then measure at least 600 frames (10 seconds), preserving logs and the exact XEX SHA-256.
+3. Compare median and p95/p99 CPU frame time, GPU time, draw/submit time, ring waits, VBlank misses and buffer wait time.
+4. Repeat each workload at least three times; report median-of-runs and retain outliers rather than discarding them.
+5. Compare screenshots or image hashes at fixed checkpoints. A faster renderer that changes colours, alpha, texture
+   addressing, z-order or UI layout is a regression, not an optimization.
+
+## XSDK and Vulkan4Xenon decision
+
+The primary rendering path remains XSDK's direct Xenos GPU interface. Vulkan4Xenon is a Vulkan 1.0 subset implemented on
+that same XSDK GPU layer; it is not a separate GPU driver and does not provide a DirectX 10 runtime. Use its existing
+vkbench methodology to compare equivalent scene submissions through raw XSDK and Vulkan4Xenon, then extend the benchmark
+with representative Stronghold batches, texture formats and terrain/UI scenes. Switch or adopt Vulkan4Xenon for a
+production path only when image comparison passes and repeated hardware measurements show a material win.
+
+The Xbox 360 target uses the Xenos/XDK-era graphics model through XSDK. Desktop DirectX 10 is not a deployable target
+API for this console. Do not design shaders around DirectX 10-only features.
+
+## Texture policy
+
+XSDK exposes Xenos-native DXT1, DXT3 and DXT5 formats. Prefer uploading already-compatible compressed source data
+without decode/re-encode when the original TGX format, block ordering, mip layout, swizzle, alpha mode and colour
+interpretation are proven equivalent. Otherwise decode into the verified intermediate format first. Never choose DXT
+solely to reduce bytes: compare reference images, transparency, edge blocks and every mip level.
+
+## Memory and threading policy
+
+- Keep large CPU allocations 16-byte aligned; the pinned XSDK newlib revision is being updated to its VMX-safe allocator.
+- Xenos GPU allocations consume 64 KiB pages. Pool small GPU buffers into a few persistent allocations rather than
+  creating many tiny independent allocations.
+- Never write a vertex/index/texture range while queued GPU work may still read it; use fences at ownership boundaries.
+- Keep GPU API calls on one drawing thread. The guest CPU worker and resource decoding may run separately only where
+  ownership, event hand-off and deterministic frame delivery are explicit.
+- Treat synchronous archive/resource reads as a profiling target first. Add asynchronous I/O only after load-time traces
+  prove storage stalls and the XSDK file API lifetime and overlap rules are documented.
+
+## Optimization gates
+
+A proposed algorithm, shader, batching or texture change must include: baseline and post-change measurements, exact
+workload, image-equivalence result, memory delta, failure/timeout behaviour and a hardware/Xenia result labelled by
+environment. The diagnostic measurements establish where to optimize; they do not themselves prove that an algorithm
+has been improved.
+
+Clover360 is a reference implementation, not a library dependency to link into Stronghold. Reuse its separation of
+offline asset conversion from console runtime and its useful diagnostics; keep Stronghold-specific runtime and source
+assets separate.
+
+The Homebrew App Catalogue is the release/package reference: package only the Stronghold-owned executable and tools;
+players supply their own original game data. Verify every package file SHA-256, FATX path/name limits and Aurora folder
+layout. Do not include the copyrighted game corpus in a public package.
