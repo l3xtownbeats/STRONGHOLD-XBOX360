@@ -46,6 +46,16 @@ def main() -> None:
     assert "FULL_CLOSURE_DDRAW_FRAME=ACK_SIGNAL_FAILED" in poll
     assert poll.find("*frame_received = true;") > success_ack
 
+    # Native RGB565 path: little-endian guest pixels become Xenon CPU-order
+    # 16-bit staging and are uploaded as an Xenos R5G6B5 texture.
+    uploader = function_body(source, "static bool upload_rgb565_image(")
+    assert "XSDK_FORMAT_R5G6B5" in uploader
+    assert "stronghold_guest_frame_rgb565_to_be16(" in poll
+    assert "stronghold_guest_frame_rgb565_to_rgba8(" not in poll
+    assert "xsdk_texture_upload(" in poll
+    assert "runtime_full_closure_guest_rgba" not in source
+    assert "runtime_full_closure_guest_rgb565" in poll
+
     print("guest DirectDraw frame handshake: PASS")
 
 

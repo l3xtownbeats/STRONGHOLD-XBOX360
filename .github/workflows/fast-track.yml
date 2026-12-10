@@ -51,6 +51,7 @@ on:
       - "xbox360/tests/test_win32_hle.c"
       - "xbox360/tests/test_win32_hle_registry.c"
       - "tools/tests/run_hle_host_tests.sh"
+      - "tools/tests/test_guest_ddraw_frame_handshake.py"
   workflow_dispatch:
 
 permissions:
@@ -485,6 +486,7 @@ jobs:
             python3 tools/gm1-reference/test_tgx_differential.py
             python3 tools/tests/test_stream_reader_contract.py
             python3 tools/tests/test_runtime_contract.py
+            python3 tools/tests/test_guest_ddraw_frame_handshake.py
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 xbox360/shbe_decode.c xbox360/tests/test_shbe_decode.c -o build/test_shbe_decode
             ./build/test_shbe_decode
             python3 tools/tests/test_bake_image_shbe.py

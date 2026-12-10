@@ -1982,6 +1982,7 @@ static bool upload_rgba_image(
     return true;
 }
 
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 static bool upload_rgb565_image(
     const char *path, const char *format_name, uint32_t width, uint32_t height,
     uint8_t *pixels_be, size_t pixel_bytes, StrongholdImage *image)
@@ -2055,6 +2056,7 @@ static bool upload_rgb565_image(
         (unsigned)STRONGHOLD_RUNTIME_TEXTURE_BUDGET_BYTES);
     return true;
 }
+#endif
 
 #if defined(STRONGHOLD_XENIA_PROFILE)
 static bool load_xenia_profile_fixture(StrongholdImage *image)
