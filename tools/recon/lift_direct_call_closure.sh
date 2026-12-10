@@ -820,7 +820,7 @@ runtime_dispatch_root_specs = {
             "pointer_load_bytes": "ff15f8fd6300",
             "pointer_load_mnemonic": "call",
         },
-    },,
+    },
     # Xenia Full Closure run 48672470979: the CRT/TLS resolver returned this
     # exact callback pointer; the guest dispatcher stopped at 0x00551670 with
     # 0xE0000003. The locked CFG catalog identifies one unique 10-byte start.
