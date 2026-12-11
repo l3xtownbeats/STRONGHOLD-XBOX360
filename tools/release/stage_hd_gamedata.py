@@ -263,7 +263,19 @@ def main() -> int:
         if args.verify_only:
             result = verify_gamedata_manifest(args.destination)
         else:
-            result = stage_gamedata(args.source, args.destination, args.executable)
+            manifest = stage_gamedata(args.source, args.destination, args.executable)
+            # stage_gamedata has already run the full SHA-256 verifier. Build
+            # the CLI summary from that verified manifest instead of treating
+            # the manifest itself as the verifier's summary object.
+            counts = manifest["staged_extension_counts"]
+            result = {
+                "files": manifest["staged_file_count"],
+                "bytes": manifest["staged_bytes"],
+                "maps": counts.get("map", 0),
+                "gm1": counts.get("gm1", 0),
+                "tgx": counts.get("tgx", 0),
+                "pc_binaries_excluded": manifest["excluded_pc_binary_count"],
+            }
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
         parser.exit(1, f"HD_GAMEDATA_FAIL: {error}\n")
     print(
