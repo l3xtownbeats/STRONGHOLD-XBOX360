@@ -147,6 +147,7 @@ def test_deterministic_layout_rollover_and_no_overlap():
     assert len(pages_a) == 2
     assert len(placements_a) == 150
     assert {row["suffix"] for row in placements_a} == set(range(1, 151))
+    assert all(row["width"] == 64 and row["height"] == 100 for row in placements_a)
 
     boxes = []
     for row in placements_a:
