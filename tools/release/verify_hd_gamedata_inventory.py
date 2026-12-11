@@ -34,8 +34,11 @@ def audit_gamedata(
     exe_bytes: int = HD_EXE_BYTES,
     exe_sha256: str = HD_EXE_SHA256,
 ) -> dict[str, Any]:
+    print("HD_GAMEDATA_AUDIT_STAGE=BEGIN", flush=True)
+    print(f"HD_GAMEDATA_SOURCE_PRESENT={source_app.exists()} DATA_PRESENT={data_root.exists()}", flush=True)
     source = source_app.resolve(strict=True)
     target = data_root.resolve(strict=True)
+    print(f"HD_GAMEDATA_ROOTS source={source.name} target={target.name}", flush=True)
     if not source.is_dir() or not target.is_dir():
         raise ValueError("source App_Executables and GameData must both be directories")
     if source == target or source in target.parents or target in source.parents:
@@ -46,6 +49,7 @@ def audit_gamedata(
     if symlinks:
         raise ValueError(f"source App_Executables contains symlink: {symlinks[0]}")
     source_files = [path for path in all_source if path.is_file()]
+    print(f"HD_GAMEDATA_SOURCE_SCAN files={len(source_files)} symlinks={len(symlinks)}", flush=True)
     original_exes = [
         path for path in source_files
         if path.name.casefold() == "stronghold.exe"
@@ -53,7 +57,13 @@ def audit_gamedata(
     if len(original_exes) != 1:
         raise ValueError(f"expected exactly one Stronghold.exe in App_Executables, got {len(original_exes)}")
     original_exe = original_exes[0]
-    if original_exe.stat().st_size != exe_bytes or sha256_file(original_exe) != exe_sha256:
+    actual_exe_bytes = original_exe.stat().st_size
+    actual_exe_sha256 = sha256_file(original_exe)
+    print(
+        f"HD_GAMEDATA_PE32 bytes={actual_exe_bytes} sha256={actual_exe_sha256}",
+        flush=True,
+    )
+    if actual_exe_bytes != exe_bytes or actual_exe_sha256 != exe_sha256:
         raise ValueError("App_Executables Stronghold.exe does not match the pinned HD 1.11 PE32")
 
     expected: dict[str, dict[str, Any]] = {}
@@ -78,6 +88,10 @@ def audit_gamedata(
             continue
         if sha256_file(staged) != item["sha256"]:
             mismatches.append(f"sha256:{item['path']}")
+    print(
+        f"HD_GAMEDATA_ASSET_COMPARE expected={len(expected)} mismatches={len(mismatches)}",
+        flush=True,
+    )
     if mismatches:
         raise ValueError("GameData is not a byte-identical HD asset stage: " + "; ".join(mismatches[:20]))
 
@@ -91,6 +105,10 @@ def audit_gamedata(
     map_count = ext_counts[".map"]
     gm1_count = ext_counts[".gm1"]
     tgx_count = ext_counts[".tgx"]
+    print(
+        f"HD_GAMEDATA_FORMAT_COUNTS map={map_count} gm1={gm1_count} tgx={tgx_count}",
+        flush=True,
+    )
     if map_count == 0 or gm1_count == 0 or tgx_count == 0:
         raise ValueError(
             f"core mission/resource corpus incomplete: map={map_count} gm1={gm1_count} tgx={tgx_count}"
