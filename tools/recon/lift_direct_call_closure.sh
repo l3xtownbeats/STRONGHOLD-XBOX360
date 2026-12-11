@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1196,6 +1196,24 @@ runtime_dispatch_root_specs = {
             "host_va": 0x005515C0,
             "site_va": 0x005515C5,
             "bytes": "e9d6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
+    # Xenia full-closure run 48783819108 reached this exact next callback thunk.
+    # The pinned Stronghold HD PE32 bytes and independent CFG catalog confirm
+    # a 10-byte function start whose JMP targets shared implementation 0x0045C4A0.
+    0x005515B0: {
+        "instructions": [
+            (0x005515B0, "b9d49b8800", "mov"),
+            (0x005515B5, "e9e6aef0ff", "jmp"),
+        ],
+        "bytes": "b9d49b8800e9e6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515B0,
+            "site_va": 0x005515B5,
+            "bytes": "e9e6aef0ff",
             "mnemonic": "jmp",
             "target_va": 0x0045C4A0,
         },
