@@ -4,6 +4,10 @@ import json
 from pathlib import Path
 
 source = Path("xbox360/main.c").read_text(encoding="utf-8")
+assert "FULL_CLOSURE_CRT_ONEXIT_ENTRY" in source
+assert "onexit_span <= 1024u" in source
+assert "stronghold_guest_read32(memory, entry_va, &target)" in source
+assert "stronghold_guest_write32(memory, entry_va" not in source
 start = source.index("int main(void)")
 end = source.index("\n}", start)
 main = source[start:end]
@@ -116,9 +120,22 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=20 zero_todo=20" in closure_workflow
+assert "CRT_ONEXIT_TABLE_CLOSURE_GATE_FAIL" in closure_workflow
+assert "CRT_ONEXIT_CALLBACK_CLOSURE_GATE_FAIL" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS " in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
+onexit_manifest = json.loads(
+    Path("tools/recon/stronghold_hd_crt_onexit_callback_table.json").read_text(encoding="utf-8")
+)
+assert onexit_manifest["source_pe"]["sha256"] == "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+assert onexit_manifest["table"]["entry_count"] == 146
+assert len(onexit_manifest["entries"]) == 146
+assert onexit_manifest["entries"][0] == {
+    "index": 0, "slot_va": "0x020015A8", "target_va": "0x00544699"
+}
+assert onexit_manifest["entries"][129]["target_va"] == "0x00551680"
+assert onexit_manifest["entries"][-1]["target_va"] == "0x00551784"
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
 assert "shared_epilog_vas +" in closure_lift
 assert "shared_block_vas +" in closure_lift
@@ -126,6 +143,13 @@ assert "0x00534413, 0x00548EA2, 0x005485F8, 0x005485CA, 0x005427E2, 0x00542CF6,"
 assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (" in closure_lift
+assert "stronghold_hd_crt_onexit_callback_table.json" in closure_lift
+assert "runtime_dispatch_seed_manifest_onexit" in closure_lift
+assert "runtime_dispatch_auto_callback_vas" in closure_lift
+assert "runtime_dispatch_unclassified_callbacks" in closure_lift
+assert '"entry_only": True' in closure_lift
+assert "expected_entry_kind = expected.get(\"entry_kind\", \"start\")" in closure_lift
+assert "runtime_dispatch_seeds = tuple(runtime_dispatch_seeds) + tuple(" in closure_lift
 assert "0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0," in closure_lift
 assert "0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750," in closure_lift
 assert "0x00551740, 0x00408750, 0x004083A0," in closure_lift
@@ -134,7 +158,7 @@ assert "0x00551720," in closure_lift
 assert "0x00551710," in closure_lift
 assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
-assert "0x005516E0, 0x005516D0," in closure_lift
+assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690," in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -158,6 +182,49 @@ assert "0x00551700:" in runtime_root_specs
 assert "0x005516F0:" in runtime_root_specs
 assert "0x005516E0:" in runtime_root_specs
 assert "0x005516D0:" in runtime_root_specs
+assert "0x005516C0:" in runtime_root_specs
+assert "0x005516B0:" in runtime_root_specs
+assert "0x005516A0:" in runtime_root_specs
+assert "0x00551690:" in runtime_root_specs
+root90_spec_start = runtime_root_specs.index("0x00551690: {")
+root90_spec_end = runtime_root_specs.index("\n    },", root90_spec_start)
+root90_spec = runtime_root_specs[root90_spec_start:root90_spec_end]
+assert '"bytes": "b9f09b8800e906aef0ff"' in root90_spec
+assert '"host_va": 0x00551690' in root90_spec
+assert '"site_va": 0x00551695' in root90_spec
+assert '"target_va": 0x0045C4A0' in root90_spec
+assert '"workflow_run_id": 48690181645' in closure_lift
+assert '"dispatch_fault_target": "0x00551690"' in closure_lift
+a0_spec_start = runtime_root_specs.index("0x005516A0: {")
+a0_spec_end = runtime_root_specs.index("\n    },", a0_spec_start)
+a0_spec = runtime_root_specs[a0_spec_start:a0_spec_end]
+assert '"bytes": "b938a9a100e9f6adf0ff"' in a0_spec
+assert '"host_va": 0x005516A0' in a0_spec
+assert '"site_va": 0x005516A5' in a0_spec
+assert '"target_va": 0x0045C4A0' in a0_spec
+assert '"workflow_run_id": 48689021863' in closure_lift
+assert '"dispatch_fault_target": "0x005516A0"' in closure_lift
+b0_spec_start = runtime_root_specs.index("0x005516B0: {")
+b0_spec_end = runtime_root_specs.index("\n    },", b0_spec_start)
+b0_spec = runtime_root_specs[b0_spec_start:b0_spec_end]
+assert '"bytes": "b9e06eae00e9e6adf0ff"' in b0_spec
+assert '"host_va": 0x005516B0' in b0_spec
+assert '"site_va": 0x005516B5' in b0_spec
+assert '"target_va": 0x0045C4A0' in b0_spec
+assert '"caller_guest_va": "0x0053EDFE"' in closure_lift
+assert '"dispatch_fault_target": "0x005516B0"' in closure_lift
+assert '"workflow_run_id": 48685719959' in closure_lift
+c0_spec_start = runtime_root_specs.index("0x005516C0: {")
+c0_spec_end = runtime_root_specs.index("\n    },", c0_spec_start)
+c0_spec = runtime_root_specs[c0_spec_start:c0_spec_end]
+assert '"bytes": "b9f80d5c01e9d6adf0ff"' in c0_spec
+assert '"host_va": 0x005516C0' in c0_spec
+assert '"site_va": 0x005516C5' in c0_spec
+assert '"target_va": 0x0045C4A0' in c0_spec
+assert '"host_va": 0x0053ED90' in c0_spec
+assert '"site_va": 0x0053EDB6' in c0_spec
+assert '"pointer_load_site_va": 0x0053EDB4' in c0_spec
+assert '"pointer_load_bytes": "ffd6"' in c0_spec
 assert '"bytes": "b9c0d8c700e9c6adf0ff"' in runtime_root_specs
 assert '"site_va": 0x005516D5' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EDB4' in runtime_root_specs
@@ -225,7 +292,9 @@ assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
 assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=20 zero_todo=20" in closure_workflow
+assert "CRT_ONEXIT_TABLE_CLOSURE_GATE_FAIL" in closure_workflow
+assert "CRT_ONEXIT_CALLBACK_CLOSURE_GATE_FAIL" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS " in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift

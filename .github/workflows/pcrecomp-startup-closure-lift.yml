@@ -3,7 +3,7 @@ name: Stronghold HD 1.11 — direct-call closure lift coverage
 
 on:
   push:
-    branches: [main, work/win32-codepage-cpinfo-20261207]
+    branches: [main, work/win32-codepage-cpinfo-20261207, fix/tls-adjustor-thunk-005516c0]
     paths:
       - ".github/workflows/pcrecomp-startup-closure-lift.yml"
       - "ARHIVE/Stronghold HD.part*.rar"
@@ -11,6 +11,7 @@ on:
       - "tools/research/verify_archive_lock.py"
       - "tools/stronghold_hd_recomp_prepare.py"
       - "tools/recon/stronghold_hd_eh3_seed_functions.json"
+      - "tools/recon/stronghold_hd_crt_onexit_callback_table.json"
       - "tools/recon/stronghold_hd_crt_seed_functions.json"
       - "tools/recon/stronghold_hd_shared_epilog_aliases.json"
       - "tools/recon/stronghold_hd_shared_block_aliases.json"
@@ -71,6 +72,7 @@ on:
       - "tools/research/verify_archive_lock.py"
       - "tools/stronghold_hd_recomp_prepare.py"
       - "tools/recon/stronghold_hd_eh3_seed_functions.json"
+      - "tools/recon/stronghold_hd_crt_onexit_callback_table.json"
       - "tools/recon/stronghold_hd_crt_seed_functions.json"
       - "tools/recon/stronghold_hd_shared_epilog_aliases.json"
       - "tools/recon/lift_direct_call_closure.sh"
@@ -153,6 +155,7 @@ jobs:
             tools/research/verify_archive_lock.py
             tools/stronghold_hd_recomp_prepare.py
             tools/recon/stronghold_hd_eh3_seed_functions.json
+            tools/recon/stronghold_hd_crt_onexit_callback_table.json
             tools/recon/stronghold_hd_crt_seed_functions.json
             tools/recon/stronghold_hd_shared_epilog_aliases.json
             tools/recon/stronghold_hd_shared_block_aliases.json
@@ -573,16 +576,44 @@ jobs:
               "0x0054E201", "0x0054E226", "0x00550E66", "0x004D3FA0",
               "0x00551784", "0x00458150", "0x00551770", "0x00551760", "0x004548A0", "0x00551750",
               "0x00551740", "0x00408750", "0x004083A0", "0x00551730", "0x00551720", "0x00551710", "0x00551700", "0x005516F0",
-              "0x005516E0", "0x005516D0",
+              "0x005516E0", "0x005516D0", "0x005516C0", "0x005516B0", "0x005516A0", "0x00551690",
           ]
+          onexit_source = json.loads(Path("tools/recon/stronghold_hd_crt_onexit_callback_table.json").read_text(encoding="utf-8"))
+          onexit = runtime_dispatch.get("onexit_table", {})
+          onexit_entries = onexit_source.get("entries", [])
+          onexit_targets = [entry.get("target_va") for entry in onexit_entries]
+          if (onexit_source.get("source_pe", {}).get("sha256") != d.get("source_sha256") or
+                  onexit.get("entry_count") != 146 or
+                  onexit.get("entries") != onexit_entries or
+                  len(onexit_targets) != 146 or
+                  len(set(onexit_targets)) != 146):
+              raise SystemExit("CRT_ONEXIT_TABLE_CLOSURE_GATE_FAIL: observed 146-slot table snapshot must match the locked HD PE evidence")
+          auto_callbacks = onexit.get("auto_lifted_callback_vas", [])
+          expected_callback_set = set(onexit_targets)
+          if set(auto_callbacks) != expected_callback_set:
+              raise SystemExit(
+                  "CRT_ONEXIT_CALLBACK_CLOSURE_GATE_FAIL: unclassified callbacks=" +
+                  json.dumps(onexit.get("unclassified_callbacks", []), sort_keys=True)
+              )
+          if onexit.get("unclassified_jmp_targets"):
+              raise SystemExit(
+                  "CRT_ONEXIT_JMP_CLOSURE_GATE_FAIL: unclassified direct JMP targets=" +
+                  json.dumps(onexit.get("unclassified_jmp_targets", []), sort_keys=True)
+              )
+          expected_runtime_dispatch_vas.extend(onexit.get("dynamic_seed_vas", []))
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
-          if (runtime_dispatch.get("seed_count") != 20 or
+          if (runtime_dispatch.get("seed_count") != len(expected_runtime_dispatch_vas) or
                   runtime_dispatch_vas != expected_runtime_dispatch_vas or
-                  any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
+                  any(runtime_dispatch_kinds.get(va) not in ("start", "alias") for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
               raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: all observed delay-load, TLS, CRT callback, adjustor-thunk, branch-veneer and JMP-target functions must be zero-TODO lifted")
-          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=20 zero_todo=20")
+          print(
+              "RUNTIME_DISPATCH_CLOSURE_GATE_PASS " +
+              f"observed_targets={len(expected_runtime_dispatch_vas)} " +
+              f"onexit_callbacks={len(auto_callbacks)} " +
+              f"onexit_jmp_targets={len(onexit.get('jmp_target_seed_vas', []))} zero_todo={len(expected_runtime_dispatch_vas)}"
+          )
           cpp_table = d.get("crt_cpp_init_table_manifest", {})
           cpp_vas = cpp_table.get("seed_vas", [])
           cpp_kinds = cpp_table.get("entry_kinds", {})
