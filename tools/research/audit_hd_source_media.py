@@ -336,12 +336,30 @@ def main():
         allrows.append(r)
     buckets={e:[x for x in media if x["extension"]==e] for e in sorted(MEDIA_EXT)}
     counts={k:len(v) for k,v in buckets.items() if v}
+    resource_counts = {
+        "map": exts.get(".map", 0),
+        "gm1": exts.get(".gm1", 0),
+        "tgx": exts.get(".tgx", 0),
+    }
+    expected_repository_subset = {"map": 104, "gm1": 180, "tgx": 527}
+    if resource_counts != expected_repository_subset:
+        raise SystemExit(
+            "HD_SOURCE_AUDIT_RESOURCE_COUNT_FAIL "
+            f"expected={expected_repository_subset} actual={resource_counts}; "
+            "the public 23-volume archive is a partial repository subset, not the full Library corpus"
+        )
     audio_bytes=sum(x["bytes"] for x in media if x["extension"] in {".wav",".raw",".mp3",".ogg",".flac",".wma",".aif",".aiff",".xm",".mod",".it",".s3m",".mid",".midi"})
     video_bytes=sum(x["bytes"] for x in media if x["extension"] in {".bik",".bink",".webm",".mp4",".avi"})
     wav_valid=sum(1 for x in buckets[".wav"] if x.get("header",{}).get("valid_riff_wave"))
     music_stream_audit = audit_hd_music_streams(root)
     result={"schema":"stronghold_hd_source_media_audit_v2","created_at_utc":datetime.now(timezone.utc).isoformat(),"revision":a.revision,
       "source_set":{"id":"HD","volume_count":len(vol),"stored_bytes":sum(x["bytes"] for x in vol),"rar_crc":"PASS","extraction":"PASS","volumes":vol},
+      "resource_inventory":{
+        "completeness":"PARTIAL_REPOSITORY_HD_ARCHIVE_SUBSET",
+        "counts":resource_counts,
+        "full_library_reference_counts":{"map":179,"gm1":180,"tgx":534},
+        "missing_vs_full_library":{"map":75,"tgx":7}
+      },
       "extraction":{"file_count":len(files),"total_bytes":sum(x.stat().st_size for x in files),"extension_counts":dict(sorted(exts.items())),"files":allrows},
       "media":{"counts":counts,"valid_wav_count":wav_valid,"audio_bytes":audio_bytes,"video_bytes":video_bytes,"files":media},
       "music_raw_stream_audit":music_stream_audit,
