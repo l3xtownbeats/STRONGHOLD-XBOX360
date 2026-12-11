@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib.util
+import io
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "release" / "stage_hd_gamedata.py"
 SPEC = importlib.util.spec_from_file_location("stage_hd_gamedata", SCRIPT)
@@ -104,6 +108,27 @@ class StageHdGameDataTests(unittest.TestCase):
         (self.source / "maps" / "readme.txt").write_text("not a map", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, r"expected at least 1 .map"):
             MODULE.stage_gamedata(self.source, self.destination)
+
+
+    def test_cli_staging_reports_verified_summary(self):
+        output = io.StringIO()
+        argv = [
+            str(SCRIPT),
+            "--source", str(self.source),
+            "--destination", str(self.destination),
+        ]
+        with patch.object(sys, "argv", argv):
+            with contextlib.redirect_stdout(output):
+                status = MODULE.main()
+
+        self.assertEqual(status, 0)
+        report = output.getvalue()
+        self.assertIn("HD_GAMEDATA_STAGE_PASS", report)
+        self.assertIn("maps=1", report)
+        self.assertIn("gm1=1", report)
+        self.assertIn("tgx=1", report)
+        self.assertIn("pc_binaries_excluded=2", report)
+
 
 
 if __name__ == "__main__":
