@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 
 ALLOWED = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'()-.@[]^_`{}~ ")
 MAX_FILE_BYTES = (1 << 32) - 1
+FATX_MAX_DIRECTORY_ENTRIES = 240
 
 
 def sha256_file(path: Path) -> str:
@@ -36,9 +37,11 @@ def cp1251_hex(text: str) -> str:
         raise ValueError(f"logical path is not representable by the guest CP1251 ANSI adapter: {text!r}") from exc
 
 
-def build_plan(root: Path, max_component: int = 37, max_path: int = 200) -> list[dict]:
+def build_plan(root: Path, max_component: int = 37, max_path: int = 200,\n               max_entries_per_directory: int = FATX_MAX_DIRECTORY_ENTRIES) -> list[dict]:
     if not root.is_dir():
         raise ValueError(f"source root is not a directory: {root}")
+    if not 1 <= max_entries_per_directory <= FATX_MAX_DIRECTORY_ENTRIES:
+        raise ValueError(f"max entries per directory must be 1..{FATX_MAX_DIRECTORY_ENTRIES}")
     paths = sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix().casefold())
     if any(p.is_symlink() for p in paths):
         raise ValueError("source tree contains a symbolic link")
@@ -68,6 +71,44 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200) -> list
                 f"safe ASCII components (runtime directory aliasing is not enabled): {directory}"
             )
 
+    # FATX counts files and subdirectories in the same per-directory limit.
+    # The current Stronghold HD archive has one flat overfull directory (gfx):
+    # shard its files under deterministic child directories. Mixed/recursive
+    # overflow is rejected until that layout is explicitly covered by tests.
+    files_by_parent: dict[Path, list[Path]] = {}
+    dirs_by_parent: dict[Path, list[Path]] = {}
+    for item in files:
+        files_by_parent.setdefault(item.parent, []).append(item)
+    for item in (p for p in paths if p.is_dir() and p != root):
+        dirs_by_parent.setdefault(item.parent, []).append(item)
+
+    shard_for_file: dict[Path, str] = {}
+    for parent, parent_files in sorted(
+        files_by_parent.items(),
+        key=lambda item: item[0].relative_to(root).as_posix().casefold(),
+    ):
+        child_dirs = dirs_by_parent.get(parent, [])
+        if len(parent_files) + len(child_dirs) <= max_entries_per_directory:
+            continue
+        if child_dirs:
+            raise ValueError(
+                "FATX directory exceeds the per-directory entry limit and contains "
+                f"subdirectories; unsupported recursive sharding: {parent}"
+            )
+        ordered_files = sorted(
+            parent_files,
+            key=lambda item: item.relative_to(root).as_posix().casefold(),
+        )
+        shard_count = (len(ordered_files) + max_entries_per_directory - 1) // max_entries_per_directory
+        shard_names = []
+        for shard_index in range(1, shard_count + 1):
+            shard = f"g{shard_index:04d}"
+            if not reserve(parent, shard):
+                raise ValueError(f"FATX shard directory name collision: {parent / shard}")
+            shard_names.append(shard)
+        for index, item in enumerate(ordered_files):
+            shard_for_file[item] = shard_names[index // max_entries_per_directory]
+
     for path in files:
         if safe_component(path.name, max_component):
             continue
@@ -88,11 +129,11 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200) -> list
     seen_physical: dict[str, str] = {}
     for path in files:
         logical_parts = path.relative_to(root).parts
-        physical_parts = []
-        current = root
-        for part in logical_parts:
-            current = current / part
-            physical_parts.append(file_aliases.get(current, part))
+        physical_parts = list(logical_parts[:-1])
+        shard = shard_for_file.get(path)
+        if shard is not None:
+            physical_parts.append(shard)
+        physical_parts.append(file_aliases.get(path, path.name))
         logical = PurePosixPath(*logical_parts).as_posix()
         physical = PurePosixPath(*physical_parts).as_posix()
         if len(physical) > max_path:
@@ -114,11 +155,27 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200) -> list
             "size_bytes": size,
             "sha256": sha256_file(path),
             "renamed": logical != physical,
+            "directory_shard": shard,
         })
+    directory_counts: dict[str, int] = {}
+    all_physical_directories = set()
+    for record in records:
+        parts = PurePosixPath(record["physical_path"]).parts
+        for index in range(1, len(parts)):
+            all_physical_directories.add(PurePosixPath(*parts[:index]).as_posix())
+        parent = PurePosixPath(*parts[:-1]).as_posix() if len(parts) > 1 else "."
+        directory_counts[parent] = directory_counts.get(parent, 0) + 1
+    for directory in all_physical_directories:
+        parent = PurePosixPath(directory).parent.as_posix()
+        directory_counts[parent] = directory_counts.get(parent, 0) + 1
+    overfull = {name: count for name, count in directory_counts.items() if count > max_entries_per_directory}
+    if overfull:
+        raise ValueError(f"physical FATX directory entry limit exceeded: {overfull}")
     return records
 
 
-def stage_tree(root: Path, out: Path, records: list[dict], max_component: int, max_path: int) -> dict:
+def stage_tree(root: Path, out: Path, records: list[dict], max_component: int, max_path: int,
+               max_entries_per_directory: int = FATX_MAX_DIRECTORY_ENTRIES) -> dict:
     out.mkdir(parents=True, exist_ok=False)
     data_root = out / "data"
     data_root.mkdir()
@@ -146,8 +203,39 @@ def stage_tree(root: Path, out: Path, records: list[dict], max_component: int, m
                 stream.write(b"\n")
 
     renamed = [record for record in records if record["renamed"]]
+    # Calculate the final on-disk count including generated shard directories.
+    directory_counts: dict[str, int] = {}
+    all_physical_directories = set()
+    for record in records:
+        parts = PurePosixPath(record["physical_path"]).parts
+        for index in range(1, len(parts)):
+            all_physical_directories.add(PurePosixPath(*parts[:index]).as_posix())
+        parent = PurePosixPath(*parts[:-1]).as_posix() if len(parts) > 1 else "."
+        directory_counts[parent] = directory_counts.get(parent, 0) + 1
+    for directory in all_physical_directories:
+        parent = PurePosixPath(directory).parent.as_posix()
+        directory_counts[parent] = directory_counts.get(parent, 0) + 1
+    max_directory_entries = max(directory_counts.values(), default=0)
+    table_bytes = table.stat().st_size
+    if table_bytes > 64 * 1024:
+        raise ValueError(f"FATX path map exceeds runtime 64 KiB read limit: {table_bytes} bytes")
+    shard_groups: dict[str, dict[str, int]] = {}
+    for record in records:
+        shard = record.get("directory_shard")
+        if shard is None:
+            continue
+        parent = PurePosixPath(record["logical_path"]).parent.as_posix()
+        shard_groups.setdefault(parent, {})[shard] = shard_groups.setdefault(parent, {}).get(shard, 0) + 1
+
     report = {
-        "schema": "stronghold_hd_fatx_stage_v2",
+        "schema": "stronghold_hd_fatx_stage_v3",
+        "max_entries_per_directory": max_entries_per_directory,
+        "max_observed_directory_entries": max_directory_entries,
+        "mapping_file_bytes": table_bytes,
+        "directory_shards": {
+            parent: [{"directory": shard, "files": count} for shard, count in sorted(groups.items())]
+            for parent, groups in sorted(shard_groups.items())
+        },
         "max_component_characters": max_component,
         "max_relative_path_characters": max_path,
         "logical_path_encoding": "Windows-1251 (CP1251), matching Win32 ANSI HLE",
@@ -167,6 +255,7 @@ def stage_tree(root: Path, out: Path, records: list[dict], max_component: int, m
     print(
         f"FATX_STAGE_PASS files={len(records)} aliased={len(renamed)} "
         f"maps={report['maps']} renamed_maps={report['renamed_maps']} "
+        f"max_dir_entries={max_directory_entries} mapping_bytes={table_bytes} "
         f"bytes={report['payload_bytes']}"
     )
     return report
@@ -178,13 +267,15 @@ def main() -> int:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--max-component", type=int, default=37)
     parser.add_argument("--max-path", type=int, default=200)
+    parser.add_argument("--max-entries-per-directory", type=int, default=FATX_MAX_DIRECTORY_ENTRIES)
     args = parser.parse_args()
-    if not 1 <= args.max_component <= 42 or args.max_path < args.max_component:
-        parser.error("invalid FATX filename/path limits")
+    if (not 1 <= args.max_component <= 42 or args.max_path < args.max_component or
+            not 1 <= args.max_entries_per_directory <= FATX_MAX_DIRECTORY_ENTRIES):
+        parser.error("invalid FATX filename/path/directory-entry limits")
     try:
         root = args.source_root.resolve(strict=True)
-        records = build_plan(root, args.max_component, args.max_path)
-        stage_tree(root, args.out.resolve(), records, args.max_component, args.max_path)
+        records = build_plan(root, args.max_component, args.max_path, args.max_entries_per_directory)
+        stage_tree(root, args.out.resolve(), records, args.max_component, args.max_path, args.max_entries_per_directory)
         return 0
     except (OSError, ValueError) as exc:
         print(f"FATX_STAGE_FAIL: {exc}", file=sys.stderr)
