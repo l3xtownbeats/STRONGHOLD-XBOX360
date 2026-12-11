@@ -13,7 +13,6 @@ static unsigned char fold_path_char(unsigned char value)
         return (unsigned char)'\\';
     if (value >= (unsigned char)'A' && value <= (unsigned char)'Z')
         return (unsigned char)(value + ('a' - 'A'));
-    /* Case folding for Russian names returned by FindFirstFileA in CP1251. */
     if (value >= 0xC0u && value <= 0xDFu)
         return (unsigned char)(value + 0x20u);
     if (value == 0xA8u)
@@ -31,6 +30,19 @@ static bool path_equal(const char *left, const char *right)
             return false;
     }
     return *left == *right;
+}
+
+static bool path_prefix_equal(const char *path, const char *prefix)
+{
+    if (path == NULL || prefix == NULL)
+        return false;
+    while (*prefix != '\0') {
+        if (*path == '\0' ||
+            fold_path_char((unsigned char)*path++) !=
+            fold_path_char((unsigned char)*prefix++))
+            return false;
+    }
+    return true;
 }
 
 static bool safe_relative_path(const char *path)
@@ -62,7 +74,7 @@ static bool fatx_physical_path_safe(const char *path)
 {
     static const char allowed[] =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-        "!#$%&'()-.@[]^_`{}~ ";
+        "!#$%&'()-.@[]^`{}~ ";
     if (path == NULL || strlen(path) > 200u || !safe_relative_path(path))
         return false;
 
@@ -83,6 +95,23 @@ static bool fatx_physical_path_safe(const char *path)
     return true;
 }
 
+static bool parse_size_bytes(const char *text, uint32_t *size_bytes)
+{
+    uint64_t value = 0u;
+    if (text == NULL || size_bytes == NULL || *text == '\0')
+        return false;
+    for (const unsigned char *cursor = (const unsigned char *)text;
+         *cursor != '\0'; ++cursor) {
+        if (*cursor < (unsigned char)'0' || *cursor > (unsigned char)'9')
+            return false;
+        value = value * 10u + (uint64_t)(*cursor - (unsigned char)'0');
+        if (value > UINT32_MAX)
+            return false;
+    }
+    *size_bytes = (uint32_t)value;
+    return true;
+}
+
 void stronghold_fatx_path_map_init(StrongholdFatxPathMap *map)
 {
     if (map != NULL)
@@ -98,7 +127,10 @@ void stronghold_fatx_path_map_free(StrongholdFatxPathMap *map)
 }
 
 static bool append_entry(
-    StrongholdFatxPathMap *map, const char *logical, const char *physical)
+    StrongholdFatxPathMap *map,
+    const char *logical,
+    const char *physical,
+    uint32_t size_bytes)
 {
     size_t logical_length;
     size_t physical_length;
@@ -135,6 +167,7 @@ static bool append_entry(
 
     memcpy(map->entries[map->count].logical, logical, logical_length + 1u);
     memcpy(map->entries[map->count].physical, physical, physical_length + 1u);
+    map->entries[map->count].size_bytes = size_bytes;
     ++map->count;
     return true;
 }
@@ -152,7 +185,9 @@ bool stronghold_fatx_path_map_load_buffer(
         size_t line_end = line_start;
         size_t length;
         char line[FATX_TSV_LINE_CAPACITY];
-        char *tab;
+        char *first_tab;
+        char *second_tab;
+        uint32_t size_bytes = 0u;
         while (line_end < byte_count && data[line_end] != '\n')
             ++line_end;
         length = line_end - line_start;
@@ -165,11 +200,16 @@ bool stronghold_fatx_path_map_load_buffer(
         line[length] = '\0';
 
         if (length != 0u && line[0] != '#') {
-            tab = strchr(line, '\t');
-            if (tab == NULL || strchr(tab + 1, '\t') != NULL)
+            first_tab = strchr(line, '\t');
+            if (first_tab == NULL)
                 goto fail;
-            *tab = '\0';
-            if (!append_entry(map, line, tab + 1))
+            second_tab = strchr(first_tab + 1, '\t');
+            if (second_tab == NULL || strchr(second_tab + 1, '\t') != NULL)
+                goto fail;
+            *first_tab = '\0';
+            *second_tab = '\0';
+            if (!parse_size_bytes(second_tab + 1, &size_bytes) ||
+                !append_entry(map, line, first_tab + 1, size_bytes))
                 goto fail;
         }
         line_start = line_end < byte_count ? line_end + 1u : byte_count;
@@ -219,4 +259,102 @@ int stronghold_fatx_path_to_logical(
                 ? 1 : -1;
     }
     return copy_path(physical_path, logical_out, logical_capacity) == 0 ? 0 : -1;
+}
+
+static bool path_after_directory(
+    const char *path, const char *directory, const char **relative_out)
+{
+    char prefix[STRONGHOLD_FATX_PATH_CAPACITY];
+    int written;
+    if (path == NULL || directory == NULL || relative_out == NULL)
+        return false;
+    if (directory[0] == '\0') {
+        *relative_out = path;
+        return *path != '\0' && strchr(path, '/') == NULL &&
+               strchr(path, '\\') == NULL;
+    }
+    written = snprintf(prefix, sizeof(prefix), "%s/", directory);
+    if (written <= 0 || (size_t)written >= sizeof(prefix) ||
+        !path_prefix_equal(path, prefix))
+        return false;
+    *relative_out = path + (size_t)written;
+    return **relative_out != '\0';
+}
+
+static bool path_is_direct_child(
+    const char *path, const char *directory, const char **name_out)
+{
+    const char *relative = NULL;
+    if (!path_after_directory(path, directory, &relative) ||
+        strchr(relative, '/') != NULL || strchr(relative, '\\') != NULL)
+        return false;
+    if (name_out != NULL)
+        *name_out = relative;
+    return true;
+}
+
+bool stronghold_fatx_path_map_directory_is_sharded(
+    const StrongholdFatxPathMap *map, const char *logical_directory)
+{
+    if (map == NULL || logical_directory == NULL)
+        return false;
+    for (size_t i = 0u; i < map->count; ++i) {
+        const char *logical_name = NULL;
+        const char *physical_relative = NULL;
+        if (path_is_direct_child(
+                map->entries[i].logical, logical_directory, &logical_name) &&
+            path_after_directory(
+                map->entries[i].physical, logical_directory, &physical_relative) &&
+            (strchr(physical_relative, '/') != NULL ||
+             strchr(physical_relative, '\\') != NULL))
+            return true;
+    }
+    return false;
+}
+
+bool stronghold_fatx_path_map_is_shard_directory(
+    const StrongholdFatxPathMap *map, const char *logical_directory,
+    const char *physical_child_name)
+{
+    char prefix[STRONGHOLD_FATX_PATH_CAPACITY];
+    int written;
+    if (map == NULL || logical_directory == NULL ||
+        physical_child_name == NULL || physical_child_name[0] == '\0' ||
+        strchr(physical_child_name, '/') != NULL ||
+        strchr(physical_child_name, '\\') != NULL)
+        return false;
+    written = snprintf(
+        prefix, sizeof(prefix), "%s/%s/", logical_directory, physical_child_name);
+    if (written <= 0 || (size_t)written >= sizeof(prefix))
+        return false;
+    for (size_t i = 0u; i < map->count; ++i) {
+        const char *logical_name = NULL;
+        if (path_is_direct_child(map->entries[i].logical, logical_directory, &logical_name) &&
+            path_prefix_equal(map->entries[i].physical, prefix))
+            return true;
+    }
+    return false;
+}
+
+int stronghold_fatx_path_map_next_direct_child(
+    const StrongholdFatxPathMap *map, const char *logical_directory,
+    size_t *cursor, char *name_out, size_t name_capacity,
+    uint32_t *size_bytes_out)
+{
+    if (map == NULL || logical_directory == NULL || cursor == NULL ||
+        name_out == NULL || name_capacity == 0u || size_bytes_out == NULL)
+        return -1;
+    while (*cursor < map->count) {
+        const StrongholdFatxPathEntry *entry = &map->entries[(*cursor)++];
+        const char *name = NULL;
+        if (!path_is_direct_child(entry->logical, logical_directory, &name))
+            continue;
+        const size_t length = strlen(name);
+        if (length + 1u > name_capacity)
+            return -1;
+        memcpy(name_out, name, length + 1u);
+        *size_bytes_out = entry->size_bytes;
+        return 1;
+    }
+    return 0;
 }
