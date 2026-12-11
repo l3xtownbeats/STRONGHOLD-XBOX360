@@ -221,7 +221,7 @@ def verify_gamedata_manifest(data_root: Path, manifest_path: Path | None = None)
             raise ValueError(f"staged GameData file missing or symlinked: {rel}")
         size = item.get("size_bytes")
         digest = item.get("sha256")
-        if not isinstance(size, int) or size <= 0 or path.stat().st_size != size:
+        if not isinstance(size, int) or size < 0 or path.stat().st_size != size:
             raise ValueError(f"staged GameData size mismatch: {rel}")
         if not isinstance(digest, str) or sha256_file(path) != digest:
             raise ValueError(f"staged GameData SHA-256 mismatch: {rel}")
