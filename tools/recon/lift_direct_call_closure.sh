@@ -31,7 +31,8 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670,
+    0x00551660, 0x00551650,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -666,10 +667,10 @@ runtime_dispatch_root_specs = {
             "pointer_load_mnemonic": "call",
         },
     },
-    # Run 48630892050: the TLS GetValue path returned this exact callback thunk.
-    # PE bytes show MOV ECX=0x00C7D8C0 followed by JMP to the shared, already
-    # zero-TODO adjustor helper 0x0045C4A0. The callback pointer is loaded by
-    # TlsGetValue at 0x0053EDB4 and invoked at 0x0053EDB6.
+    # The Full Closure trace reached the next CRT GetProcAddress callback
+    # at 0x005516D0. The following two observed callback pointers occupy the
+    # immediately preceding PE32 thunk slots. All three are byte-verified
+    # 10-byte MOV ECX / JMP adjustor thunks to the existing 0x0045C4A0 body.
     0x005516D0: {
         "instructions": [
             (0x005516D0, "b9c0d8c700", "mov"),
@@ -680,6 +681,219 @@ runtime_dispatch_root_specs = {
             "host_va": 0x005516D0,
             "site_va": 0x005516D5,
             "bytes": "e9c6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+    0x005516C0: {
+        "instructions": [
+            (0x005516C0, "b9f80d5c01", "mov"),
+            (0x005516C5, "e9d6adf0ff", "jmp"),
+        ],
+        "bytes": "b9f80d5c01e9d6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516C0,
+            "site_va": 0x005516C5,
+            "bytes": "e9d6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDF2,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDE4,
+            "pointer_load_bytes": "ff15f8fd6300",
+            "pointer_load_mnemonic": "call",
+        },
+    },
+    # This is the 22nd confirmed callback root in the current startup pass.
+    0x005516B0: {
+        "instructions": [
+            (0x005516B0, "b9e06eae00", "mov"),
+            (0x005516B5, "e9e6adf0ff", "jmp"),
+        ],
+        "bytes": "b9e06eae00e9e6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516B0,
+            "site_va": 0x005516B5,
+            "bytes": "e9e6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDF2,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDE4,
+            "pointer_load_bytes": "ff15f8fd6300",
+            "pointer_load_mnemonic": "call",
+        },
+    },
+    # This is the 23rd confirmed CRT callback root reached by the Xenia trace.
+    # The locked PE32 catalog reports a unique 10-byte start entry at this VA.
+    0x005516A0: {
+        "instructions": [
+            (0x005516A0, "b938a9a100", "mov"),
+            (0x005516A5, "e9f6adf0ff", "jmp"),
+        ],
+        "bytes": "b938a9a100e9f6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516A0,
+            "site_va": 0x005516A5,
+            "bytes": "e9f6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDF2,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDE4,
+            "pointer_load_bytes": "ff15f8fd6300",
+            "pointer_load_mnemonic": "call",
+        },
+    },
+    # This is the 24th confirmed CRT callback root reached by the Xenia trace.
+    # The locked PE32 catalog reports one unique 10-byte start entry at this VA.
+    0x00551690: {
+        "instructions": [
+            (0x00551690, "b9f09b8800", "mov"),
+            (0x00551695, "e906aef0ff", "jmp"),
+        ],
+        "bytes": "b9f09b8800e906aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551690,
+            "site_va": 0x00551695,
+            "bytes": "e906aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDF2,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDE4,
+            "pointer_load_bytes": "ff15f8fd6300",
+            "pointer_load_mnemonic": "call",
+        },
+    },
+    # This is the 25th runtime-observed TLS/CRT adjustor thunk in the callback family.
+    # The Xenia trace reached this exact PE32 start after the previous 24 callback roots.
+    0x00551680: {
+        "instructions": [
+            (0x00551680, "b990cfe000", "mov"),
+            (0x00551685, "e916aef0ff", "jmp"),
+        ],
+        "bytes": "b990cfe000e916aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551680,
+            "site_va": 0x00551685,
+            "bytes": "e916aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDF2,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDE4,
+            "pointer_load_bytes": "ff15f8fd6300",
+            "pointer_load_mnemonic": "call",
+        },
+    },
+    # Xenia Full Closure run 48672470979: the CRT/TLS resolver returned this
+    # exact callback pointer; the guest dispatcher stopped at 0x00551670 with
+    # 0xE0000003. The locked CFG catalog identifies one unique 10-byte start.
+    # Preserve the original MOV ECX / JMP bytes and audit the indirect-call path.
+    0x00551670: {
+        "instructions": [
+            (0x00551670, "b960306201", "mov"),
+            (0x00551675, "e926aef0ff", "jmp"),
+        ],
+        "bytes": "b960306201e926aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551670,
+            "site_va": 0x00551675,
+            "bytes": "e926aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDF2,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDE4,
+            "pointer_load_bytes": "ff15f8fd6300",
+            "pointer_load_mnemonic": "call",
+        },
+    },
+    # Xenia Full Closure run 48674855110: after the 0x00551670 thunk JMP,
+    # dispatch reached 0x00551660 and stopped with 0xE0000003. The locked CFG
+    # catalog identifies one unique 10-byte start with no incoming branches.
+    0x00551660: {
+        "instructions": [
+            (0x00551660, "b918cf2901", "mov"),
+            (0x00551665, "e936aef0ff", "jmp"),
+        ],
+        "bytes": "b918cf2901e936aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551660,
+            "site_va": 0x00551665,
+            "bytes": "e936aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDF2,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDE4,
+            "pointer_load_bytes": "ff15f8fd6300",
+            "pointer_load_mnemonic": "call",
+        },
+    },
+    # Xenia Full Closure run 48678046787: the CRT/TLS resolver returned
+    # callback 0x00551650. Trace ordinal 283648 records guest VA 0x01808140
+    # returning EIP=0x00551650 with E0000003. The locked CFG audit found one
+    # exact 10-byte start, no overlapping range and zero static incoming edges.
+    # This resolver path returns a callback from CALL ESI at 0x0053EDB4 and
+    # invokes it through CALL EAX at 0x0053EDB6; both instructions are verified.
+    0x00551650: {
+        "instructions": [
+            (0x00551650, "b9d8b3da00", "mov"),
+            (0x00551655, "e946aef0ff", "jmp"),
+        ],
+        "bytes": "b9d8b3da00e946aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551650,
+            "site_va": 0x00551655,
+            "bytes": "e946aef0ff",
             "mnemonic": "jmp",
             "target_va": 0x0045C4A0,
         },

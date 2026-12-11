@@ -116,8 +116,18 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=20 zero_todo=20" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=28 zero_todo=28" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
+runtime_fault_audit = "- name: Audit latest Xenia runtime-dispatch fault against exact PE32 CFG"
+assert runtime_fault_audit in closure_workflow
+assert 'target = 0x00551650' in closure_workflow
+assert 'expected_hex = "b9d8b3da00e946aef0ff"' in closure_workflow
+assert "incoming_branch_count" in closure_workflow
+assert "num_instructions" in closure_workflow
+assert "runtime-fault-target-00551650-cfg-audit.json" in closure_workflow
+assert closure_workflow.index(runtime_fault_audit) < closure_workflow.index(
+    "Verify PE32 shared branch-block aliases against CFG and original bytes"
+)
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
 assert "shared_epilog_vas +" in closure_lift
@@ -134,7 +144,16 @@ assert "0x00551720," in closure_lift
 assert "0x00551710," in closure_lift
 assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
-assert "0x005516E0, 0x005516D0," in closure_lift
+assert "0x005516E0," in closure_lift
+assert "0x005516D0," in closure_lift
+assert "0x005516C0," in closure_lift
+assert "0x005516B0," in closure_lift
+assert "0x005516A0," in closure_lift
+assert "0x00551680," in closure_lift
+assert "0x00551670," in closure_lift
+assert "0x00551660, 0x00551650," in closure_lift
+assert "0x00551650:" in closure_lift
+assert '"bytes": "b9d8b3da00e946aef0ff"' in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -157,12 +176,59 @@ assert "0x00551710:" in runtime_root_specs
 assert "0x00551700:" in runtime_root_specs
 assert "0x005516F0:" in runtime_root_specs
 assert "0x005516E0:" in runtime_root_specs
+assert "0x005516A0:" in runtime_root_specs
+assert "0x00551690:" in runtime_root_specs
+assert "0x00551680:" in runtime_root_specs
+assert "0x00551670:" in runtime_root_specs
+assert "0x00551660:" in runtime_root_specs
 assert "0x005516D0:" in runtime_root_specs
-assert '"bytes": "b9c0d8c700e9c6adf0ff"' in runtime_root_specs
-assert '"site_va": 0x005516D5' in runtime_root_specs
-assert '"pointer_load_site_va": 0x0053EDB4' in runtime_root_specs
-assert '"site_va": 0x0053EDB6' in runtime_root_specs
+root_5516D0_start = runtime_root_specs.index("0x005516D0: {")
+root_5516D0_end = runtime_root_specs.find("\n    },", root_5516D0_start)
+root_5516D0 = runtime_root_specs[root_5516D0_start:root_5516D0_end]
+assert '"bytes": "b9c0d8c700e9c6adf0ff"' in root_5516D0
+assert '"site_va": 0x005516D5' in root_5516D0
+assert '"bytes": "e9c6adf0ff"' in root_5516D0
+assert '"target_va": 0x0045C4A0' in root_5516D0
+assert '"host_va": 0x0053ED90' in root_5516D0
+assert '"site_va": 0x0053EDB6' in root_5516D0
+assert '"pointer_load_site_va": 0x0053EDB4' in root_5516D0
+assert '"pointer_load_bytes": "ffd6"' in root_5516D0
+assert '"pointer_load_operand": "esi"' in root_5516D0
+
+for callback_va, callback_bytes, branch_va, branch_bytes in (
+    ("0x005516C0", "b9f80d5c01e9d6adf0ff", "0x005516C5", "e9d6adf0ff"),
+    ("0x005516B0", "b9e06eae00e9e6adf0ff", "0x005516B5", "e9e6adf0ff"),
+    ("0x005516A0", "b938a9a100e9f6adf0ff", "0x005516A5", "e9f6adf0ff"),
+    ("0x00551690", "b9f09b8800e906aef0ff", "0x00551695", "e906aef0ff"),
+    ("0x00551680", "b990cfe000e916aef0ff", "0x00551685", "e916aef0ff"),
+    ("0x00551670", "b960306201e926aef0ff", "0x00551675", "e926aef0ff"),
+    ("0x00551660", "b918cf2901e936aef0ff", "0x00551665", "e936aef0ff"),
+):
+    row_start = runtime_root_specs.index(f"{callback_va}: {{")
+    row_end = runtime_root_specs.find("\n    },", row_start)
+    callback_row = runtime_root_specs[row_start:row_end]
+    assert f'"bytes": "{callback_bytes}"' in callback_row
+    assert f'"site_va": {branch_va}' in callback_row
+    assert f'"bytes": "{branch_bytes}"' in callback_row
+    assert '"target_va": 0x0045C4A0' in callback_row
+    assert '"host_va": 0x0053ED90' in callback_row
+    assert '"site_va": 0x0053EDF2' in callback_row
+    assert '"bytes": "ffd0"' in callback_row
+    assert '"pointer_load_site_va": 0x0053EDE4' in callback_row
+    assert '"pointer_load_bytes": "ff15f8fd6300"' in callback_row
 assert '"bytes": "b948e0cb00e9b6adf0ff"' in runtime_root_specs
+root_551650_start = runtime_root_specs.index("0x00551650: {")
+root_551650_end = runtime_root_specs.find("\n    },", root_551650_start)
+root_551650 = runtime_root_specs[root_551650_start:root_551650_end]
+assert '"bytes": "b9d8b3da00e946aef0ff"' in root_551650
+assert '"site_va": 0x00551655' in root_551650
+assert '"bytes": "e946aef0ff"' in root_551650
+assert '"target_va": 0x0045C4A0' in root_551650
+assert '"host_va": 0x0053ED90' in root_551650
+assert '"site_va": 0x0053EDB6' in root_551650
+assert '"pointer_load_site_va": 0x0053EDB4' in root_551650
+assert '"pointer_load_bytes": "ffd6"' in root_551650
+assert '"pointer_load_operand": "esi"' in root_551650
 assert '"site_va": 0x005516E5' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EDE4' in runtime_root_specs
 assert '"site_va": 0x0053EDF2' in runtime_root_specs
@@ -225,7 +291,7 @@ assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
 assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=20 zero_todo=20" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=28 zero_todo=28" in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
@@ -361,6 +427,27 @@ seed_aliases_write = 'Path("build/closure/eh3-alias-seeds.json").write_text'
 catalog_rebuild = 'CFG_CATALOG_REBUILD_FOR_SHARED_EPILOG_ALIASES=PASS'
 assert closure_workflow.index(seed_aliases_write) < closure_workflow.index(catalog_rebuild)
 assert closure_workflow.index(seed_functions_write) < closure_workflow.index(catalog_rebuild)
+assert "- name: Restore exact PE32 CFG catalog cache" in closure_workflow
+assert "id: cfg-catalog-cache" in closure_workflow
+assert "uses: actions/cache/restore@v4" in closure_workflow
+assert "uses: actions/cache/save@v4" in closure_workflow
+assert "steps.cfg-catalog-cache.outputs.cache-hit != 'true'" in closure_workflow
+assert "CFG_CATALOG_CACHE_STAGE_PASS" in closure_workflow
+assert "CFG_CATALOG_CACHE_DOWNLOAD=MISS" not in closure_workflow
+assert "15969636206" not in closure_workflow, "expired artifact IDs must not gate catalog restoration"
+assert closure_workflow.count("stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-") == 2
+assert "hashFiles('tools/stronghold_hd_recomp_prepare.py'" in closure_workflow
+assert "tools/recon/stronghold_hd_eh3_seed_functions.json" in closure_workflow
+assert "tools/recon/stronghold_hd_crt_seed_functions.json" in closure_workflow
+assert "tools/recon/stronghold_hd_shared_epilog_aliases.json" in closure_workflow
+assert "tools/recon/stronghold_hd_shared_block_aliases.json" in closure_workflow
+assert "cache-manifest.json" in closure_workflow
+assert "generator/seed input digest mismatch" in closure_workflow
+assert "cached catalog content digest mismatch" in closure_workflow
+assert "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa" not in closure_workflow
+assert closure_workflow.index("Prepare exact PE32 CFG catalog") < closure_workflow.index("Validate and stage exact PE32 CFG catalog cache")
+assert closure_workflow.index("Validate and stage exact PE32 CFG catalog cache") < closure_workflow.index("Save exact PE32 CFG catalog cache")
+assert closure_workflow.index("Save exact PE32 CFG catalog cache") < closure_workflow.index("Verify PE32 shared branch-block aliases against CFG and original bytes")
 assert "if len(aliases) != 105 or len(starts) != 4:" in closure_workflow
 assert "{ UINT32_C(0x0053F3E0), -0x04, 0x10 }" in seh_dispatch
 assert "LOCKED_LOCAL_HANDLER = 0x0053F3E0u" in seh_test
