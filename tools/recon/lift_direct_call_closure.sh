@@ -1055,7 +1055,7 @@ runtime_dispatch_root_specs = {
 
     # Xenia full-closure run #843 proved that callback thunk 0x00551610 tail-jumps
     # to this separate 15-byte function. CFG confirms an exact function start;
-    # include it so the indirect callback can execute rather than fault at dispatch.
+    # include it as the explicit tail-JMP target in the zero-TODO closure.
     0x0043DEA0: {
         "instructions": [
             (0x0043DEA0, "8b4108", "mov"),
@@ -1074,7 +1074,7 @@ runtime_dispatch_root_specs = {
             "mnemonic": "jmp",
             "target_va": 0x0043DEA0,
         },
-        
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
