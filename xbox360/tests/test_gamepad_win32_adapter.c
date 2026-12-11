@@ -19,6 +19,26 @@ static bool has_wheel_message(const StrongholdWin32HleContext *guest, int16_t de
     return false;
 }
 
+static bool has_user32_message(
+    const StrongholdWin32HleContext *guest,
+    uint32_t message_id,
+    uint32_t wparam,
+    uint32_t lparam)
+{
+    if (guest == NULL)
+        return false;
+    for (uint32_t i = 0u; i < guest->user32_message_count; ++i) {
+        const uint32_t index =
+            (guest->user32_message_head + i) % STRONGHOLD_WIN32_USER32_MAX_MESSAGES;
+        const StrongholdWin32User32Message *const message =
+            &guest->user32_messages[index];
+        if (message->valid && message->message == message_id &&
+            message->wparam == wparam && message->lparam == lparam)
+            return true;
+    }
+    return false;
+}
+
 static void test_full_xam_sample_maps_to_guest_win32_input(void)
 {
     uint8_t arena[0x10000] = {0};
@@ -65,6 +85,26 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
     assert(guest.user32_cursor_x == 321);
     assert(guest.user32_cursor_y == 654);
     assert(has_wheel_message(&guest, 180));
+
+    /* The original game's message loop must receive real Win32 mouse events,
+     * not only a shadow button bitfield and cursor coordinates. */
+    const uint32_t packed_cursor =
+        (UINT32_C(654) << 16) | UINT32_C(321);
+    assert(has_user32_message(&guest, 0x0200u, 3u, packed_cursor)); /* WM_MOUSEMOVE */
+    assert(has_user32_message(&guest, 0x0201u, 3u, packed_cursor)); /* WM_LBUTTONDOWN */
+    assert(has_user32_message(&guest, 0x0204u, 3u, packed_cursor)); /* WM_RBUTTONDOWN */
+
+    /* Releasing A/X must produce the paired button-up messages. */
+    sample.buttons = 0u;
+    sample.right_trigger = 0u;
+    commands.actions = 0u;
+    commands.zoom_axis_q1000 = 0;
+    commands.context = STRONGHOLD_PAD_CONTEXT_IDLE;
+    assert(stronghold_gamepad_win32_apply(
+        &guest, &sample, &state, &commands));
+    assert(guest.user32_mouse_buttons == 0u);
+    assert(has_user32_message(&guest, 0x0202u, 0u, packed_cursor)); /* WM_LBUTTONUP */
+    assert(has_user32_message(&guest, 0x0205u, 0u, packed_cursor)); /* WM_RBUTTONUP */
 }
 
 static void test_right_stick_never_leaks_camera_motion_as_guest_arrows(void)
@@ -199,6 +239,9 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
     assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) != 0u);
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) != 0u);
     assert(stronghold_gamepad_win32_release(&guest));
+    const uint32_t packed_cursor = (UINT32_C(90) << 16) | UINT32_C(80);
+    assert(has_user32_message(&guest, 0x0202u, 0u, packed_cursor));
+    assert(has_user32_message(&guest, 0x0205u, 0u, packed_cursor));
 
     const uint8_t mapped_keys[] = {0x1Bu,0x26u,0x50u,0x11u,0x32u,0x30u,0x39u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
