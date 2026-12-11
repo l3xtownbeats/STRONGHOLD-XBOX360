@@ -216,3 +216,10 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - Xenia run `48866709341` advanced past the prior `0x00551660` fault and then failed closed on runtime dispatch target `0x00551650` (`0xE0000003`). The guest trace records execution through the already lifted shared helper `0x0045C4A0` immediately before the fault.
 - The original HD PE32 disassembly gives exact bytes `B9 D8 B3 DA 00 E9 46 AE F0 FF`; the independently rebuilt CFG reports one exact `entry_kind=start` row at `0x00551650`, size 10, end `0x0055165A`. Its JMP target is `0x0045C4A0`. It is added as runtime-observed seed 28 with byte/CFG and self-tail-JMP checks. No unobserved adjacent function is admitted.
 - This is a new bounded Full Closure step, not a successful Xenia guest boot. WinMain/game loop, FLS/TLS completion, mission gameplay and physical FreeBoot acceptance remain unproven.
+
+
+### Full Closure follow-up — observed callback root 0x00551640
+
+- Xenia run `48869628903` advanced past runtime-observed roots `0x00551660` and `0x00551650`, then failed closed on `0x00551640` (`0xE0000003`). The trace shows the 0x00551650 adjustor/helper chain completed before the next target was rejected.
+- The original HD PE32 disassembly gives exact bytes `B9 D0 F6 41 01 E9 56 AE F0 FF`; the CFG probe reports one exact `entry_kind=start` row at `0x00551640`, size 10, end `0x0055164A`. Its unconditional JMP targets the already lifted `0x0045C4A0`. It is added as runtime-observed seed 29; no adjacent padding or guessed code is included.
+- Guest boot/worker startup works and CRT FLS/TLS diagnostics are present, but stable WinMain/game loop, gameplay and physical FreeBoot acceptance remain unproven.
