@@ -52,7 +52,7 @@ class HdFatxLayoutTests(unittest.TestCase):
             self.assertIn("Стена к стене.map".encode("cp1251"), table)
             map_rows = [row for row in table.splitlines() if row.startswith(b"maps/")]
             self.assertEqual(len(map_rows), 3)
-            self.assertTrue(all(len(row.split(b"\\t")) == 3 for row in map_rows))
+            self.assertTrue(all(len(row.split(b"\t")) == 3 for row in map_rows))
             manifest = json.loads((out / "fatx_manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["files"], 5)
             self.assertEqual(manifest["renamed"], 3)
@@ -97,7 +97,7 @@ class HdFatxLayoutTests(unittest.TestCase):
                 if row and not row.startswith(b"#")
             ]
             self.assertEqual(len(table_rows), 513)
-            self.assertTrue(all(len(row.split(b"\\t")) == 3 for row in table_rows))
+            self.assertTrue(all(len(row.split(b"\t")) == 3 for row in table_rows))
             for row in plan:
                 staged = out / "data" / row["physical_path"]
                 self.assertEqual(staged.read_bytes(), payloads[Path(row["logical_path"]).name])
