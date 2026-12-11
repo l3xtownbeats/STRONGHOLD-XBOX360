@@ -178,6 +178,10 @@ assert "0x0043DEA0:" in runtime_root_specs
 assert '"bytes": "8b410885c0740750e807650f0059c3"' in runtime_root_specs
 assert '"target_va": 0x0043DEA0' in runtime_root_specs
 assert '"site_va": 0x00551615' in runtime_root_specs
+target_spec = runtime_root_specs.split("0x0043DEA0:", 1)[1]
+assert '"tailcall_evidence"' in target_spec
+assert '"host_va": 0x00551610' in target_spec
+assert '"indirect_call_evidence"' not in target_spec
 assert '"bytes": "b9f80c8d00e9b6aef0ff"' in runtime_root_specs
 assert '"site_va": 0x005515E5' in runtime_root_specs
 assert '"bytes": "b960306201e926aef0ff"' in runtime_root_specs
