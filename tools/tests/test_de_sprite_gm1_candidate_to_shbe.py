@@ -95,7 +95,9 @@ def test_full_six_group_audit_selects_only_three_provenance_groups():
         "tile_land3": 195,
     }
     for group, count in extra.items():
-        for suffix in range(1, count + 1):
+        # Extra DE groups retain native sparse Sprite suffix IDs; they are
+        # audited for identity/count but are not promoted into dense GM1 ranges.
+        for suffix in range(1000, 1000 + count):
             rows.append({
                 "group": group,
                 "suffix": suffix,
