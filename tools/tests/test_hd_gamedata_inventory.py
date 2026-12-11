@@ -3,7 +3,15 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from verify_hd_gamedata_inventory import audit_gamedata, sha256_file
+import importlib.util
+
+SCRIPT = Path(__file__).resolve().parents[1] / "release" / "verify_hd_gamedata_inventory.py"
+SPEC = importlib.util.spec_from_file_location("verify_hd_gamedata_inventory", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(MODULE)
+audit_gamedata = MODULE.audit_gamedata
+sha256_file = MODULE.sha256_file
 
 
 class HdGameDataInventoryTests(unittest.TestCase):
