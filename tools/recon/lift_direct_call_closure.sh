@@ -694,7 +694,7 @@ runtime_dispatch_root_specs = {
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "esi",
         },
-    },,
+    },
     # Run 48680318081: the next observed TLS callback returned EAX=0x005516C0.
     # The pinned PE confirms a 10-byte MOV-ECX/JMP adjustor thunk to 0x0045C4A0;
     # TlsGetValue is called at 0x0053EDB4 and its result is invoked at 0x0053EDB6.
