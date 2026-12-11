@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -104,9 +105,10 @@ static bool parse_size_bytes(const char *text, uint32_t *size_bytes)
          *cursor != '\0'; ++cursor) {
         if (*cursor < (unsigned char)'0' || *cursor > (unsigned char)'9')
             return false;
-        value = value * 10u + (uint64_t)(*cursor - (unsigned char)'0');
-        if (value > UINT32_MAX)
+        const uint64_t digit = (uint64_t)(*cursor - (unsigned char)'0');
+        if (value > ((uint64_t)UINT32_MAX - digit) / 10u)
             return false;
+        value = value * 10u + digit;
     }
     *size_bytes = (uint32_t)value;
     return true;
