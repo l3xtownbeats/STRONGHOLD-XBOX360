@@ -474,6 +474,125 @@ jobs:
           path: build/closure/catalog-cache
           key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa-v1
 
+      - name: Audit latest Xenia runtime-dispatch fault against exact PE32 CFG
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import re
+          from pathlib import Path
+          import pefile
+
+          target = 0x00551650
+          expected_hex = "b9d8b3da00e946aef0ff"
+          exe = Path("${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")
+          expected_pe_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          actual_pe_sha = hashlib.sha256(exe.read_bytes()).hexdigest()
+          if actual_pe_sha != expected_pe_sha:
+              raise SystemExit("RUNTIME_FAULT_CFG_AUDIT_FAIL: original PE32 hash mismatch")
+
+          pe = pefile.PE(str(exe), fast_load=True)
+          offset = pe.get_offset_from_rva(target - int(pe.OPTIONAL_HEADER.ImageBase))
+          actual_hex = pe.__data__[offset:offset + 10].hex()
+          catalog = json.loads(Path("build/closure/catalog/functions.json").read_text(encoding="utf-8"))
+          rows = catalog.get("functions", [])
+          exact = [row for row in rows if int(row.get("address", -1)) == target]
+          containing = [
+              row for row in rows
+              if int(row.get("address", -1)) <= target <
+                 int(row.get("end", int(row.get("address", -1)) + int(row.get("size", 0))))
+          ]
+
+          incoming = {}
+          for row in rows:
+              caller = int(row.get("address", 0))
+              for block in row.get("blocks", []):
+                  for ins in block.get("instructions", []):
+                      mnemonic = str(ins.get("mnemonic", "")).lower()
+                      operand = str(ins.get("op_str", ins.get("operand", ""))).strip()
+                      match = re.fullmatch(r"(?:short\s+)?0x([0-9a-fA-F]+)", operand)
+                      if match and int(match.group(1), 16) == target and (
+                              mnemonic.startswith("j") or mnemonic == "call"
+                      ):
+                          site = int(ins.get("address", caller))
+                          key = (caller, site, mnemonic, operand)
+                          incoming[key] = {
+                              "caller_va": f"0x{caller:08X}",
+                              "site_va": f"0x{site:08X}",
+                              "mnemonic": mnemonic,
+                              "operand": operand,
+                              "entry_kind": row.get("entry_kind", "unknown"),
+                          }
+                  for successor in block.get("successors", []):
+                      successor_va = int(successor, 0) if isinstance(successor, str) else int(successor)
+                      if successor_va == target:
+                          key = (caller, 0, "CFG_SUCCESSOR", f"0x{target:08X}")
+                          incoming[key] = {
+                              "caller_va": f"0x{caller:08X}",
+                              "site_va": None,
+                              "mnemonic": "CFG_SUCCESSOR",
+                              "operand": f"0x{target:08X}",
+                              "entry_kind": row.get("entry_kind", "unknown"),
+                          }
+
+          result = {
+              "target_va": f"0x{target:08X}",
+              "expected_pe32_bytes": expected_hex,
+              "actual_pe32_bytes": actual_hex,
+              "pe32_bytes_match": actual_hex == expected_hex,
+              "pe32_sha256": actual_pe_sha,
+              "exact_cfg_row_count": len(exact),
+              "containing_cfg_row_count": len(containing),
+              "exact_cfg_rows": [
+                  {
+                      "address": f"0x{int(row['address']):08X}",
+                      "entry_kind": row.get("entry_kind"),
+                      "size": row.get("size"),
+                      "end": f"0x{int(row.get('end', 0)):08X}",
+                      "num_blocks": row.get("num_blocks"),
+                      "num_instructions": row.get("num_instructions"),
+                      "instructions": [
+                          {
+                              "address": f"0x{int(ins.get('address', 0)):08X}",
+                              "bytes": ins.get("bytes"),
+                              "mnemonic": ins.get("mnemonic"),
+                              "op_str": ins.get("op_str"),
+                          }
+                          for block in row.get("blocks", [])
+                          for ins in block.get("instructions", [])
+                      ],
+                  }
+                  for row in exact
+              ],
+              "containing_cfg_rows": [
+                  {
+                      "address": f"0x{int(row['address']):08X}",
+                      "entry_kind": row.get("entry_kind"),
+                      "size": row.get("size"),
+                      "end": f"0x{int(row.get('end', 0)):08X}",
+                  }
+                  for row in containing
+              ],
+              "incoming_branch_count": len(incoming),
+              "incoming_branches": list(incoming.values()),
+          }
+          Path("build/closure/runtime-fault-target-00551650-cfg-audit.json").write_text(
+              json.dumps(result, indent=2) + "\n", encoding="utf-8"
+          )
+          print("RUNTIME_FAULT_CFG_AUDIT=" + json.dumps(result, sort_keys=True))
+          print(
+              "RUNTIME_FAULT_CFG_AUDIT_SUMMARY",
+              f"exact_rows={len(exact)}",
+              f"containing_rows={len(containing)}",
+              f"incoming_branches={len(incoming)}",
+              f"entry_kind={(exact[0].get('entry_kind') if len(exact) == 1 else 'ambiguous')}",
+              f"size={(exact[0].get('size') if len(exact) == 1 else 'ambiguous')}",
+              f"bytes_match={actual_hex == expected_hex}",
+          )
+          PY
+
       - name: Verify PE32 shared branch-block aliases against CFG and original bytes
         shell: bash
         run: |
@@ -1207,6 +1326,7 @@ jobs:
             build/closure/parallel-dispatch-function-seeds.json
             build/closure/eh-metadata-audit.json
             build/closure/catalog/manifest.json
+            build/closure/runtime-fault-target-00551650-cfg-audit.json
             build/closure/closure-xex-link.log
             build/closure/closure-xex-inspection.json
             build/closure/closure-xex-inspection.log
