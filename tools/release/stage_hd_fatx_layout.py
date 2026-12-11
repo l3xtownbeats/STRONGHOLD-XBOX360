@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 
 ALLOWED = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'()-.@[]^_`{}~ ")
 MAX_FILE_BYTES = (1 << 32) - 1
-FATX_MAX_DIRECTORY_ENTRIES = 240
+FATX_MAX_DIRECTORY_ENTRIES = 4096
 
 
 def sha256_file(path: Path) -> str:
