@@ -1,6 +1,7 @@
 #ifndef STRONGHOLD_FATX_PATH_MAP_H
 #define STRONGHOLD_FATX_PATH_MAP_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #define STRONGHOLD_FATX_PATH_CAPACITY 256u
