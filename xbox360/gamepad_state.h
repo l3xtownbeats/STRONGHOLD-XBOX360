@@ -25,6 +25,7 @@ typedef struct {
     uint32_t held, pressed, released, buffered_pressed;
     uint8_t buffered_age[STRONGHOLD_PAD_BUTTON_COUNT];
     uint64_t frame_number;
+    bool waiting_for_neutral_sample;
 } StrongholdGamepadState;
 /* Left stick = virtual mouse cursor (8% radial deadzone/linear response).
  * Push it into the outer 1/16 of the screen and keep pushing to scroll the
