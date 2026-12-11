@@ -5,6 +5,20 @@
 #include <stdio.h>
 #include <string.h>
 
+static bool has_message(
+    const StrongholdWin32HleContext *guest, uint32_t message_id)
+{
+    for (uint32_t i = 0u; i < guest->user32_message_count; ++i) {
+        const uint32_t index =
+            (guest->user32_message_head + i) % STRONGHOLD_WIN32_USER32_MAX_MESSAGES;
+        const StrongholdWin32User32Message *const message =
+            &guest->user32_messages[index];
+        if (message->valid && message->message == message_id)
+            return true;
+    }
+    return false;
+}
+
 static bool has_wheel_message(const StrongholdWin32HleContext *guest, int16_t delta)
 {
     for (uint32_t i = 0u; i < guest->user32_message_count; ++i) {
@@ -24,6 +38,8 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
     uint8_t arena[0x10000] = {0};
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext guest;
+    StrongholdGamepadWin32AdapterState adapter;
+    stronghold_gamepad_win32_adapter_init(&adapter);
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&guest, &memory));
@@ -119,7 +135,7 @@ static void test_native_pause_key_and_control_groups(void)
     StrongholdPadCommandOutput commands = {
         .context = STRONGHOLD_PAD_CONTEXT_PAUSE
     };
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x1Bu] & 0x8000u) != 0u);
     assert(((uint16_t)guest.user32_key_state[0x50u] & 0x8000u) != 0u);
 
@@ -237,7 +253,7 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
     assert(stronghold_gamepad_win32_apply(&guest, &held, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) != 0u);
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) != 0u);
-    assert(stronghold_gamepad_win32_release(&guest));
+    assert(stronghold_gamepad_win32_release(&adapter, &guest));
 
     const uint8_t mapped_keys[] = {0x1Bu,0x26u,0x50u,0x11u,0x10u,0x32u,0x30u,0x39u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
@@ -245,13 +261,58 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
     assert(guest.user32_mouse_buttons == 0u);
 }
 
+static void test_double_tap_a_becomes_native_win32_double_click(void)
+{
+    uint8_t arena[0x10000] = {0};
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext guest;
+    StrongholdGamepadWin32AdapterState adapter;
+    stronghold_gamepad_win32_adapter_init(&adapter);
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&guest, &memory));
+    guest.user32_focus_hwnd = UINT32_C(0x70000006);
+    guest.user32_active_hwnd = guest.user32_focus_hwnd;
+
+    StrongholdGamepadSample sample = {.buttons = STRONGHOLD_PAD_A};
+    StrongholdGamepadState state = {
+        .cursor_x_fp = 240 * 65536,
+        .cursor_y_fp = 180 * 65536,
+        .pressed = STRONGHOLD_PAD_A,
+        .frame_number = 100u
+    };
+    StrongholdPadCommandOutput commands = {0};
+    assert(stronghold_gamepad_win32_apply(
+        &adapter, &guest, &sample, &state, &commands));
+    assert(has_message(&guest, 0x0201u)); /* WM_LBUTTONDOWN */
+
+    sample.buttons = 0u;
+    state.pressed = 0u;
+    state.released = STRONGHOLD_PAD_A;
+    state.frame_number = 101u;
+    assert(stronghold_gamepad_win32_apply(
+        &adapter, &guest, &sample, &state, &commands));
+    assert(has_message(&guest, 0x0202u)); /* WM_LBUTTONUP */
+
+    sample.buttons = STRONGHOLD_PAD_A;
+    state.pressed = STRONGHOLD_PAD_A;
+    state.released = 0u;
+    state.frame_number = 116u;
+    assert(stronghold_gamepad_win32_apply(
+        &adapter, &guest, &sample, &state, &commands));
+    assert(has_message(&guest, 0x0203u)); /* WM_LBUTTONDBLCLK */
+}
+
 static void test_invalid_arguments_fail_closed(void)
 {
     StrongholdGamepadSample sample = {0};
     StrongholdGamepadState state = {0};
     StrongholdPadCommandOutput commands = {0};
-    assert(!stronghold_gamepad_win32_apply(NULL, &sample, &state, &commands));
-    assert(!stronghold_gamepad_win32_release(NULL));
+    StrongholdGamepadWin32AdapterState adapter;
+    stronghold_gamepad_win32_adapter_init(&adapter);
+    assert(!stronghold_gamepad_win32_apply(&adapter, NULL, &sample, &state, &commands));
+    assert(!stronghold_gamepad_win32_apply(NULL, (StrongholdWin32HleContext *)1, &sample, &state, &commands));
+    assert(!stronghold_gamepad_win32_release(&adapter, NULL));
 }
 
 int main(void)
@@ -261,6 +322,7 @@ int main(void)
     test_native_pause_key_and_control_groups();
     test_left_trigger_plus_a_is_native_shift_selection();
     test_disconnect_releases_host_keys_and_mouse_buttons();
+    test_double_tap_a_becomes_native_win32_double_click();
     test_invalid_arguments_fail_closed();
     /* RT is no longer a synthetic right mouse button: X alone owns RMB. */
     {
