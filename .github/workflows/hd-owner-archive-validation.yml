@@ -140,15 +140,15 @@ jobs:
           from pathlib import PurePosixPath, PureWindowsPath
 
           listing, archive_path = sys.argv[1:]
-          archive_name = archive_path.replace("\\\\", "/")
+          archive_name = archive_path.replace(chr(92), "/")
           checked = 0
           for line in open(listing, encoding="utf-8", errors="strict"):
               if not line.startswith("Path = "):
                   continue
               raw = line[7:].strip()
-              if not raw or raw.replace("\\\\", "/") == archive_name:
+              if not raw or raw.replace(chr(92), "/") == archive_name:
                   continue
-              normalized = raw.replace("\\\\", "/")
+              normalized = raw.replace(chr(92), "/")
               windows = PureWindowsPath(raw)
               candidate = normalized.rstrip("/")
               parts = candidate.split("/")
