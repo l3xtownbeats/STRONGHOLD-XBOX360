@@ -4051,6 +4051,10 @@ int main(void)
                             &renderer, width, height)) {
                         camera_state.x = 0;
                         camera_state.y = 0;
+                        /* The following frame update copies these controller
+                         * coordinates back into camera_state; reset both sides. */
+                        v6_gamepad.camera_x_fp = 0;
+                        v6_gamepad.camera_y_fp = 0;
                         active_image = &map_preview_image;
                         xsdk_log_write(
                             "HD_MAP_SELECT=CONTROLLER index=%u/%u file=%s",
