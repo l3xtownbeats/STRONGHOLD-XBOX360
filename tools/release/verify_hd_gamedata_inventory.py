@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify byte-preserving staging of the original Stronghold HD original HD source tree."""
+"""Verify byte-preserving staging of the original Stronghold HD source tree."""
 from __future__ import annotations
 
 import argparse
