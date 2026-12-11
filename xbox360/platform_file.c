@@ -231,6 +231,29 @@ bool stronghold_platform_win32_file_open(
         return false;
     }
 
+    char relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+    char physical[STRONGHOLD_FATX_PATH_CAPACITY];
+    char mapped_path[STRONGHOLD_PLATFORM_PATH_BYTES];
+    if (!platform_fatx_path_map_loading &&
+        platform_game_data_relative_path(normalized, relative, sizeof(relative)) &&
+        platform_ensure_fatx_path_map()) {
+        const int mapped = stronghold_fatx_path_resolve(
+            &platform_fatx_path_map, relative, physical, sizeof(physical));
+        if (mapped < 0) {
+            *last_error = 206u;
+            return false;
+        }
+        if (mapped == 1) {
+            const int written = snprintf(
+                mapped_path, sizeof(mapped_path), "game:\\GameData\\%s", physical);
+            if (written < 0 || (size_t)written >= sizeof(mapped_path)) {
+                *last_error = 206u;
+                return false;
+            }
+            memcpy(normalized, mapped_path, (size_t)written + 1u);
+        }
+    }
+
     const size_t length = strlen(normalized);
     const ANSI_STRING name = {
         .length = (uint16_t)length,
