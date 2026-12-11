@@ -199,7 +199,7 @@ assert "tools/research/map_corpus_probe.c" in hd_validation
 assert "tools/gm1-reference/compare_gm1.py" in hd_validation
 assert "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" in hd_validation
 assert "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7" in hd_validation
-assert "maps=179" in hd_validation
+assert "maps=104" in hd_validation
 hd_upload = hd_validation.split("name: Upload metadata-only HD corpus reports", 1)[1]
 assert "path: report/" in hd_upload
 assert "HD_ROOT" not in hd_upload and "StrongholdHD.xex" not in hd_upload

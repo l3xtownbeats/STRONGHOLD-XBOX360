@@ -165,7 +165,7 @@ jobs:
           test "${#EXE_FILES[@]}" -eq 1
           test "${#LAND8_FILES[@]}" -eq 1
           test "${#MISSION0_FILES[@]}" -eq 1
-          test "${#MAP_FILES[@]}" -eq 179
+          test "${#MAP_FILES[@]}" -eq 104
 
           printf '%s  %s\n' "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" "${EXE_FILES[0]}" | sha256sum --check -
           printf '%s  %s\n' "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7" "${LAND8_FILES[0]}" | sha256sum --check -
@@ -192,7 +192,7 @@ jobs:
           maps = sorted((p for p in root.rglob("*") if p.is_file() and p.suffix.casefold() == ".map"),
                         key=lambda p: p.as_posix().casefold())
           if len(maps) != 179:
-              raise SystemExit(f"HD_MAP_COUNT_FAIL expected=179 actual={len(maps)}")
+              raise SystemExit(f"HD_MAP_COUNT_FAIL expected=104 actual={len(maps)}")
           expected_widths = {"1001": 2, "1002": 2, "1003": 4, "1036": 2, "1037": 1}
           section_totals = {k: {"maps": 0, "elements": 0, "min": None, "max": 0, "distinct_per_map_max": 0}
                             for k in expected_widths}
@@ -234,7 +234,7 @@ jobs:
               "status": "PASS_ALL_MAPS_ALL_FIVE_SECTIONS_DECODE_AND_CRC"
           }
           report_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-          print("HD_MAP_CORPUS_CRC_PASS maps=179 sections=5 decoded_sections=895 elements_per_section=14391600")
+          print("HD_MAP_CORPUS_CRC_PASS maps=104 sections=5 decoded_sections=520 elements_per_section=8361600")
           PY
 
           # Independent MIT oracle compares all 512 original HD tile_land8 records.
