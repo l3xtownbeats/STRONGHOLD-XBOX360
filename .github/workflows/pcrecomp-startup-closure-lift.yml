@@ -577,6 +577,7 @@ jobs:
               "0x00551784", "0x00458150", "0x00551770", "0x00551760", "0x004548A0", "0x00551750",
               "0x00551740", "0x00408750", "0x004083A0", "0x00551730", "0x00551720", "0x00551710", "0x00551700", "0x005516F0",
               "0x005516E0", "0x005516D0", "0x005516C0", "0x005516B0", "0x005516A0", "0x00551690",
+              "0x0054A643", "0x005404DB",
           ]
           onexit_source = json.loads(Path("tools/recon/stronghold_hd_crt_onexit_callback_table.json").read_text(encoding="utf-8"))
           onexit = runtime_dispatch.get("onexit_table", {})
@@ -600,6 +601,25 @@ jobs:
                   "CRT_ONEXIT_JMP_CLOSURE_GATE_FAIL: unclassified direct JMP targets=" +
                   json.dumps(onexit.get("unclassified_jmp_targets", []), sort_keys=True)
               )
+          static_table = runtime_dispatch.get("static_callback_table", {})
+          expected_static_entries = [
+              {"index": 0, "slot_va": "0x0055274C", "target_va": "0x00000000"},
+              {"index": 1, "slot_va": "0x00552750", "target_va": "0x0054A643"},
+              {"index": 2, "slot_va": "0x00552754", "target_va": "0x005404DB"},
+          ]
+          if (static_table.get("table_va") != "0x0055274C" or
+                  static_table.get("end_exclusive_va") != "0x00552758" or
+                  static_table.get("entry_count") != 3 or
+                  static_table.get("entries") != expected_static_entries or
+                  static_table.get("table_bytes") != "0000000043a65400db045400" or
+                  static_table.get("table_bytes_sha256") != "1d9622c9aaf12952b9905307ae44a317c7c4b30717c4a45d560fa697133d5682" or
+                  static_table.get("auto_lifted_callback_vas") != ["0x0054A643", "0x005404DB"] or
+                  static_table.get("dispatcher", {}).get("dispatcher_target_va") != "0x0053811C" or
+                  static_table.get("dispatcher", {}).get("call_bytes") != "e832feffff" or
+                  static_table.get("dispatcher", {}).get("pointer_load_bytes") != "8b06" or
+                  static_table.get("dispatcher", {}).get("callback_call_bytes") != "ffd0"):
+              raise SystemExit("CRT_STATIC_CALLBACK_TABLE_CLOSURE_GATE_FAIL: PE32 static callback table/provenance mismatch")
+          print("CRT_STATIC_CALLBACK_TABLE_CLOSURE_GATE_PASS slots=3 roots=2 zero_todo=2")
           expected_runtime_dispatch_vas.extend(onexit.get("dynamic_seed_vas", []))
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
