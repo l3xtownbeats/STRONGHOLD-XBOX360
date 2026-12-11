@@ -79,6 +79,7 @@ class HdVideoSourceStageTests(unittest.TestCase):
             audit["extraction"]["files"][0]["path"] = "../escape.webm"
             with self.assertRaisesRegex(ValueError, "unsafe"):
                 MODULE.validate_audit(audit, source, expected_count=2)
+            (root / "second").mkdir()
             source, audit = make_fixture(root / "second")
             audit["extraction"]["files"][0]["sha256"] = "0" * 64
             with self.assertRaisesRegex(ValueError, "SHA-256"):
