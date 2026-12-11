@@ -1,0 +1,44 @@
+name: Stronghold HD full GameData staging tests
+
+on:
+  pull_request:
+    paths:
+      - "tools/release/stage_hd_video_source.py"
+      - "tools/release/verify_hd_gamedata_inventory.py"
+      - "tools/tests/test_hd_video_source_stage.py"
+      - "tools/tests/test_hd_gamedata_inventory.py"
+      - ".github/workflows/hd-gamedata-staging-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/release/stage_hd_video_source.py"
+      - "tools/release/verify_hd_gamedata_inventory.py"
+      - "tools/tests/test_hd_video_source_stage.py"
+      - "tools/tests/test_hd_gamedata_inventory.py"
+      - ".github/workflows/hd-gamedata-staging-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-hd-gamedata-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  host-tests:
+    name: "Hash-locked HD asset staging regression tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Python version
+        run: python3 --version
+
+      - name: Test byte-preserving HD VIDEO source staging
+        run: python3 -m unittest discover -s tools/tests -p 'test_hd_video_source_stage.py' -v
+
+      - name: Test original App_Executables GameData inventory
+        run: python3 -m unittest discover -s tools/tests -p 'test_hd_gamedata_inventory.py' -v
