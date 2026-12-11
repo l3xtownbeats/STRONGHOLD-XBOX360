@@ -183,6 +183,27 @@ assert "JTAG_PACK_FAIL: no downloadable artifact from the verified full-closure 
 assert 'if xex != ["StrongholdHD.xex"]' in jtag_workflow
 print("PASS: JTAG package consumes full closure XEX and keeps original GameData private")
 
+# Public HD archive validation is isolated to the 23 HD volumes and emits metadata only.
+hd_validation = Path(".github/workflows/hd-owner-archive-validation.yml").read_text(encoding="utf-8")
+assert "ARHIVE/Stronghold HD.part*.rar" in hd_validation
+for index in range(1, 24):
+    assert f"ARHIVE/Stronghold HD.part{index:02d}.rar" in hd_validation
+for forbidden in ("Stronghold HD VIDEO.part", "Assets DE.part", "resources.assets.part", "Stronghold 2001", "Stronghold DE"):
+    assert forbidden not in hd_validation, f"HD-only validation must not import {forbidden}"
+assert "bsdtar -tf" in hd_validation and "bsdtar -xf" in hd_validation
+assert "tools/research/verify_archive_lock.py" in hd_validation
+assert "tools/research/audit_hd_source_media.py" in hd_validation and "--rar-tested" in hd_validation
+assert "tools/research/map_corpus_probe.c" in hd_validation
+assert "tools/gm1-reference/compare_gm1.py" in hd_validation
+assert "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" in hd_validation
+assert "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7" in hd_validation
+assert "maps=179" in hd_validation
+hd_upload = hd_validation.split("name: Upload metadata-only HD corpus reports", 1)[1]
+assert "path: report/" in hd_upload
+assert "HD_ROOT" not in hd_upload and "StrongholdHD.xex" not in hd_upload
+assert "HD_ARCHIVE_ARTIFACT_POLICY_FAIL" in hd_validation
+
+
 # The in-job Xenia smoke records a live-process marker before asking timeout
 # to stop Xenia. GNU timeout may return 137 when its kill-after escalation is
 # needed; that is acceptable only after the 14-second marker and fatal-log

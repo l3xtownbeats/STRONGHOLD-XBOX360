@@ -1,0 +1,301 @@
+name: Stronghold HD owner archive validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/hd-owner-archive-validation.yml"
+      - "ARHIVE_LOCK.json"
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "tools/research/audit_hd_source_media.py"
+      - "tools/research/verify_archive_lock.py"
+      - "tools/research/map_corpus_probe.c"
+      - "tools/research/map_section_stats.c"
+      - "tools/research/map_section_stats.h"
+      - "tools/gm1-reference/**"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_tiles.c"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/third_party/zlib_blast/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/hd-owner-archive-validation.yml"
+      - "ARHIVE_LOCK.json"
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "tools/research/audit_hd_source_media.py"
+      - "tools/research/verify_archive_lock.py"
+      - "tools/research/map_corpus_probe.c"
+      - "tools/research/map_section_stats.c"
+      - "tools/research/map_section_stats.h"
+      - "tools/gm1-reference/**"
+      - "xbox360/map_directory.c"
+      - "xbox360/map_tiles.c"
+      - "xbox360/gm1_decode.c"
+      - "xbox360/tgx_decode.c"
+      - "xbox360/third_party/zlib_blast/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-hd-owner-archive-validation
+  cancel-in-progress: false
+
+jobs:
+  hd-owner-archive:
+    if: github.event.repository.private == false
+    name: "HD RAR5 + full MAP corpus + GM1 pixel parity"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Checkout only the owner-locked HD source volumes and validators
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            ARHIVE/README.md
+            ARHIVE_LOCK.json
+            ARHIVE/Stronghold HD.part01.rar
+            ARHIVE/Stronghold HD.part02.rar
+            ARHIVE/Stronghold HD.part03.rar
+            ARHIVE/Stronghold HD.part04.rar
+            ARHIVE/Stronghold HD.part05.rar
+            ARHIVE/Stronghold HD.part06.rar
+            ARHIVE/Stronghold HD.part07.rar
+            ARHIVE/Stronghold HD.part08.rar
+            ARHIVE/Stronghold HD.part09.rar
+            ARHIVE/Stronghold HD.part10.rar
+            ARHIVE/Stronghold HD.part11.rar
+            ARHIVE/Stronghold HD.part12.rar
+            ARHIVE/Stronghold HD.part13.rar
+            ARHIVE/Stronghold HD.part14.rar
+            ARHIVE/Stronghold HD.part15.rar
+            ARHIVE/Stronghold HD.part16.rar
+            ARHIVE/Stronghold HD.part17.rar
+            ARHIVE/Stronghold HD.part18.rar
+            ARHIVE/Stronghold HD.part19.rar
+            ARHIVE/Stronghold HD.part20.rar
+            ARHIVE/Stronghold HD.part21.rar
+            ARHIVE/Stronghold HD.part22.rar
+            ARHIVE/Stronghold HD.part23.rar
+            tools/research/audit_hd_source_media.py
+            tools/research/verify_archive_lock.py
+            tools/research/map_corpus_probe.c
+            tools/research/map_section_stats.c
+            tools/research/map_section_stats.h
+            tools/gm1-reference
+            xbox360
+          sparse-checkout-cone-mode: false
+
+      - name: Install RAR5, GM1 oracle and Python image prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libarchive-tools python3-pil
+
+      - name: Set up pinned .NET reference exporter
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Verify the 23-volume owner-authorized HD archive lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+          python3 - <<'PY'
+          import json
+          lock = json.load(open("ARHIVE_LOCK.json", encoding="utf-8"))
+          hd = [x for x in lock["tracked_files"] if x.get("set") == "HD"]
+          assert len(hd) == 23, len(hd)
+          assert [x["path"].rsplit("part", 1)[1] for x in hd] == [f"{i:02d}.rar" for i in range(1, 24)]
+          print("HD_SOURCE_LOCK_PASS volumes=23 stored_bytes=" + str(sum(x["size_bytes"] for x in hd)))
+          PY
+
+      - name: Extract the original HD RAR5 set and run asset validators
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LANG=C
+          HD_ROOT="$RUNNER_TEMP/stronghold-hd-source"
+          WORK="$RUNNER_TEMP/stronghold-hd-validation"
+          REPORT="$GITHUB_WORKSPACE/report"
+          mkdir -p "$HD_ROOT" "$WORK" "$REPORT"
+          cleanup() { rm -rf "$HD_ROOT" "$WORK"; }
+          trap cleanup EXIT
+
+          # Listing first lets us fail closed on absolute paths or parent traversal.
+          bsdtar -tf "ARHIVE/Stronghold HD.part01.rar" > "$WORK/rar-entry-list.txt"
+          python3 - "$WORK/rar-entry-list.txt" <<'PY'
+          import sys
+          from pathlib import PurePosixPath
+          entries = [x.strip().replace("\\", "/") for x in open(sys.argv[1], encoding="utf-8", errors="strict") if x.strip()]
+          for name in entries:
+              p = PurePosixPath(name)
+              if p.is_absolute() or any(part in {"", ".", ".."} for part in p.parts):
+                  raise SystemExit("unsafe RAR entry path rejected")
+          print(f"HD_RAR_ENTRY_PATH_AUDIT_PASS entries={len(entries)}")
+          PY
+
+          # All 23 HD volumes must be alongside part01 so libarchive can follow the set.
+          test "$(find ARHIVE -maxdepth 1 -type f -name 'Stronghold HD.part*.rar' | wc -l)" -eq 23
+          bsdtar -xf "ARHIVE/Stronghold HD.part01.rar" -C "$HD_ROOT" -o
+          test -z "$(find "$HD_ROOT" -type l -print -quit)"
+
+          mapfile -d '' -t EXE_FILES < <(find "$HD_ROOT" -type f -iname "Stronghold.exe" -print0)
+          mapfile -d '' -t LAND8_FILES < <(find "$HD_ROOT" -type f -iname "tile_land8.gm1" -print0)
+          mapfile -d '' -t MISSION0_FILES < <(find "$HD_ROOT" -type f -iname "mission0.map" -print0)
+          mapfile -d '' -t MAP_FILES < <(find "$HD_ROOT" -type f -iname "*.map" -print0 | sort -z)
+          mapfile -d '' -t GM1_FILES < <(find "$HD_ROOT" -type f -iname "*.gm1" -print0)
+          mapfile -d '' -t TGX_FILES < <(find "$HD_ROOT" -type f -iname "*.tgx" -print0)
+
+          test "${#EXE_FILES[@]}" -eq 1
+          test "${#LAND8_FILES[@]}" -eq 1
+          test "${#MISSION0_FILES[@]}" -eq 1
+          test "${#MAP_FILES[@]}" -eq 179
+
+          printf '%s  %s\n' "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" "${EXE_FILES[0]}" | sha256sum --check -
+          printf '%s  %s\n' "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7" "${LAND8_FILES[0]}" | sha256sum --check -
+          printf '%s  %s\n' "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4" "${MISSION0_FILES[0]}" | sha256sum --check -
+          echo "HD_EXTRACT_PASS maps=${#MAP_FILES[@]} gm1=$(find "$HD_ROOT" -type f -iname '*.gm1' | wc -l) tgx=$(find "$HD_ROOT" -type f -iname '*.tgx' | wc -l)"
+
+          # Successful full extraction performs the RAR5 data/CRC checks. The report
+          # includes only file names, sizes, hashes, PE metadata and media headers.
+          python3 tools/research/audit_hd_source_media.py \
+            --root "$HD_ROOT" --lock ARHIVE_LOCK.json \
+            --output "$REPORT/HD_SOURCE_MEDIA_AUDIT.json" \
+            --revision "$GITHUB_SHA" --rar-tested
+
+          # Validate all original HD MAPs, with CRC verification for five typed layers.
+          cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 -Itools/research \
+            tools/research/map_corpus_probe.c tools/research/map_section_stats.c \
+            xbox360/map_directory.c xbox360/map_tiles.c \
+            xbox360/third_party/zlib_blast/blast.c \
+            -o "$WORK/map_corpus_probe"
+          python3 - "$HD_ROOT" "$WORK/map_corpus_probe" "$REPORT/HD_MAP_CORPUS_CRC_AUDIT.json" <<'PY'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          root, probe, report_path = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+          maps = sorted((p for p in root.rglob("*") if p.is_file() and p.suffix.casefold() == ".map"),
+                        key=lambda p: p.as_posix().casefold())
+          if len(maps) != 179:
+              raise SystemExit(f"HD_MAP_COUNT_FAIL expected=179 actual={len(maps)}")
+          expected_widths = {"1001": 2, "1002": 2, "1003": 4, "1036": 2, "1037": 1}
+          section_totals = {k: {"maps": 0, "elements": 0, "min": None, "max": 0, "distinct_per_map_max": 0}
+                            for k in expected_widths}
+          rows = []
+          for path in maps:
+              proc = subprocess.run([probe, str(path)], check=False, capture_output=True, text=True)
+              if proc.returncode != 0:
+                  raise SystemExit(f"HD_MAP_PROBE_FAIL map={path.name} rc={proc.returncode} stderr={proc.stderr[-400:]}")
+              doc = json.loads(proc.stdout)
+              sections = doc["sections"]
+              row_sections = {}
+              for sid, width in expected_widths.items():
+                  item = sections.get(sid, {})
+                  stats = item.get("stats") or {}
+                  if (not item.get("present") or not item.get("decode_ok") or not item.get("crc_ok") or
+                      item.get("decoded_bytes") != 80400 * width or
+                      stats.get("element_width") != width or stats.get("element_count") != 80400):
+                      raise SystemExit(f"HD_MAP_SECTION_FAIL map={path.name} section={sid} item={item}")
+                  acc = section_totals[sid]
+                  acc["maps"] += 1
+                  acc["elements"] += stats["element_count"]
+                  acc["min"] = stats["min"] if acc["min"] is None else min(acc["min"], stats["min"])
+                  acc["max"] = max(acc["max"], stats["max"])
+                  acc["distinct_per_map_max"] = max(acc["distinct_per_map_max"], stats["distinct_count"])
+                  row_sections[sid] = {
+                      "element_width": width, "elements": stats["element_count"],
+                      "min": stats["min"], "max": stats["max"],
+                      "distinct_values": stats["distinct_count"],
+                      "crc": "PASS", "decode": "PASS"
+                  }
+              data = path.read_bytes()
+              rows.append({"map": path.relative_to(root).as_posix(), "bytes": len(data),
+                           "sha256": hashlib.sha256(data).hexdigest(), "sections": row_sections})
+          result = {
+              "schema": "stronghold-hd-map-corpus-crc-v1",
+              "source_executable_sha256": "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0",
+              "maps_total": len(rows), "maps_passed": len(rows), "maps_failed": 0,
+              "sections": section_totals, "maps": rows,
+              "status": "PASS_ALL_MAPS_ALL_FIVE_SECTIONS_DECODE_AND_CRC"
+          }
+          report_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+          print("HD_MAP_CORPUS_CRC_PASS maps=179 sections=5 decoded_sections=895 elements_per_section=14391600")
+          PY
+
+          # Independent MIT oracle compares all 512 original HD tile_land8 records.
+          git clone --quiet --filter=blob:none https://github.com/PodeCaradox/Gm1KonverterCrossPlatform.git "$WORK/gm1-reference"
+          git -C "$WORK/gm1-reference" checkout --quiet --detach 8402c8ddd232739052ef1de059a031a7b59fdc90
+          test "$(git -C "$WORK/gm1-reference" rev-parse HEAD)" = "8402c8ddd232739052ef1de059a031a7b59fdc90"
+          mkdir -p "$WORK/g3-oracle" "$WORK/c-tiles-rgba"
+          dotnet run --configuration Release -p:NuGetAudit=false \
+            --project tools/gm1-reference/Gm1ReferenceExport.csproj \
+            -p:ReferenceCorePath="$WORK/gm1-reference/Gm1KonverterCrossPlatform.Core" \
+            -- "${LAND8_FILES[0]}" "$WORK/g3-oracle"
+          cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            tools/gm1-reference/dump_c_tiles.c xbox360/gm1_decode.c xbox360/tgx_decode.c \
+            -o "$WORK/dump_c_tiles"
+          "$WORK/dump_c_tiles" "${LAND8_FILES[0]}" "$WORK/c-tiles-rgba"
+          python3 tools/gm1-reference/compare_gm1.py \
+            "${LAND8_FILES[0]}" "$WORK/g3-oracle" "$WORK/c-tiles-rgba"
+          python3 - "$WORK/g3-oracle/pixel-diff-report.json" "$REPORT/HD_GM1_PIXEL_PARITY.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          raw = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          summary = {k: raw[k] for k in (
+              "status", "gm1_sha256", "gm1_bytes", "reference_repository",
+              "reference_license", "oracle_reference_revision", "oracle_records",
+              "matched_records", "records_total", "pixels_compared", "g3_closed"
+          )}
+          summary["pixel_mismatch_records"] = raw["pixel_mismatch_records"]
+          if (summary["gm1_sha256"] != "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7" or
+              summary["matched_records"] != 512 or summary["records_total"] != 512 or
+              summary["pixel_mismatch_records"] or not summary["g3_closed"]):
+              raise SystemExit("HD_GM1_PIXEL_PARITY_FAIL " + json.dumps(summary))
+          Path(sys.argv[2]).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+          print(f"HD_GM1_PIXEL_PARITY_PASS records=512 pixels={summary['pixels_compared']} mismatches=0")
+          PY
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          audit = json.loads(Path("report/HD_SOURCE_MEDIA_AUDIT.json").read_text(encoding="utf-8"))
+          gm1 = json.loads(Path("report/HD_GM1_PIXEL_PARITY.json").read_text(encoding="utf-8"))
+          maps = json.loads(Path("report/HD_MAP_CORPUS_CRC_AUDIT.json").read_text(encoding="utf-8"))
+          summary = {
+              "schema": "stronghold-hd-owner-archive-validation-v1",
+              "archive_volumes": audit["source_set"]["volume_count"],
+              "archive_stored_bytes": audit["source_set"]["stored_bytes"],
+              "extracted_files": audit["extraction"]["file_count"],
+              "extracted_bytes": audit["extraction"]["total_bytes"],
+              "maps": maps["maps_total"],
+              "map_sections_decoded_and_crc_checked": sum(x["maps"] for x in maps["sections"].values()),
+              "gm1_tile_land8_records": gm1["records_total"],
+              "gm1_pixel_parity": gm1["g3_closed"],
+              "rar_crc_and_extraction": "PASS",
+              "metadata_only_artifacts": True
+          }
+          Path("report/HD_ARCHIVE_VALIDATION_SUMMARY.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+          print("HD_OWNER_ARCHIVE_VALIDATION_PASS " + json.dumps(summary, sort_keys=True))
+          PY
+
+          if find report -type f | grep -Eiq '\\.(rar|map|gm1|tgx|wav|raw|bik|exe|dll|xex|rgba|argb1555|png)$'; then
+            echo "HD_ARCHIVE_ARTIFACT_POLICY_FAIL: payload file found in report/"
+            exit 1
+          fi
+          (cd report && sha256sum *.json > SHA256SUMS.txt)
+          echo "HD_ARCHIVE_METADATA_ONLY_REPORT_PASS"
+
+      - name: Upload metadata-only HD corpus reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-HD-Archive-Validation
+          path: report/
+          if-no-files-found: warn
+          retention-days: 14
