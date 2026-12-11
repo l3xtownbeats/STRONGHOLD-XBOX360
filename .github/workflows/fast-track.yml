@@ -339,6 +339,7 @@ jobs:
             xbox360/map_catalog.c xbox360/tests/test_map_catalog.c \
             -o /tmp/test_map_catalog_fast
           /tmp/test_map_catalog_fast
+          # The map catalogue test rejects unsafe paths, duplicates and unstable ordering.
           echo "PASS: fast runtime, memory, MAP graph, render, terrain, economy and XSDK header regressions"
 
       - name: Install pinned Pillow for mandatory offline asset bake
