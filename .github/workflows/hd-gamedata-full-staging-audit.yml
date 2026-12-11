@@ -160,6 +160,8 @@ jobs:
           media = json.loads((root / "HD_MEDIA_SHA256.json").read_text(encoding="utf-8"))
           video = json.loads((root / "HD_VIDEO_SOURCE_SHA256.json").read_text(encoding="utf-8"))
           assert core["maps"] == 104 and core["gm1"] == 180 and core["tgx"] == 527
+          map_catalog = json.loads((root / "HD_MAP_CATALOG.json").read_text(encoding="utf-8"))
+          assert map_catalog["map_count"] == 104 and len(map_catalog["maps"]) == 104
           assert media["staged_summary"]["files"] == 2069
           assert video["staged_summary"]["files"] == 174
           assert video["runtime"]["runtime_promoted"] is False

@@ -42,6 +42,9 @@ class HdGameDataInventoryTests(unittest.TestCase):
                 expected_tgx_count=1,
             )
             self.assertEqual((report["maps"], report["gm1"], report["tgx"]), (1, 1, 1))
+            self.assertEqual(len(report["map_catalog"]), 1)
+            self.assertEqual(report["map_catalog"][0]["name"], "mission1")
+            self.assertEqual(report["map_catalog"][0]["kind"], "numbered_mission_map")
             self.assertEqual(report["excluded_pc_binary_count"], 2)  # .exe + .dll
 
     def test_requires_complete_original_hd_resource_counts(self):

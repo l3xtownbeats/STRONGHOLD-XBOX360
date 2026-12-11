@@ -252,6 +252,7 @@ jobs:
           test -d stage/StrongholdHD/GameData/maps
           test -s stage/StrongholdHD/GameData/HD_CORE_ASSET_MANIFEST.json
           test -s stage/StrongholdHD/GameData/HD_CORE_ASSET_SHA256SUMS.txt
+          test -s stage/StrongholdHD/GameData/HD_MAP_CATALOG.json
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256SUMS.txt
           test -s stage/StrongholdHD/GameData/HD_VIDEO_SOURCE_SHA256.json
@@ -264,6 +265,9 @@ jobs:
           core = json.loads((root / "HD_CORE_ASSET_MANIFEST.json").read_text(encoding="utf-8"))
           video = json.loads((root / "HD_VIDEO_SOURCE_SHA256.json").read_text(encoding="utf-8"))
           assert core["maps"] == 104 and core["gm1"] == 180 and core["tgx"] == 527, core
+          map_catalog = json.loads((root / "HD_MAP_CATALOG.json").read_text(encoding="utf-8"))
+          assert map_catalog["map_count"] == 104
+          assert len(map_catalog["maps"]) == 104
           assert video["staged_summary"]["files"] == 174, video["staged_summary"]
           assert video["runtime"]["runtime_promoted"] is False
           assert video["runtime"]["playback_supported"] is False

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -136,6 +137,21 @@ def audit_gamedata(
         "maps": map_count,
         "gm1": gm1_count,
         "tgx": tgx_count,
+        "map_catalog": [
+            {
+                "name": Path(expected[key]["path"]).stem,
+                "path": expected[key]["path"],
+                "size_bytes": expected[key]["bytes"],
+                "sha256": expected[key]["sha256"],
+                "kind": (
+                    "numbered_mission_map"
+                    if re.fullmatch(r"mission[0-9]+", Path(expected[key]["path"]).stem, re.IGNORECASE)
+                    else "scenario_or_user_map"
+                ),
+            }
+            for key in sorted(expected)
+            if Path(expected[key]["path"]).suffix.casefold() == ".map"
+        ],
         "assets": [expected[key] for key in sorted(expected)],
         "policy": "original Stronghold HD root assets copied byte-for-byte; PC executable/library modules excluded; no Stronghold 2001 or DE assets substituted",
     }
@@ -144,6 +160,17 @@ def audit_gamedata(
 def write_manifest(data_root: Path, manifest: dict[str, Any]) -> Path:
     target = data_root / MANIFEST_NAME
     target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    map_catalog = {
+        "schema": "stronghold_hd_map_catalog_v1",
+        "source_sha256": manifest["source_executable"]["source_sha256"],
+        "map_count": len(manifest["map_catalog"]),
+        "maps": manifest["map_catalog"],
+    }
+    map_catalog_path = data_root / "HD_MAP_CATALOG.json"
+    map_catalog_path.write_text(
+        json.dumps(map_catalog, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     sums = data_root / "HD_CORE_ASSET_SHA256SUMS.txt"
     with sums.open("w", encoding="utf-8", newline="\n") as stream:
         for item in manifest["assets"]:
@@ -152,6 +179,7 @@ def write_manifest(data_root: Path, manifest: dict[str, Any]) -> Path:
         stream.write(f"{exe['source_sha256']}  {exe['staged_path']}\n")
         digest = sha256_file(target)
         stream.write(f"{digest}  {MANIFEST_NAME}\n")
+        stream.write(f"{sha256_file(map_catalog_path)}  HD_MAP_CATALOG.json\n")
     return target
 
 
