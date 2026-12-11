@@ -79,6 +79,28 @@ int main(void)
     assert(state.cursor_y_fp == 719 * 65536);
     assert(state.camera_y_fp > 50 * 65536);
 
-    puts("PASS: mouse-style cursor, 1/16 edge-scroll, direct RS camera, 8%/12% deadzones and 2-frame input buffer");
+    /* Disconnect/Guide neutralization releases controls but preserves navigation. */
+    state.held = STRONGHOLD_PAD_A | STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_LT;
+    state.pressed = STRONGHOLD_PAD_A;
+    state.released = STRONGHOLD_PAD_B;
+    state.buffered_pressed = STRONGHOLD_PAD_A | STRONGHOLD_PAD_DPAD_UP;
+    state.buffered_age[0] = 1u;
+    state.buffered_age[11] = 1u;
+    state.frame_number = 123u;
+    const int32_t saved_cursor_x = state.cursor_x_fp;
+    const int32_t saved_cursor_y = state.cursor_y_fp;
+    const int32_t saved_camera_x = state.camera_x_fp;
+    const int32_t saved_camera_y = state.camera_y_fp;
+    stronghold_gamepad_neutralize(&state);
+    assert(state.held == 0u && state.pressed == 0u && state.released == 0u);
+    assert(state.buffered_pressed == 0u);
+    for (unsigned i = 0u; i < STRONGHOLD_PAD_BUTTON_COUNT; ++i)
+        assert(state.buffered_age[i] == 0u);
+    assert(state.cursor_x_fp == saved_cursor_x && state.cursor_y_fp == saved_cursor_y);
+    assert(state.camera_x_fp == saved_camera_x && state.camera_y_fp == saved_camera_y);
+    assert(state.frame_number == 123u);
+    stronghold_gamepad_neutralize(NULL);
+
+    puts("PASS: mouse-style cursor, 1/16 edge-scroll, direct RS camera, 8%/12% deadzones and disconnect neutralization");
     return 0;
 }
