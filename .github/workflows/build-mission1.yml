@@ -181,15 +181,20 @@ jobs:
           7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
           mapfile -t guest_pe < <(find hd-extract -type f -iname 'Stronghold.exe' -print)
           test "${#guest_pe[@]}" -eq 1
+          printf 'HD_SOURCE_PE_MATCHES=%s\n' "${#guest_pe[@]}"
+          printf '%s\n' "${guest_pe[@]}"
+          test "${#guest_pe[@]}" -eq 1
           guest_exe="${guest_pe[0]}"
-          mapfile -t tex_tables < <(find hd-extract -type f -iname 'sh.tex' -print)
-          test "${#tex_tables[@]}" -eq 1
-          hd_data="${tex_tables[0]%/*}"
-          printf 'HD_RESOURCE_ROOT=%s\\n' "$hd_data"
-          python3 tools/release/stage_hd_gamedata.py \
-            --source "$hd_data" \
-            --executable "$guest_exe" \
-            --destination dist/Stronghold360_Aurora/GameData
+          hd_source="${guest_exe%/*}"
+          # Stronghold HD 1.11 keeps resource folders and tables beside Stronghold.exe.
+          # Do not assume an extra data/ directory inside the extracted game root.
+          for asset_dir in gm gfx gfx8 maps help; do
+            test -d "$hd_source/$asset_dir"
+          done
+          for asset_file in sh.tex stronghold.mlb; do
+            test -s "$hd_source/$asset_file"
+          done
+          python3 tools/release/stage_hd_gamedata.py --source "$hd_source" --executable "$guest_exe" --destination dist/Stronghold360_Aurora/GameData
           python3 tools/research/audit_hd_source_media.py \
             --root hd-extract \
             --lock ARHIVE_LOCK.json \
