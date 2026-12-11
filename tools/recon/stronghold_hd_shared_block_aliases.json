@@ -6,7 +6,7 @@
     "executable_bytes": 2787616,
     "source": "Stronghold HD 1.11 PE32"
   },
-  "policy": "PE-hash-bound CFG aliases for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes across its full lifted span must be reconstructed from the pinned CFG and match the original PE. Runtime-observed dispatch continuations and their branch/fallthrough closure are registered without changing game resources. The latest Xenia Full Closure trace also reaches the allocator shared-block alias at 0x005485F8. Its exact 23-byte entry interval is catalog-backed and is entered by the PE32 JNE at 0x0054845F; the full 48-instruction CFG row and every byte in the entry span are validated against the locked PE. The latest Xenia Full Closure trace reaches the allocator retry-loop block at 0x005485CA after the JBE at 0x005485FB (76 CD). The 46-byte entry interval is an exact CFG alias inside the 0x0054859D allocator function; its 48-instruction/14-block CFG context and byte coverage are verified against the locked PE32.",
+  "policy": "PE-hash-bound CFG aliases for shared CRT cleanup and callback blocks. Every row is an exact catalog alias entry; all instruction bytes across its full lifted span must be reconstructed from the pinned CFG and match the original PE. Runtime-observed dispatch continuations and their branch/fallthrough closure are registered without changing game resources. The latest Xenia Full Closure trace also reaches the allocator shared-block alias at 0x005485F8. Its exact 23-byte entry interval is catalog-backed and is entered by the PE32 JNE at 0x0054845F; the full 48-instruction CFG row and every byte in the entry span are validated against the locked PE. The latest Xenia Full Closure trace reaches the allocator retry-loop block at 0x005485CA after the JBE at 0x005485FB (76 CD). The 46-byte entry interval is an exact CFG alias inside the 0x0054859D allocator function; its 48-instruction/14-block CFG context and byte coverage are verified against the locked PE32. The Full Closure Xenia trace later reaches the EH3 cleanup branch block at 0x00537BB1 from the 0x00537AFE cleanup funclet; this 30-byte/8-instruction alias is admitted only with exact CFG-span and PE-byte coverage plus the JGE edge at 0x00537B28.",
   "seeds": [
     {
       "va": "0x0054841C",
@@ -615,6 +615,33 @@
         "source_commit": "906f431a06d3018952cae6c4f842912c84d4c717",
         "caller_guest_va": "0x00542CF1",
         "dispatch_fault_target": "0x00542CF6",
+        "exception_code": "0xE0000003"
+      },
+      "entry_kind": "alias"
+    },
+    {
+      "va": "0x00537BB1",
+      "kind": "PE32_EH3_CLEANUP_BRANCH_BLOCK_ALIAS",
+      "host_va": "0x00537AFE",
+      "size_bytes": 30,
+      "instruction_count": 8,
+      "catalog_span_verified": true,
+      "bytes": "c745fcfeffffffe812000000837d08018b45e474038b45dce8fb770000c3",
+      "branch_evidence": [
+        {
+          "host_va": "0x00537AFE",
+          "site_va": "0x00537B28",
+          "bytes": "0f8d83000000",
+          "mnemonic": "jge",
+          "op_str": "0x537bb1",
+          "target_va": "0x00537BB1"
+        }
+      ],
+      "evidence": "The original PE32 CFG recovers 0x00537BB1 as an alias entry of an EH3 cleanup funclet. The JGE at 0x00537B28 in the parent funclet 0x00537AFE transfers to this 30-byte cleanup tail. It sets the EH3 state to 0xFFFFFFFE, calls the local cleanup helper at 0x00537BCF, selects the return value, calls the verified CRT EH cleanup helper at 0x0053F3C9, and returns. The exact CFG row has 3 blocks and 8 instructions; CI verifies its complete byte span and branch provenance against the locked PE32.",
+      "runtime_evidence": {
+        "workflow_run_id": 48712297214,
+        "source_commit": "a32e68e2d0821f519b2c1fb8ded32244fc8685e4",
+        "dispatch_fault_target": "0x00537BB1",
         "exception_code": "0xE0000003"
       },
       "entry_kind": "alias"
