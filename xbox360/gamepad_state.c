@@ -23,6 +23,25 @@ static int32_t clamp_fp(int64_t value, int32_t maximum)
     if (value > maximum) return maximum;
     return (int32_t)value;
 }
+static bool axis_pair_neutral(int16_t x, int16_t y, uint32_t deadzone)
+{
+    const int64_t sx = x;
+    const int64_t sy = y;
+    const uint64_t magnitude_squared =
+        (uint64_t)(sx * sx) + (uint64_t)(sy * sy);
+    return isqrt_u64(magnitude_squared) <= deadzone;
+}
+
+static bool sample_is_neutral(const StrongholdGamepadSample *sample)
+{
+    return sample != NULL &&
+        sample->buttons == 0u &&
+        sample->left_trigger < 30u &&
+        sample->right_trigger < 30u &&
+        axis_pair_neutral(sample->left_x, sample->left_y, LEFT_DEADZONE_RAW) &&
+        axis_pair_neutral(sample->right_x, sample->right_y, RIGHT_DEADZONE_RAW);
+}
+
 static int32_t shape_component(int16_t raw_x, int16_t raw_y,
     bool x_axis, uint32_t deadzone, bool cubic)
 {
@@ -103,6 +122,24 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     if (camera_speed_fp < 0) camera_speed_fp = 0;
     if (camera_max_x_fp < 0) camera_max_x_fp = 0;
     if (camera_max_y_fp < 0) camera_max_y_fp = 0;
+
+    /* After disconnect/Guide, ignore the reconnecting sample until every
+     * button/trigger is released and both sticks return inside their deadzones.
+     * This prevents a held-through-reconnect A/B or trigger from becoming a
+     * synthetic fresh press, mouse click or camera movement. */
+    if (state->waiting_for_neutral_sample) {
+        state->pressed = 0u;
+        state->released = 0u;
+        state->held = 0u;
+        state->buffered_pressed = 0u;
+        for (unsigned i = 0u; i < STRONGHOLD_PAD_BUTTON_COUNT; ++i)
+            state->buffered_age[i] = 0u;
+        ++state->frame_number;
+        if (sample_is_neutral(sample))
+            state->waiting_for_neutral_sample = false;
+        return;
+    }
+
     uint32_t held = sample->buttons;
     if (sample->left_trigger >= 30u) held |= STRONGHOLD_PAD_LT;
     if (sample->right_trigger >= 30u) held |= STRONGHOLD_PAD_RT;
@@ -164,6 +201,7 @@ void stronghold_gamepad_neutralize(StrongholdGamepadState *state)
     state->buffered_pressed = 0u;
     for (unsigned i = 0u; i < STRONGHOLD_PAD_BUTTON_COUNT; ++i)
         state->buffered_age[i] = 0u;
+    state->waiting_for_neutral_sample = true;
 }
 
 uint32_t stronghold_gamepad_take_pressed(StrongholdGamepadState *state, uint32_t button_mask)
