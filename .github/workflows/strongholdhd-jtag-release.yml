@@ -263,7 +263,7 @@ jobs:
           root = Path("stage/StrongholdHD/GameData")
           core = json.loads((root / "HD_CORE_ASSET_MANIFEST.json").read_text(encoding="utf-8"))
           video = json.loads((root / "HD_VIDEO_SOURCE_SHA256.json").read_text(encoding="utf-8"))
-          assert core["maps"] > 0 and core["gm1"] > 0 and core["tgx"] > 0, core
+          assert core["maps"] == 104 and core["gm1"] == 180 and core["tgx"] == 527, core
           assert video["staged_summary"]["files"] == 174, video["staged_summary"]
           assert video["runtime"]["runtime_promoted"] is False
           assert video["runtime"]["playback_supported"] is False

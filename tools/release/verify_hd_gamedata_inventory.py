@@ -33,6 +33,9 @@ def audit_gamedata(
     *,
     exe_bytes: int = HD_EXE_BYTES,
     exe_sha256: str = HD_EXE_SHA256,
+    expected_map_count: int = 104,
+    expected_gm1_count: int = 180,
+    expected_tgx_count: int = 527,
 ) -> dict[str, Any]:
     print("HD_GAMEDATA_AUDIT_STAGE=BEGIN", flush=True)
     print(f"HD_GAMEDATA_SOURCE_PRESENT={source_root.exists()} DATA_PRESENT={data_root.exists()}", flush=True)
@@ -109,9 +112,12 @@ def audit_gamedata(
         f"HD_GAMEDATA_FORMAT_COUNTS map={map_count} gm1={gm1_count} tgx={tgx_count}",
         flush=True,
     )
-    if map_count == 0 or gm1_count == 0 or tgx_count == 0:
+    expected_counts = (expected_map_count, expected_gm1_count, expected_tgx_count)
+    actual_counts = (map_count, gm1_count, tgx_count)
+    if actual_counts != expected_counts:
         raise ValueError(
-            f"core mission/resource corpus incomplete: map={map_count} gm1={gm1_count} tgx={tgx_count}"
+            "original HD resource counts mismatch: "
+            f"expected map/gm1/tgx={expected_counts}, got={actual_counts}"
         )
 
     return {

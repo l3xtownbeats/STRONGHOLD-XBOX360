@@ -37,9 +37,41 @@ class HdGameDataInventoryTests(unittest.TestCase):
                 source, data,
                 exe_bytes=len(b"fixture-pe"),
                 exe_sha256=sha256_file(exe),
+                expected_map_count=1,
+                expected_gm1_count=1,
+                expected_tgx_count=1,
             )
             self.assertEqual((report["maps"], report["gm1"], report["tgx"]), (1, 1, 1))
             self.assertEqual(report["excluded_pc_binary_count"], 2)  # .exe + .dll
+
+    def test_requires_complete_original_hd_resource_counts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "Stronghold HD"
+            data = root / "GameData"
+            (source / "maps").mkdir(parents=True)
+            (source / "gm").mkdir()
+            (source / "gfx").mkdir()
+            (source / "maps" / "one.map").write_bytes(b"map")
+            (source / "gm" / "one.gm1").write_bytes(b"gm1")
+            (source / "gfx" / "one.tgx").write_bytes(b"tgx")
+            exe = source / "Stronghold.exe"
+            exe.write_bytes(b"fixture-pe")
+            data.mkdir()
+            for path in (source / "maps" / "one.map", source / "gm" / "one.gm1", source / "gfx" / "one.tgx"):
+                target = data / path.relative_to(source)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(path.read_bytes())
+            (data / "Stronghold.exe.bin").write_bytes(b"fixture-pe")
+            with self.assertRaisesRegex(ValueError, "resource counts mismatch"):
+                audit_gamedata(
+                    source, data,
+                    exe_bytes=len(b"fixture-pe"),
+                    exe_sha256=sha256_file(exe),
+                    expected_map_count=2,
+                    expected_gm1_count=1,
+                    expected_tgx_count=1,
+                )
 
     def test_detects_missing_or_modified_core_asset(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -69,6 +101,9 @@ class HdGameDataInventoryTests(unittest.TestCase):
                     source, data,
                     exe_bytes=len(b"fixture-pe"),
                     exe_sha256=sha256_file(exe),
+                    expected_map_count=1,
+                    expected_gm1_count=1,
+                    expected_tgx_count=1,
                 )
 
 
