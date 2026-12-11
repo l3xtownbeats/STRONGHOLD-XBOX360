@@ -46,6 +46,8 @@ on:
       - "xbox360/tests/test_pad_commands.c"
       - "xbox360/gamepad_win32_adapter.c"
       - "xbox360/gamepad_win32_adapter.h"
+      - "xbox360/user32_hle.c"
+      - "xbox360/user32_hle.h"
       - "xbox360/pad_commands.c"
       - "xbox360/pad_commands.h"
       - "xbox360/tests/test_gamepad_state.c"
