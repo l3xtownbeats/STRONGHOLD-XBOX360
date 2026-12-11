@@ -37,6 +37,7 @@
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
 #include "map_directory.h"
+#include "map_catalog.h"
 #include "map_world.h"
 #include "map_gm1_crosswalk.h"
 #include "map_gm1_draw_list.h"
@@ -105,6 +106,9 @@ typedef struct {
 
 static StrongholdTextureBudget runtime_texture_budget;
 static StrongholdMapGm1Catalog runtime_gm1_catalog;
+static StrongholdMapCatalog runtime_hd_map_catalog;
+static bool runtime_hd_map_catalog_ready;
+static uint32_t runtime_selected_map_index;
 static StrongholdMapGm1SceneStore runtime_map_gm1_scene;
 static StrongholdLocaleRuntime runtime_ru_locale;
 static StrongholdMissionTextRuntime runtime_ru_missions;
@@ -1887,7 +1891,19 @@ static void build_overlay(
     append_overlay_text(buffer, buffer_size, runtime_ru_menu_line);
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_line);
-#if defined(STRONGHOLD_MISSION1_BOOT)
+    append_overlay_text(buffer, buffer_size, "\n");
+    if (runtime_hd_map_catalog_ready) {
+        const StrongholdMapCatalogEntry *const selected =
+            stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+        char map_line[160];
+        (void)snprintf(map_line, sizeof(map_line), "HD MAP CATALOG: %u maps | %s",
+            (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+            selected != NULL ? selected->filename : "(none)");
+        append_overlay_text(buffer, buffer_size, map_line);
+    } else {
+        append_overlay_text(buffer, buffer_size, "HD MAP CATALOG: unavailable");
+    }
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_hint_line);
     append_overlay_text(buffer, buffer_size, "\nМИССИЯ 1 BOOT: MAP WORLD + NATIVE LOOP");
@@ -2507,50 +2523,76 @@ static bool load_map_preview(
     return uploaded;
 }
 
-#if !defined(STRONGHOLD_MISSION1_BOOT)
-static bool try_map_preview_path(const char *path, void *context)
-{
-    StrongholdMapPreviewLoadContext *load =
-        (StrongholdMapPreviewLoadContext *)context;
-    if (load == NULL || load->image == NULL)
-        return false;
-    return load_map_preview(
-        path, load->image, load->world, load->world_storage);
-}
-#endif
+typedef struct {
+    StrongholdMapCatalog *catalog;
+    bool failed;
+} StrongholdMapCatalogCollectContext;
 
+static bool collect_hd_map_path(const char *path, void *opaque)
+{
+    StrongholdMapCatalogCollectContext *const context =
+        (StrongholdMapCatalogCollectContext *)opaque;
+    if (context == NULL || context->catalog == NULL || path == NULL)
+        return false;
+    if (!stronghold_map_catalog_add(context->catalog, path))
+        context->failed = true;
+    /* Return false to continue enumeration; true would stop after one map. */
+    return false;
+}
+
+static bool ensure_hd_map_catalog(void)
+{
+    if (runtime_hd_map_catalog_ready)
+        return true;
+
+    stronghold_map_catalog_init(&runtime_hd_map_catalog);
+    StrongholdMapCatalogCollectContext context = {
+        .catalog = &runtime_hd_map_catalog,
+        .failed = false
+    };
+    /* The visitor intentionally returns false for every entry so every HD
+     * MAP is collected, not just the first file found by NtQueryDirectoryFile. */
+    (void)stronghold_platform_visit_maps(collect_hd_map_path, &context);
+    if (context.failed ||
+        !stronghold_map_catalog_finalize(&runtime_hd_map_catalog)) {
+        xsdk_log_write(
+            "HD_MAP_CATALOG=UNAVAILABLE collected=%u failed=%u",
+            (unsigned)runtime_hd_map_catalog.count, (unsigned)context.failed);
+        return false;
+    }
+
+    runtime_selected_map_index =
+        stronghold_map_catalog_find_filename(&runtime_hd_map_catalog, "mission1.map");
+    if (runtime_selected_map_index == UINT32_MAX)
+        runtime_selected_map_index = 0u;
+    runtime_hd_map_catalog_ready = true;
+    const StrongholdMapCatalogEntry *const selected =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+    xsdk_log_write(
+        "HD_MAP_CATALOG=READY maps=%u initial=%s campaign_mapping=NOT_INFERRED",
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+        selected != NULL ? selected->filename : "(none)");
+    return selected != NULL;
+}
 
 static bool load_first_map_preview(
     StrongholdImage *image,
     StrongholdMapWorld *world,
     uint8_t **world_storage)
 {
-    if (image == NULL)
+    if (image == NULL || !ensure_hd_map_catalog())
         return false;
-#if defined(STRONGHOLD_MISSION1_BOOT)
-    StrongholdMapPreviewLoadContext load = {
-        .image = image,
-        .world = world,
-        .world_storage = world_storage
-    };
-    if (load_map_preview(
-            "game:/GameData/maps/mission1.map",
-            load.image, load.world, load.world_storage)) {
-        xsdk_log_write(
-            "MISSION1_MAP_BOOT=READY path=game:/GameData/maps/mission1.map");
-        return true;
-    }
+    const StrongholdMapCatalogEntry *const selected =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+    if (selected == NULL)
+        return false;
+    const bool loaded = load_map_preview(
+        selected->path, image, world, world_storage);
     xsdk_log_write(
-        "MISSION1_MAP_BOOT=FAIL path=game:/GameData/maps/mission1.map");
-    return false;
-#else
-    StrongholdMapPreviewLoadContext load = {
-        .image = image,
-        .world = world,
-        .world_storage = world_storage
-    };
-    return stronghold_platform_visit_maps(try_map_preview_path, &load);
-#endif
+        "HD_MAP_BOOT=%s path=%s inventory=%u",
+        loaded ? "READY" : "FAIL", selected->path,
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog));
+    return loaded;
 }
 
 static uint64_t runtime_time_us(void)
@@ -3567,7 +3609,7 @@ int main(void)
             fixture_ready ? "READY" : "FAILED");
     }
 #else
-#if defined(STRONGHOLD_MISSION1_BOOT)
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     /* Mission 1 is the primary boot target. Startup artwork is retained only
      * as a fallback if the mission MAP is unavailable. */
     (void)audit_runtime_gm1_registry();
@@ -3659,7 +3701,7 @@ int main(void)
     }
 
     (void)load_russian_text_runtime();
-#if defined(STRONGHOLD_MISSION1_BOOT)
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     xsdk_log_write(
         "MISSION1_BOOT: campaign=MILITARY mission=1 map=mission1.map");
     xsdk_log_write(
@@ -3718,7 +3760,7 @@ int main(void)
     bool show_map_preview = map_preview_image.loaded;
     bool show_baked_atlas = false;
 #else
-#if defined(STRONGHOLD_MISSION1_BOOT)
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     bool show_map_preview = map_preview_image.loaded;
     bool show_baked_atlas = false;
 #else
