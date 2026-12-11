@@ -55,6 +55,10 @@ typedef struct {
     bool camera_boost, consume_right_y_for_zoom, patrol_mode, attack_mode;
 } StrongholdPadCommandOutput;
 void stronghold_pad_commands_init(StrongholdPadCommands *commands, StrongholdPadContext initial_context);
+/* The active original-game panel controls whether shoulders browse building
+ * categories, menu tabs, or saved army groups. */
+void stronghold_pad_commands_set_context(
+    StrongholdPadCommands *commands, StrongholdPadContext context);
 /* Call once per fixed simulation frame, before gameplay action dispatch. */
 void stronghold_pad_commands_update(StrongholdPadCommands *commands,
     StrongholdGamepadState *pad, uint32_t frame_number,
