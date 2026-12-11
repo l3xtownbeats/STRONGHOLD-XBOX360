@@ -39,9 +39,12 @@ def safe_relative_path(value: str) -> PurePosixPath:
     return rel
 
 
-def source_inventory(source: Path) -> tuple[list[Path], dict[str, int]]:
+def source_inventory(
+    source: Path, executable_path: Path | None = None
+) -> tuple[list[Path], dict[str, int], Path]:
     if not source.is_dir() or source.is_symlink():
-        raise ValueError("App_Executables source must be a real directory")
+        raise ValueError("original HD data source must be a real directory")
+    source = source.resolve(strict=True)
     entries = sorted(source.rglob("*"), key=lambda p: p.as_posix().casefold())
     symlinks = [p for p in entries if p.is_symlink()]
     if symlinks:
@@ -58,40 +61,42 @@ def source_inventory(source: Path) -> tuple[list[Path], dict[str, int]]:
         if not file_path.is_file() or file_path.is_symlink() or file_path.stat().st_size == 0:
             raise ValueError(f"required HD table missing or empty: {name}")
 
-    exe = source / "Stronghold.exe"
-    if not exe.is_file() or exe.is_symlink():
-        raise ValueError("the exact original Stronghold.exe must be at the App_Executables root")
+    exe = executable_path if executable_path is not None else source / "Stronghold.exe"
+    if exe.is_symlink() or not exe.is_file():
+        raise ValueError("the exact original Stronghold.exe is missing or symlinked")
+    exe = exe.resolve(strict=True)
     if exe.stat().st_size != HD_EXE_BYTES or sha256_file(exe) != HD_EXE_SHA256:
         raise ValueError("Stronghold.exe does not match the locked HD 1.11 PE32 identity")
 
-    counts = Counter(p.suffix.casefold().lstrip(".") for p in files)
+    counts = Counter(p.suffix.casefold().lstrip(".") for p in files if p.resolve() != exe)
     for extension, minimum in MINIMUM_COUNTS.items():
         if counts[extension] < minimum:
             raise ValueError(
                 f"HD source corpus is incomplete: expected at least {minimum} .{extension} "
                 f"files, found {counts[extension]}"
             )
-    return files, dict(sorted(counts.items()))
+    return files, dict(sorted(counts.items())), exe
 
 
-def stage_gamedata(source: Path, destination: Path) -> dict[str, Any]:
+def stage_gamedata(
+    source: Path, destination: Path, executable_path: Path | None = None
+) -> dict[str, Any]:
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination == source or source in destination.parents or destination in source.parents:
         raise ValueError("source and destination trees must be disjoint")
-    files, source_counts = source_inventory(source)
+    files, source_counts, exe = source_inventory(source, executable_path)
     destination.mkdir(parents=True, exist_ok=True)
 
     records: list[dict[str, Any]] = []
     excluded: list[dict[str, Any]] = []
     for source_file in files:
+        if source_file.resolve() == exe:
+            continue
         relative = source_file.relative_to(source)
         source_hash = sha256_file(source_file)
         size = source_file.stat().st_size
-        if relative.as_posix() == "Stronghold.exe":
-            target_relative = PurePosixPath("Stronghold.exe.bin")
-            action = "PRESERVE_ORIGINAL_PE32_AS_DATA"
-        elif source_file.suffix.casefold() in PC_BINARY_SUFFIXES:
+        if source_file.suffix.casefold() in PC_BINARY_SUFFIXES:
             excluded.append({
                 "path": relative.as_posix(),
                 "size_bytes": size,
@@ -116,6 +121,23 @@ def stage_gamedata(source: Path, destination: Path) -> dict[str, Any]:
             "sha256": source_hash,
             "action": action,
         })
+
+    # The expanded HD archive stores the PE32 beside data/, not inside it.
+    # Preserve the exact original image as recompiler input, not as an EXE.
+    exe_hash = sha256_file(exe)
+    exe_size = exe.stat().st_size
+    exe_target = destination / "Stronghold.exe.bin"
+    if exe_target.exists() or exe_target.is_symlink():
+        raise ValueError("destination collision: Stronghold.exe.bin")
+    shutil.copyfile(exe, exe_target)
+    if exe_target.stat().st_size != exe_size or sha256_file(exe_target) != exe_hash:
+        raise ValueError("post-copy SHA-256/size mismatch: Stronghold.exe.bin")
+    records.append({
+        "path": "Stronghold.exe.bin",
+        "size_bytes": exe_size,
+        "sha256": exe_hash,
+        "action": "PRESERVE_ORIGINAL_PE32_AS_DATA",
+    })
 
     records.sort(key=lambda item: item["path"].casefold())
     staged_counts = Counter(
@@ -232,7 +254,8 @@ def verify_gamedata_manifest(data_root: Path, manifest_path: Path | None = None)
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True, help="extracted App_Executables directory")
+    parser.add_argument("--source", type=Path, required=True, help="original Stronghold HD data/ directory")
+    parser.add_argument("--executable", type=Path, help="original sibling Stronghold.exe; defaults to <source>/Stronghold.exe")
     parser.add_argument("--destination", type=Path, required=True, help="StrongholdHD/GameData directory")
     parser.add_argument("--verify-only", action="store_true", help="verify an existing GameData tree")
     args = parser.parse_args()
@@ -240,7 +263,7 @@ def main() -> int:
         if args.verify_only:
             result = verify_gamedata_manifest(args.destination)
         else:
-            result = stage_gamedata(args.source, args.destination)
+            result = stage_gamedata(args.source, args.destination, args.executable)
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
         parser.exit(1, f"HD_GAMEDATA_FAIL: {error}\n")
     print(

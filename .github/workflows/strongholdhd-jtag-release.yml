@@ -144,7 +144,7 @@ jobs:
           python3 tools/release/inspect_xex2.py stage/StrongholdHD/StrongholdHD.xex > stage/xex2-inspection.json
           sha256sum stage/StrongholdHD/StrongholdHD.xex | tee stage/StrongholdHD.xex.sha256
 
-      - name: Verify all 23 HD source volumes and extract App_Executables
+      - name: Verify all 23 HD source volumes and stage the original data tree
         shell: bash
         run: |
           set -euo pipefail
@@ -153,18 +153,20 @@ jobs:
           test "${#parts[@]}" -eq 23
           7z t "${parts[0]}" -y -bb0
           7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
-          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
-          test "${#app_dirs[@]}" -ge 1
-          app="${app_dirs[0]}"
-          # Preserve the exact owner-authorized PE32 image as data for the
-          # experimental recompiler bootstrap. It is not a second XEX/EXE:
-          # the sole executable in the JTAG folder remains StrongholdHD.xex.
-          mapfile -t guest_pe < <(find "${app}" -type f -iname 'Stronghold.exe' -print)
+          mapfile -t guest_pe < <(find hd-extract -type f -iname 'Stronghold.exe' -print)
           test "${#guest_pe[@]}" -eq 1
-          test "$(stat -c %s "${guest_pe[0]}")" = "2787616"
-          test "$(sha256sum "${guest_pe[0]}" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          guest_exe="${guest_pe[0]}"
+          hd_root="${guest_exe%/*}"
+          hd_data="${hd_root}/data"
+          test -d "$hd_data"
+          # Preserve the exact owner-authorized PE32 image as data for the
+          # experimental recompiler bootstrap. The release still contains
+          # exactly one executable module: StrongholdHD.xex.
+          test "$(stat -c %s "$guest_exe")" = "2787616"
+          test "$(sha256sum "$guest_exe" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           python3 tools/release/stage_hd_gamedata.py \
-            --source "${app}" \
+            --source "$hd_data" \
+            --executable "$guest_exe" \
             --destination stage/StrongholdHD/GameData
 
       - name: Audit and stage exact HD-owned WAV/RAW/BIK source media

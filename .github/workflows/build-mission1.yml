@@ -179,10 +179,15 @@ jobs:
           test "${#parts[@]}" -eq 23
           7z t "${parts[0]}" -y -bb0
           7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
-          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
-          test "${#app_dirs[@]}" -eq 1
+          mapfile -t guest_pe < <(find hd-extract -type f -iname 'Stronghold.exe' -print)
+          test "${#guest_pe[@]}" -eq 1
+          guest_exe="${guest_pe[0]}"
+          hd_root="${guest_exe%/*}"
+          hd_data="${hd_root}/data"
+          test -d "$hd_data"
           python3 tools/release/stage_hd_gamedata.py \
-            --source "${app_dirs[0]}" \
+            --source "$hd_data" \
+            --executable "$guest_exe" \
             --destination dist/Stronghold360_Aurora/GameData
           python3 tools/research/audit_hd_source_media.py \
             --root hd-extract \

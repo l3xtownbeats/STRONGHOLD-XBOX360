@@ -62,6 +62,26 @@ class StageHdGameDataTests(unittest.TestCase):
         self.assertEqual(result["files"], 8)
         self.assertEqual(result["maps"], 1)
 
+    def test_stages_expanded_archive_data_subtree_with_sibling_pe32(self):
+        app_root = self.root / "Stronghold HD"
+        data_root = app_root / "data"
+        app_root.mkdir(parents=True, exist_ok=True)
+        import shutil
+        shutil.copytree(self.source, data_root)
+        executable = app_root / "Stronghold.exe"
+        (data_root / "Stronghold.exe").rename(executable)
+
+        manifest = MODULE.stage_gamedata(
+            data_root, self.destination, executable_path=executable
+        )
+        self.assertTrue((self.destination / "Stronghold.exe.bin").is_file())
+        self.assertEqual((self.destination / "Stronghold.exe.bin").read_bytes(), self.pe)
+        self.assertTrue((self.destination / "maps" / "mission.map").is_file())
+        self.assertTrue((self.destination / "gm" / "tile.gm1").is_file())
+        self.assertEqual(manifest["staged_extension_counts"]["map"], 1)
+        self.assertEqual(manifest["staged_extension_counts"]["gm1"], 1)
+        self.assertEqual(MODULE.verify_gamedata_manifest(self.destination)["files"], 8)
+
     def test_verifier_rejects_tampered_original_resource(self):
         MODULE.stage_gamedata(self.source, self.destination)
         (self.destination / "maps" / "mission.map").write_bytes(b"tampered")
