@@ -17,6 +17,7 @@ assert """grep -Fq '#define SDL_HINT_AUDIO_XSDK_HARDWARE_THREAD "SDL_AUDIO_XSDK_
 assert "grep -Fq 'set(SDL_AUDIO_DRIVER_XSDK 1)'" in workflow
 assert "python3 tools/tests/test_sdl_xenon_audio_probe.py" in workflow
 assert "K5_SDL_XENON_XEX2_BUILD_PASS" in workflow
+assert "-DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF" in workflow
 assert "inspect_xex2.py" in workflow and "StrongholdK5.xex" in workflow
 
 k5_block = cmake.split(

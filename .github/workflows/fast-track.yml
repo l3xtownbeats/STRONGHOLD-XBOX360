@@ -700,7 +700,7 @@ jobs:
             -DCMAKE_INSTALL_PREFIX="$SDL_PREFIX" \
             -DSDL_SHARED=OFF -DSDL_STATIC=ON \
             -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
-            -DSDL_INSTALL=ON -DSDL_AUDIO=ON -DSDL_JOYSTICK=OFF -DSDL_VIDEO=OFF
+            -DSDL_INSTALL=ON -DSDL_AUDIO=ON -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF -DSDL_VIDEO=OFF
           cmake --build "$SDL_BUILD" --target SDL3-static --parallel "$(nproc)"
           cmake --install "$SDL_BUILD"
           SDL3_CONFIG="$(find "$SDL_PREFIX" -type f -name SDL3Config.cmake -print -quit)"
