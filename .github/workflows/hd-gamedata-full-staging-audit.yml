@@ -161,7 +161,8 @@ jobs:
           media = json.loads((root / "HD_MEDIA_SHA256.json").read_text(encoding="utf-8"))
           video = json.loads((root / "HD_VIDEO_SOURCE_SHA256.json").read_text(encoding="utf-8"))
           assert core["maps"] > 0 and core["gm1"] > 0 and core["tgx"] > 0
-          assert media["staged_summary"]["files"] == 206
+          # 1,933 WAV + 41 RAW + 95 BIK = 2,069 verified media files.
+          assert media["staged_summary"]["files"] == 2069
           assert video["staged_summary"]["files"] == 174
           assert video["runtime"]["runtime_promoted"] is False
           assert video["runtime"]["playback_supported"] is False
