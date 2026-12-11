@@ -3,6 +3,13 @@
 #include <stddef.h>
 #include <string.h>
 
+static char ascii_lower(char value)
+{
+    if (value >= 'A' && value <= 'Z')
+        return (char)(value + ('a' - 'A'));
+    return value;
+}
+
 static uint8_t cp1251_upper(uint8_t value)
 {
     if (value >= (uint8_t)'a' && value <= (uint8_t)'z')
@@ -138,8 +145,7 @@ static bool valid_path(const char *path, const char **filename)
         return false;
     for (size_t i = 0u; i < base_length; ++i) {
         const uint8_t value = (uint8_t)base[i];
-        if (!cp1251_filename_byte_valid(value) ||
-            value == (uint8_t)'/' || value == (uint8_t)'\\\\')
+        if (!cp1251_filename_byte_valid(value))
             return false;
     }
     *filename = base;
