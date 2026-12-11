@@ -82,6 +82,16 @@ class StageHdGameDataTests(unittest.TestCase):
         self.assertEqual(manifest["staged_extension_counts"]["gm1"], 1)
         self.assertEqual(MODULE.verify_gamedata_manifest(self.destination)["files"], 8)
 
+    def test_preserves_zero_byte_original_placeholder_and_verifies_hash(self):
+        (self.source / "multiplayer_log.txt").write_bytes(b"")
+        manifest = MODULE.stage_gamedata(self.source, self.destination)
+        target = self.destination / "multiplayer_log.txt"
+        self.assertTrue(target.is_file())
+        self.assertEqual(target.stat().st_size, 0)
+        entry = next(item for item in manifest["files"] if item["path"] == "multiplayer_log.txt")
+        self.assertEqual(entry["size_bytes"], 0)
+        self.assertEqual(entry["sha256"], hashlib.sha256(b"").hexdigest())
+        self.assertEqual(MODULE.verify_gamedata_manifest(self.destination)["files"], 9)
     def test_verifier_rejects_tampered_original_resource(self):
         MODULE.stage_gamedata(self.source, self.destination)
         (self.destination / "maps" / "mission.map").write_bytes(b"tampered")
