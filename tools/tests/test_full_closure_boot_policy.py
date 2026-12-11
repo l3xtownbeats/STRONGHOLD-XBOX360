@@ -176,12 +176,6 @@ assert "0x00551610:" in runtime_root_specs
 assert '"bytes": "b9189d8c00e986c8eeff"' in runtime_root_specs
 assert '"target_va": 0x0043DEA0' in runtime_root_specs
 assert '"site_va": 0x00551615' in runtime_root_specs
-new_tls_callback_spec = runtime_root_spec("0x00551610")
-assert '"host_va": 0x0053EE07' in new_tls_callback_spec
-assert '"site_va": 0x0053EE2D' in new_tls_callback_spec
-assert '"pointer_load_site_va": 0x0053EE2B' in new_tls_callback_spec
-assert '"pointer_load_bytes": "ffd6"' in new_tls_callback_spec
-assert '"pointer_load_operand": "esi"' in new_tls_callback_spec
 assert '"bytes": "b9d8b3da00e946aef0ff"' in runtime_root_specs
 assert '"bytes": "b9d0f64101e956aef0ff"' in runtime_root_specs
 assert '"bytes": "b9b80c8d00e966aef0ff"' in runtime_root_specs
@@ -194,6 +188,13 @@ def runtime_root_spec(address):
     start = runtime_root_specs.index(marker)
     following = runtime_root_specs.find("\n    0x", start + len(marker))
     return runtime_root_specs[start:] if following < 0 else runtime_root_specs[start:following]
+
+new_tls_callback_spec = runtime_root_spec("0x00551610")
+assert '"host_va": 0x0053EE07' in new_tls_callback_spec
+assert '"site_va": 0x0053EE2D' in new_tls_callback_spec
+assert '"pointer_load_site_va": 0x0053EE2B' in new_tls_callback_spec
+assert '"pointer_load_bytes": "ffd6"' in new_tls_callback_spec
+assert '"pointer_load_operand": "esi"' in new_tls_callback_spec
 
 startup_dispatch_spec = runtime_root_spec("0x00551640")
 assert '"host_va": 0x005394D4' in startup_dispatch_spec
