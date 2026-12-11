@@ -70,8 +70,7 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
         .zoom_axis_q1000 = 500
     };
 
-    assert(stronghold_gamepad_win32_apply(
-        &guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
 
     const uint8_t mapped_keys[] = {0x1Bu, 0x25u, 0x26u, 0x28u, 0x50u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
@@ -106,8 +105,7 @@ static void test_right_stick_never_leaks_camera_motion_as_guest_arrows(void)
         .cursor_y_fp = 120 * 65536
     };
     const StrongholdPadCommandOutput commands = {0};
-    assert(stronghold_gamepad_win32_apply(
-        &guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
 
     const uint8_t arrow_keys[] = {0x25u, 0x26u, 0x27u, 0x28u};
     for (size_t i = 0u; i < sizeof(arrow_keys); ++i)
