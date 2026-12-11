@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x005515E0,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x005515E0, 0x0043DEA0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1063,6 +1063,40 @@ runtime_dispatch_root_specs = {
     },
 
 
+
+    # Xenia full-closure run #843 proved that callback thunk 0x00551610 tail-jumps
+    # to this separate 15-byte function. CFG confirms an exact function start;
+    # include it so the indirect callback can execute rather than fault at dispatch.
+    0x0043DEA0: {
+        "instructions": [
+            (0x0043DEA0, "8b4108", "mov"),
+            (0x0043DEA3, "85c0", "test"),
+            (0x0043DEA5, "7407", "je"),
+            (0x0043DEA7, "50", "push"),
+            (0x0043DEA8, "e807650f00", "call"),
+            (0x0043DEAD, "59", "pop"),
+            (0x0043DEAE, "c3", "ret"),
+        ],
+        "bytes": "8b410885c0740750e807650f0059c3",
+        "tailcall_evidence": {
+            "host_va": 0x00551610,
+            "site_va": 0x00551615,
+            "bytes": "e986c8eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043DEA0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
