@@ -31,6 +31,21 @@ static StrongholdCamera zoom_camera;
 static HANDLE fault_log_handle;
 static uint32_t simulation_frame;
 
+static K4Pad *k4_primary_pad(void)
+{
+    for (size_t i = 0u; i < 4u; ++i)
+        if (pads[i].handle != NULL)
+            return &pads[i];
+    return NULL;
+}
+
+static void k4_neutralize_controller_input(void)
+{
+    stronghold_gamepad_neutralize(&controller_state);
+    stronghold_pad_commands_neutralize(&controller_commands);
+    controller_output = (StrongholdPadCommandOutput){0};
+}
+
 static NTSTATUS k4_open_fault_log(void)
 {
     static const char *const paths[] = {
@@ -325,6 +340,7 @@ static void open_pad(SDL_JoystickID id)
         return;
     for (size_t i = 0; i < 4; ++i) {
         if (pads[i].handle == NULL) {
+            K4Pad *const previous_primary = k4_primary_pad();
             pads[i].handle = SDL_OpenGamepad(id);
             if (pads[i].handle == NULL) {
                 xsdk_log_write("K4: SDL_OpenGamepad(%u) failed: %s",
@@ -332,6 +348,8 @@ static void open_pad(SDL_JoystickID id)
                 return;
             }
             pads[i].id = id;
+            if (k4_primary_pad() != previous_primary)
+                k4_neutralize_controller_input();
             xsdk_log_write("K4: pad[%u] connected id=%u name=%s",
                            (unsigned)i, (unsigned)id, SDL_GetGamepadName(pads[i].handle));
             return;
@@ -345,9 +363,12 @@ static void close_pad(SDL_JoystickID id)
     K4Pad *pad = pad_by_id(id);
     if (pad == NULL)
         return;
+    K4Pad *const previous_primary = k4_primary_pad();
     xsdk_log_write("K4: pad id=%u disconnected", (unsigned)id);
     SDL_CloseGamepad(pad->handle);
     *pad = (K4Pad){ 0 };
+    if (k4_primary_pad() != previous_primary)
+        k4_neutralize_controller_input();
 }
 
 static bool pump_gamepad_events(void)
