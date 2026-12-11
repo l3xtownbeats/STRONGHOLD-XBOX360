@@ -57,7 +57,7 @@ class HdVideoSourceStageTests(unittest.TestCase):
             data = root / "GameData"
             staged = MODULE.stage_records(source, data, records)
             MODULE.write_manifest(data, summary, staged, audit_path, "fixture")
-            verified = MODULE.verify_video_manifest(data)
+            verified = MODULE.verify_video_manifest(data, expected_count=2)
             self.assertEqual(verified["files"], 2)
             self.assertFalse(verified["runtime_promoted"])
             self.assertTrue((data / "video-source" / "intro.webm").is_file())
