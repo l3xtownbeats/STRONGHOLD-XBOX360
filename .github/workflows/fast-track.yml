@@ -64,7 +64,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  XSDK_REV: 7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c
+  XSDK_REV: 9e6de98f6b5d737bce0fecd2864edae94bdd2637
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
   CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
   CCACHE_BASEDIR: ${{ github.workspace }}
@@ -611,6 +611,9 @@ jobs:
           git -C "$HOME/xsdk" fetch --depth 1 origin "$XSDK_REV"
           git -C "$HOME/xsdk" checkout --detach FETCH_HEAD
           test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_REV"
+          grep -Fq '#define MALLOC_ALIGNMENT 16' "$HOME/xsdk/tools/toolchain/newlib-xsdk.patch"
+          grep -Fq '#define MMAP_LEAD (MALLOC_ALIGNMENT - 2 * SIZE_SZ)' "$HOME/xsdk/tools/toolchain/newlib-xsdk.patch"
+          echo "PASS: pinned xSDK newlib uses 16-byte VMX-safe malloc alignment"
 
       - name: Apply pinned XSDK NT-only file logger patch
         shell: bash
