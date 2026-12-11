@@ -139,6 +139,12 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         c->zoom_accumulator_q1000 = 0;
         if (single_bit(dpad_events))
             out->actions |= menu_action_from_direction(dpad_events);
+        const uint32_t menu_shoulders =
+            events & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB);
+        if (single_bit(menu_shoulders))
+            out->actions |= (menu_shoulders & STRONGHOLD_PAD_RB) != 0u
+                ? STRONGHOLD_ACTION_MENU_RIGHT
+                : STRONGHOLD_ACTION_MENU_LEFT;
         if ((events & STRONGHOLD_PAD_A) != 0u && dpad_events == 0u)
             out->actions |= STRONGHOLD_ACTION_CONFIRM;
         fill_output(c, out);
