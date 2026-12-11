@@ -42,6 +42,17 @@ void stronghold_gamepad_update_masked(
     int32_t cursor_speed_fp, int32_t camera_speed_fp,
     int32_t camera_max_x_fp, int32_t camera_max_y_fp,
     bool consume_right_y_for_zoom);
+/* Configurable variant used by the game. Invalid deadzone percentages
+ * fall back independently to the safe 8% / 12% defaults. */
+void stronghold_gamepad_update_tuned(
+    StrongholdGamepadState *state, const StrongholdGamepadSample *sample,
+    uint32_t viewport_width, uint32_t viewport_height,
+    int32_t cursor_speed_fp, int32_t camera_speed_fp,
+    int32_t camera_max_x_fp, int32_t camera_max_y_fp,
+    uint8_t left_deadzone_percent, uint8_t right_deadzone_percent,
+    bool invert_cursor_y, bool invert_camera_y,
+    bool consume_right_y_for_zoom);
+
 /* Button edges remain available for the current and following input frame. */
 uint32_t stronghold_gamepad_take_pressed(
     StrongholdGamepadState *state, uint32_t button_mask);
