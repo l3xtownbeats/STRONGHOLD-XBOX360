@@ -36,7 +36,13 @@ static uint32_t menu_action_from_direction(uint32_t direction)
 static int32_t trigger_axis_q1000(const StrongholdGamepadSample *sample)
 {
     const int32_t deadzone = 18;
-    int32_t left = sample->left_trigger;
+    /* LT is also the natural Shift modifier for adding/removing selection.
+     * When a click/drag or LT+D-pad group assignment is active, do not zoom. */
+    const uint32_t modifier_actions = STRONGHOLD_PAD_A |
+        STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_DOWN |
+        STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_DPAD_RIGHT;
+    int32_t left = (sample->buttons & modifier_actions) != 0u
+        ? 0 : sample->left_trigger;
     int32_t right = sample->right_trigger;
     left = left <= deadzone ? 0 : ((left - deadzone) * 1000) / (255 - deadzone);
     right = right <= deadzone ? 0 : ((right - deadzone) * 1000) / (255 - deadzone);
