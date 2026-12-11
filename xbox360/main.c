@@ -573,6 +573,38 @@ static void log_full_closure_guest_context(
         "FULL_CLOSURE_CRT_ONEXIT_TABLE begin=0x%08X/%u end=0x%08X/%u",
         (unsigned)onexit_begin, (unsigned)onexit_begin_read,
         (unsigned)onexit_end, (unsigned)onexit_end_read);
+    const uint64_t onexit_span =
+        onexit_end_read && onexit_end >= onexit_begin
+            ? (uint64_t)onexit_end - (uint64_t)onexit_begin
+            : UINT64_MAX;
+    if (onexit_begin_read && onexit_end_read && onexit_begin != 0u &&
+        onexit_end >= onexit_begin && onexit_span <= 1024u &&
+        (onexit_span & 3u) == 0u) {
+        const uint32_t onexit_count = (uint32_t)(onexit_span / 4u);
+        for (uint32_t i = 0u; i < onexit_count; ++i) {
+            uint32_t target = 0u;
+            const uint32_t entry_va = (uint32_t)(
+                (uint64_t)onexit_begin + (uint64_t)i * sizeof(uint32_t));
+            if (!stronghold_guest_read32(memory, entry_va, &target)) {
+                xsdk_log_write(
+                    "FULL_CLOSURE_CRT_ONEXIT_ENTRY unreadable index=%u slot=0x%08X",
+                    (unsigned)i, (unsigned)entry_va);
+                break;
+            }
+            if (target != 0u) {
+                xsdk_log_write(
+                    "FULL_CLOSURE_CRT_ONEXIT_ENTRY index=%u slot=0x%08X target=0x%08X",
+                    (unsigned)i, (unsigned)entry_va, (unsigned)target);
+            }
+        }
+    } else {
+        xsdk_log_write(
+            "FULL_CLOSURE_CRT_ONEXIT_ENTRY dump_skipped begin_read=%u end_read=%u "
+            "begin=0x%08X end=0x%08X span=%llu",
+            (unsigned)onexit_begin_read, (unsigned)onexit_end_read,
+            (unsigned)onexit_begin, (unsigned)onexit_end,
+            (unsigned long long)onexit_span);
+    }
     for (uint32_t init_index = 0u; init_index < 7u; ++init_index) {
         uint32_t init_target = 0u;
         const uint32_t init_va =
