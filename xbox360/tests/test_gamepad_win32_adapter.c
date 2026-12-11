@@ -179,6 +179,36 @@ static void test_native_pause_key_and_control_groups(void)
     assert(((uint16_t)guest.user32_key_state[0x34u] & 0x8000u) != 0u);
 }
 
+static void test_left_trigger_plus_a_is_native_shift_selection(void)
+{
+    uint8_t arena[0x10000] = {0};
+    StrongholdGuestMemory memory;
+    StrongholdWin32HleContext guest;
+    assert(stronghold_guest_memory_init(
+        &memory, arena, 0x00400000u, sizeof(arena)));
+    assert(stronghold_win32_hle_context_init(&guest, &memory));
+    guest.user32_focus_hwnd = UINT32_C(0x70000005);
+    guest.user32_active_hwnd = guest.user32_focus_hwnd;
+
+    const StrongholdGamepadState state = {
+        .cursor_x_fp = 100 * 65536,
+        .cursor_y_fp = 120 * 65536
+    };
+    StrongholdGamepadSample sample = {
+        .buttons = STRONGHOLD_PAD_A,
+        .left_trigger = 255u
+    };
+    StrongholdPadCommandOutput commands = {0};
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x10u] & 0x8000u) != 0u);
+    assert(guest.user32_mouse_buttons == 1u);
+
+    sample.buttons = 0u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x10u] & 0x8000u) == 0u);
+    assert(guest.user32_mouse_buttons == 0u);
+}
+
 static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
 {
     uint8_t arena[0x10000] = {0};
@@ -209,7 +239,7 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) != 0u);
     assert(stronghold_gamepad_win32_release(&guest));
 
-    const uint8_t mapped_keys[] = {0x1Bu,0x26u,0x50u,0x11u,0x32u,0x30u,0x39u};
+    const uint8_t mapped_keys[] = {0x1Bu,0x26u,0x50u,0x11u,0x10u,0x32u,0x30u,0x39u};
     for (size_t i = 0u; i < sizeof(mapped_keys); ++i)
         assert(((uint16_t)guest.user32_key_state[mapped_keys[i]] & 0x8000u) == 0u);
     assert(guest.user32_mouse_buttons == 0u);
@@ -229,6 +259,7 @@ int main(void)
     test_full_xam_sample_maps_to_guest_win32_input();
     test_right_stick_never_leaks_camera_motion_as_guest_arrows();
     test_native_pause_key_and_control_groups();
+    test_left_trigger_plus_a_is_native_shift_selection();
     test_disconnect_releases_host_keys_and_mouse_buttons();
     test_invalid_arguments_fail_closed();
     /* RT is no longer a synthetic right mouse button: X alone owns RMB. */
