@@ -229,10 +229,6 @@ static void k4_update_controller(uint32_t width, uint32_t height)
         controller_commands.context == STRONGHOLD_PAD_CONTEXT_MENU ||
         controller_commands.context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
         controller_commands.context == STRONGHOLD_PAD_CONTEXT_SETTINGS;
-    const bool cursor_context =
-        controller_commands.context == STRONGHOLD_PAD_CONTEXT_BUILD ||
-        controller_commands.context == STRONGHOLD_PAD_CONTEXT_SQUAD ||
-        controller_commands.context == STRONGHOLD_PAD_CONTEXT_TEMPLATE;
     const bool camera_boost =
         !menu_context &&
         controller_commands.context != STRONGHOLD_PAD_CONTEXT_SQUAD &&
@@ -243,7 +239,8 @@ static void k4_update_controller(uint32_t width, uint32_t height)
     const int32_t camera_speed_fp =
         menu_context ? 0 :
         (camera_boost ? (3 * 65536 * 13) / 10 : 3 * 65536);
-    const int32_t cursor_speed_fp = cursor_context ? 4 * 65536 : 0;
+    const int32_t cursor_speed_fp = menu_context ? 0 :
+        (int32_t)(((int64_t)PAD_V_FAST * 65536) / 60);
     stronghold_gamepad_update_masked(
         &controller_state, &sample, width, height,
         cursor_speed_fp, camera_speed_fp,
