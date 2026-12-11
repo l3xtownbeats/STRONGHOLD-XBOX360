@@ -1084,6 +1084,86 @@ runtime_dispatch_root_specs = {
         },
     },
 
+    # Xenia run 48735339621 observed the callback at 0x005515F0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515F0: {
+        "instructions": [
+            (0x005515F0, "b9ecd79200", "mov"),
+            (0x005515F5, "e9a6aef0ff", "jmp"),
+        ],
+        "bytes": "b9ecd79200e9a6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515F0,
+            "site_va": 0x005515F5,
+            "bytes": "e9a6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515E0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515E0: {
+        "instructions": [
+            (0x005515E0, "b9f80c8d00", "mov"),
+            (0x005515E5, "e9b6aef0ff", "jmp"),
+        ],
+        "bytes": "b9f80c8d00e9b6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515E0,
+            "site_va": 0x005515E5,
+            "bytes": "e9b6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515D0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515D0: {
+        "instructions": [
+            (0x005515D0, "b99c029e00", "mov"),
+            (0x005515D5, "e9c6aef0ff", "jmp"),
+        ],
+        "bytes": "b99c029e00e9c6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515D0,
+            "site_va": 0x005515D5,
+            "bytes": "e9c6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515C0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515C0: {
+        "instructions": [
+            (0x005515C0, "b96862c600", "mov"),
+            (0x005515C5, "e9d6aef0ff", "jmp"),
+        ],
+        "bytes": "b96862c600e9d6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515C0,
+            "site_va": 0x005515C5,
+            "bytes": "e9d6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515B0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515B0: {
+        "instructions": [
+            (0x005515B0, "b9d49b8800", "mov"),
+            (0x005515B5, "e9e6aef0ff", "jmp"),
+        ],
+        "bytes": "b9d49b8800e9e6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515B0,
+            "site_va": 0x005515B5,
+            "bytes": "e9e6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
     # Xenia full-closure run 48733944304 reached 0x0043FBC0 through the
     # verified JMP at 0x00551605. The pinned PE32 CFG catalog confirms the
     # exact 78-byte/28-instruction function start. Its four direct calls target
