@@ -116,8 +116,8 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=33 zero_todo=33" in closure_workflow
-assert 'runtime_dispatch.get("seed_count") != 33' in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=34 zero_todo=34" in closure_workflow
+assert 'runtime_dispatch.get("seed_count") != 34' in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -135,7 +135,7 @@ assert "0x00551720," in closure_lift
 assert "0x00551710," in closure_lift
 assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
-assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x005515E0," in closure_lift
+assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x005515E0, 0x0043DEA0," in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -174,6 +174,10 @@ assert "0x00551630:" in runtime_root_specs
 assert "0x00551620:" in runtime_root_specs
 assert "0x00551610:" in runtime_root_specs
 assert "0x005515E0:" in runtime_root_specs
+assert "0x0043DEA0:" in runtime_root_specs
+assert '"bytes": "8b410885c0740750e807650f0059c3"' in runtime_root_specs
+assert '"target_va": 0x0043DEA0' in runtime_root_specs
+assert '"site_va": 0x00551615' in runtime_root_specs
 assert '"bytes": "b9f80c8d00e9b6aef0ff"' in runtime_root_specs
 assert '"site_va": 0x005515E5' in runtime_root_specs
 assert '"bytes": "b960306201e926aef0ff"' in runtime_root_specs
