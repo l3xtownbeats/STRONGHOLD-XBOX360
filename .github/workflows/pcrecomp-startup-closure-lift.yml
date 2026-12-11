@@ -253,7 +253,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/closure/catalog-cache
-          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa-v1
+          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-${{ hashFiles('tools/stronghold_hd_recomp_prepare.py', 'tools/recon/stronghold_hd_eh3_seed_functions.json', 'tools/recon/stronghold_hd_crt_seed_functions.json', 'tools/recon/stronghold_hd_shared_epilog_aliases.json', 'tools/recon/stronghold_hd_shared_block_aliases.json', 'tools/requirements-pcrecomp.txt') }}-v2
       - name: Prepare exact PE32 CFG catalog
         shell: bash
         run: |
@@ -273,23 +273,44 @@ jobs:
           from pathlib import Path
           cache = Path("build/closure/catalog-cache")
           out = Path("build/closure/catalog")
-          files = [cache / "functions.json", cache / "manifest.json", cache / "funcs.txt"]
-          if not all(p.is_file() and p.stat().st_size > 0 for p in files):
+          files = ("functions.json", "manifest.json", "funcs.txt")
+          cache_manifest_path = cache / "cache-manifest.json"
+          if not cache_manifest_path.is_file() or any(
+                  not (cache / name).is_file() or (cache / name).stat().st_size == 0
+                  for name in files):
               raise SystemExit(2)
+          cache_manifest = json.loads(cache_manifest_path.read_text(encoding="utf-8"))
           manifest = json.loads((cache / "manifest.json").read_text(encoding="utf-8"))
           expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           expected_revision = "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26"
-          catalog_sha = hashlib.sha256((cache / "functions.json").read_bytes()).hexdigest()
-          if manifest.get("input", {}).get("sha256") != expected_sha:
+          input_names = (
+              "tools/stronghold_hd_recomp_prepare.py",
+              "tools/recon/stronghold_hd_eh3_seed_functions.json",
+              "tools/recon/stronghold_hd_crt_seed_functions.json",
+              "tools/recon/stronghold_hd_shared_epilog_aliases.json",
+              "tools/recon/stronghold_hd_shared_block_aliases.json",
+              "tools/requirements-pcrecomp.txt",
+          )
+          input_hashes = {
+              name: hashlib.sha256(Path(name).read_bytes()).hexdigest()
+              for name in input_names
+          }
+          catalog_hashes = {
+              name: hashlib.sha256((cache / name).read_bytes()).hexdigest()
+              for name in files
+          }
+          if cache_manifest.get("pe_sha256") != expected_sha or manifest.get("input", {}).get("sha256") != expected_sha:
               raise SystemExit("CFG_CACHE_REJECT: PE SHA-256 mismatch")
-          if manifest.get("pcrecomp", {}).get("revision") != expected_revision:
+          if cache_manifest.get("pcrecomp_revision") != expected_revision or manifest.get("pcrecomp", {}).get("revision") != expected_revision:
               raise SystemExit("CFG_CACHE_REJECT: PCRecomp revision mismatch")
-          if catalog_sha != "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa":
-              raise SystemExit("CFG_CACHE_REJECT: catalog SHA-256 mismatch")
-          for name in ("functions.json", "manifest.json", "funcs.txt"):
+          if cache_manifest.get("input_files") != input_hashes:
+              raise SystemExit("CFG_CACHE_REJECT: generator/seed input digest mismatch")
+          if cache_manifest.get("catalog_files") != catalog_hashes:
+              raise SystemExit("CFG_CACHE_REJECT: cached catalog content digest mismatch")
+          for name in files:
               shutil.copyfile(cache / name, out / name)
           print("CFG_CATALOG_CACHE_VALIDATED=PASS")
-          print("CFG_CATALOG_FUNCTIONS=", manifest.get("recovery", {}).get("functions"))
+          print("CFG_CATALOG_CACHE_FUNCTIONS=", manifest.get("recovery", {}).get("functions"))
           print("CFG_CATALOG_CACHE_HIT=PASS")
           PY
           ) || true
@@ -452,19 +473,45 @@ jobs:
           manifest = json.loads((catalog / "manifest.json").read_text(encoding="utf-8"))
           expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           expected_revision = "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26"
-          catalog_sha = hashlib.sha256((catalog / "functions.json").read_bytes()).hexdigest()
           if manifest.get("input", {}).get("sha256") != expected_sha:
               raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: source PE SHA mismatch")
           if manifest.get("pcrecomp", {}).get("revision") != expected_revision:
               raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: PCRecomp revision mismatch")
-          if catalog_sha != "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa":
-              raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: functions catalog SHA mismatch")
+          input_names = (
+              "tools/stronghold_hd_recomp_prepare.py",
+              "tools/recon/stronghold_hd_eh3_seed_functions.json",
+              "tools/recon/stronghold_hd_crt_seed_functions.json",
+              "tools/recon/stronghold_hd_shared_epilog_aliases.json",
+              "tools/recon/stronghold_hd_shared_block_aliases.json",
+              "tools/requirements-pcrecomp.txt",
+          )
+          input_hashes = {
+              name: hashlib.sha256(Path(name).read_bytes()).hexdigest()
+              for name in input_names
+          }
           cache.mkdir(parents=True, exist_ok=True)
           for name in names:
               shutil.copyfile(catalog / name, cache / name)
+          catalog_hashes = {
+              name: hashlib.sha256((cache / name).read_bytes()).hexdigest()
+              for name in names
+          }
+          cache_manifest = {
+              "pe_sha256": expected_sha,
+              "pcrecomp_revision": expected_revision,
+              "input_files": input_hashes,
+              "catalog_files": catalog_hashes,
+          }
+          (cache / "cache-manifest.json").write_text(
+              json.dumps(cache_manifest, indent=2) + "\n", encoding="utf-8"
+          )
+          catalog_sha = catalog_hashes["functions.json"]
           print("CFG_CATALOG_CACHE_STAGE_PASS pe_sha256=" + expected_sha)
           print("CFG_CATALOG_CACHE_STAGE_PASS pcrecomp=" + expected_revision)
           print("CFG_CATALOG_CACHE_STAGE_PASS functions_sha256=" + catalog_sha)
+          print("CFG_CATALOG_CACHE_STAGE_PASS generator_inputs=" + hashlib.sha256(
+              json.dumps(input_hashes, sort_keys=True).encode("utf-8")
+          ).hexdigest())
           PY
 
       - name: Save exact PE32 CFG catalog cache
@@ -472,7 +519,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: build/closure/catalog-cache
-          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa-v1
+          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-${{ hashFiles('tools/stronghold_hd_recomp_prepare.py', 'tools/recon/stronghold_hd_eh3_seed_functions.json', 'tools/recon/stronghold_hd_crt_seed_functions.json', 'tools/recon/stronghold_hd_shared_epilog_aliases.json', 'tools/recon/stronghold_hd_shared_block_aliases.json', 'tools/requirements-pcrecomp.txt') }}-v2
 
       - name: Audit latest Xenia runtime-dispatch fault against exact PE32 CFG
         shell: bash
