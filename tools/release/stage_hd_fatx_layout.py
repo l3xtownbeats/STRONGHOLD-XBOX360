@@ -47,9 +47,11 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200) -> list
     for path in paths:
         if path != root:
             siblings.setdefault(path.parent, set()).add(path.name.casefold())
-    directory_aliases: dict[Path, str] = {}
+    # Runtime reverses full file-path aliases but intentionally does not
+    # virtualize directory entries yet. Keep original directory names and fail
+    # closed rather than produce an install whose nested paths cannot be opened.
     file_aliases: dict[Path, str] = {}
-    directory_number = file_number = map_number = 0
+    file_number = map_number = 0
 
     def reserve(parent: Path, candidate: str) -> bool:
         used = siblings.setdefault(parent, set())
@@ -59,18 +61,12 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200) -> list
         used.add(key)
         return True
 
-    for directory in sorted(
-        (p for p in paths if p.is_dir()),
-        key=lambda p: (len(p.parts), p.as_posix().casefold()),
-    ):
-        if directory == root or safe_component(directory.name, max_component):
-            continue
-        while True:
-            directory_number += 1
-            alias = f"d{directory_number:05d}"
-            if len(alias) <= max_component and reserve(directory.parent, alias):
-                directory_aliases[directory] = alias
-                break
+    for directory in (p for p in paths if p.is_dir()):
+        if directory != root and not safe_component(directory.name, max_component):
+            raise ValueError(
+                "FATX staging currently requires original directory names to be "
+                f"safe ASCII components (runtime directory aliasing is not enabled): {directory}"
+            )
 
     for path in files:
         if safe_component(path.name, max_component):
@@ -96,7 +92,7 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200) -> list
         current = root
         for part in logical_parts:
             current = current / part
-            physical_parts.append(directory_aliases.get(current, file_aliases.get(current, part)))
+            physical_parts.append(file_aliases.get(current, part))
         logical = PurePosixPath(*logical_parts).as_posix()
         physical = PurePosixPath(*physical_parts).as_posix()
         if len(physical) > max_path:
