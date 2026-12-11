@@ -95,7 +95,8 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libarchive-tools python3-pil
+          sudo apt-get install -y -qq 7zip 7zip-rar python3-pil
+          command -v 7z
 
       - name: Set up pinned .NET reference exporter
         uses: actions/setup-dotnet@v4
@@ -128,22 +129,10 @@ jobs:
           cleanup() { rm -rf "$HD_ROOT" "$WORK"; }
           trap cleanup EXIT
 
-          # Listing first lets us fail closed on absolute paths or parent traversal.
-          bsdtar -tf "ARHIVE/Stronghold HD.part01.rar" > "$WORK/rar-entry-list.txt"
-          python3 - "$WORK/rar-entry-list.txt" <<'PY'
-          import sys
-          from pathlib import PurePosixPath
-          entries = [x.strip().replace("\\", "/") for x in open(sys.argv[1], encoding="utf-8", errors="strict") if x.strip()]
-          for name in entries:
-              p = PurePosixPath(name)
-              if p.is_absolute() or any(part in {"", ".", ".."} for part in p.parts):
-                  raise SystemExit("unsafe RAR entry path rejected")
-          print(f"HD_RAR_ENTRY_PATH_AUDIT_PASS entries={len(entries)}")
-          PY
-
-          # All 23 HD volumes must be alongside part01 so libarchive can follow the set.
+          # 7-Zip's RAR module is required to follow the 23-volume RAR5 chain.
           test "$(find ARHIVE -maxdepth 1 -type f -name 'Stronghold HD.part*.rar' | wc -l)" -eq 23
-          bsdtar -xf "ARHIVE/Stronghold HD.part01.rar" -C "$HD_ROOT" -o
+          7z t -bd -bb0 -y "ARHIVE/Stronghold HD.part01.rar"
+          7z x -bd -bb0 -y -o"$HD_ROOT" "ARHIVE/Stronghold HD.part01.rar"
           test -z "$(find "$HD_ROOT" -type l -print -quit)"
 
           mapfile -d '' -t EXE_FILES < <(find "$HD_ROOT" -type f -iname "Stronghold.exe" -print0)

@@ -190,7 +190,8 @@ for index in range(1, 24):
     assert f"ARHIVE/Stronghold HD.part{index:02d}.rar" in hd_validation
 for forbidden in ("Stronghold HD VIDEO.part", "Assets DE.part", "resources.assets.part", "Stronghold 2001", "Stronghold DE"):
     assert forbidden not in hd_validation, f"HD-only validation must not import {forbidden}"
-assert "bsdtar -tf" in hd_validation and "bsdtar -xf" in hd_validation
+assert "7z t -bd" in hd_validation and "7z x -bd" in hd_validation
+assert "7zip-rar" in hd_validation and "7zip" in hd_validation
 assert "tools/research/verify_archive_lock.py" in hd_validation
 assert "tools/research/audit_hd_source_media.py" in hd_validation and "--rar-tested" in hd_validation
 assert "tools/research/map_corpus_probe.c" in hd_validation
