@@ -155,6 +155,17 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
         ((int64_t)ry * camera_speed_fp) / AXIS_Q + edge_dy,
         camera_max_y_fp);
 }
+void stronghold_gamepad_neutralize(StrongholdGamepadState *state)
+{
+    if (state == NULL) return;
+    state->held = 0u;
+    state->pressed = 0u;
+    state->released = 0u;
+    state->buffered_pressed = 0u;
+    for (unsigned i = 0u; i < STRONGHOLD_PAD_BUTTON_COUNT; ++i)
+        state->buffered_age[i] = 0u;
+}
+
 uint32_t stronghold_gamepad_take_pressed(StrongholdGamepadState *state, uint32_t button_mask)
 {
     if (state == NULL) return 0u;
