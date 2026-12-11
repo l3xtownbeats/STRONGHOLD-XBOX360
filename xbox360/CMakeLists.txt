@@ -269,3 +269,20 @@ if(STRONGHOLD_BUILD_K4)
     VERSION 0.1.0.0
   )
 endif()
+
+# K5 qualifies the pinned SDL-xenon audio driver against the xSDK kernel audio API.
+# It is an isolated diagnostic title: never linked into the production StrongholdHD XEX.
+option(STRONGHOLD_BUILD_K5_AUDIO "Build the standalone K5 SDL-xenon audio qualification title" OFF)
+if(STRONGHOLD_BUILD_K5_AUDIO)
+  find_package(SDL3 CONFIG REQUIRED)
+  add_executable(StrongholdK5 k5_audio.c)
+  set_target_properties(StrongholdK5 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+  target_compile_options(StrongholdK5 PRIVATE -Wall -Wextra -Werror)
+  target_link_libraries(StrongholdK5 PRIVATE SDL3::SDL3-static)
+  xsdk_add_xex(
+    StrongholdK5
+    TITLE_ID ${STRONGHOLD_TITLE_ID}
+    NAME "Stronghold K5 SDL Audio Qualification"
+    VERSION 0.1.0.0
+  )
+endif()
