@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
+import sys
 import importlib.util
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "release" / "stage_hd_gamedata.py"
@@ -92,6 +96,28 @@ class StageHdGameDataTests(unittest.TestCase):
         self.assertEqual(entry["size_bytes"], 0)
         self.assertEqual(entry["sha256"], hashlib.sha256(b"").hexdigest())
         self.assertEqual(MODULE.verify_gamedata_manifest(self.destination)["files"], 9)
+
+    def test_stage_cli_reports_verified_summary_schema(self):
+        output = io.StringIO()
+        with patch.object(
+            sys,
+            "argv",
+            [
+                "stage_hd_gamedata.py",
+                "--source", str(self.source),
+                "--destination", str(self.destination),
+            ],
+        ), redirect_stdout(output):
+            exit_code = MODULE.main()
+
+        self.assertEqual(exit_code, 0)
+        report = output.getvalue()
+        self.assertIn("HD_GAMEDATA_STAGE_PASS", report)
+        self.assertIn("files=8", report)
+        self.assertIn("maps=1", report)
+        self.assertIn("gm1=1", report)
+        self.assertIn("tgx=1", report)
+
     def test_verifier_rejects_tampered_original_resource(self):
         MODULE.stage_gamedata(self.source, self.destination)
         (self.destination / "maps" / "mission.map").write_bytes(b"tampered")
