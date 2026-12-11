@@ -151,7 +151,7 @@ jobs:
           python3 tools/release/inspect_xex2.py stage/StrongholdHD/StrongholdHD.xex > stage/xex2-inspection.json
           sha256sum stage/StrongholdHD/StrongholdHD.xex | tee stage/StrongholdHD.xex.sha256
 
-      - name: Verify all 23 HD source volumes and extract App_Executables
+      - name: Verify all 23 HD source volumes and extract the complete HD root
         shell: bash
         run: |
           set -euo pipefail
