@@ -268,7 +268,7 @@ jobs:
           assert video["runtime"]["runtime_promoted"] is False
           assert video["runtime"]["playback_supported"] is False
           media = json.loads((root / "HD_MEDIA_SHA256.json").read_text(encoding="utf-8"))
-          assert media["staged_summary"]["files"] == 2069
+          assert media["staged_summary"]["files"] == 20699
           print(
               "HD_GAMEDATA_CONTENT_PASS "
               f"maps={core['maps']} gm1={core['gm1']} tgx={core['tgx']} "
