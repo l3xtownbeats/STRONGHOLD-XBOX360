@@ -163,8 +163,8 @@ jobs:
           # Original owner archive layout is Stronghold HD/Stronghold.exe,
           # with the HD resource folders and tables beside the PE32.
           mapfile -t guest_pe < <(find hd-extract -type f -iname 'Stronghold.exe' -print)
-          test "\${#guest_pe[@]}" -eq 1
-          app="$(dirname "\${guest_pe[0]}")"
+          test "${#guest_pe[@]}" -eq 1
+          app="$(dirname "${guest_pe[0]}")"
           # Preserve the exact owner-authorized PE32 image as data for the
           # experimental recompiler bootstrap. It is not a second XEX/EXE:
           # the sole executable in the JTAG folder remains StrongholdHD.xex.
