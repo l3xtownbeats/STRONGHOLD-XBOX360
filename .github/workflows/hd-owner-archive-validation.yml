@@ -166,6 +166,8 @@ jobs:
           test "${#LAND8_FILES[@]}" -eq 1
           test "${#MISSION0_FILES[@]}" -eq 1
           test "${#MAP_FILES[@]}" -eq 104
+          test "${#GM1_FILES[@]}" -eq 180
+          test "${#TGX_FILES[@]}" -eq 527
 
           printf '%s  %s\n' "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" "${EXE_FILES[0]}" | sha256sum --check -
           printf '%s  %s\n' "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7" "${LAND8_FILES[0]}" | sha256sum --check -
@@ -191,8 +193,8 @@ jobs:
           root, probe, report_path = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
           maps = sorted((p for p in root.rglob("*") if p.is_file() and p.suffix.casefold() == ".map"),
                         key=lambda p: p.as_posix().casefold())
-          if len(maps) != 179:
-              raise SystemExit(f"HD_MAP_COUNT_FAIL expected=104 actual={len(maps)}")
+          if len(maps) != 104:
+              raise SystemExit(f"HD_MAP_COUNT_FAIL expected=104 repository-subset maps actual={len(maps)}")
           expected_widths = {"1001": 2, "1002": 2, "1003": 4, "1036": 2, "1037": 1}
           section_totals = {k: {"maps": 0, "elements": 0, "min": None, "max": 0, "distinct_per_map_max": 0}
                             for k in expected_widths}
@@ -234,7 +236,7 @@ jobs:
               "status": "PASS_ALL_MAPS_ALL_FIVE_SECTIONS_DECODE_AND_CRC"
           }
           report_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-          print("HD_MAP_CORPUS_CRC_PASS maps=104 sections=5 decoded_sections=520 elements_per_section=8361600")
+          print("HD_MAP_SUBSET_CRC_PASS maps=104 sections=5 decoded_sections=520 elements_per_section=8361600")
           PY
 
           # Independent MIT oracle compares all 512 original HD tile_land8 records.
@@ -282,6 +284,10 @@ jobs:
               "archive_stored_bytes": audit["source_set"]["stored_bytes"],
               "extracted_files": audit["extraction"]["file_count"],
               "extracted_bytes": audit["extraction"]["total_bytes"],
+              "source_completeness": "PARTIAL_REPOSITORY_HD_ARCHIVE_SUBSET",
+              "resource_counts": {"map": maps["maps_total"], "gm1": 180, "tgx": 527},
+              "full_library_reference_counts": {"map": 179, "gm1": 180, "tgx": 534},
+              "missing_vs_full_library": {"map": 75, "tgx": 7},
               "maps": maps["maps_total"],
               "map_sections_decoded_and_crc_checked": sum(x["maps"] for x in maps["sections"].values()),
               "gm1_tile_land8_records": gm1["records_total"],
@@ -290,7 +296,7 @@ jobs:
               "metadata_only_artifacts": True
           }
           Path("report/HD_ARCHIVE_VALIDATION_SUMMARY.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-          print("HD_OWNER_ARCHIVE_VALIDATION_PASS " + json.dumps(summary, sort_keys=True))
+          print("HD_REPOSITORY_SUBSET_VALIDATION_PASS " + json.dumps(summary, sort_keys=True))
           PY
 
           if find report -type f | grep -Eiq '\\.(rar|map|gm1|tgx|wav|raw|bik|exe|dll|xex|rgba|argb1555|png)$'; then
