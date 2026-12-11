@@ -35,6 +35,15 @@ on:
       - "xbox360/recomp_cpu.h"
       - "xbox360/gamepad_state.c"
       - "xbox360/gamepad_state.h"
+      - "xbox360/gamepad_config.c"
+      - "xbox360/gamepad_config.h"
+      - "xbox360/gamepad_config_store.c"
+      - "xbox360/gamepad_config_store.h"
+      - "xbox360/tests/test_gamepad_config.c"
+      - "xbox360/control_groups.h"
+      - "xbox360/control_groups.c"
+      - "xbox360/tests/test_control_groups.c"
+      - "xbox360/tests/test_pad_commands.c"
       - "xbox360/gamepad_win32_adapter.c"
       - "xbox360/gamepad_win32_adapter.h"
       - "xbox360/pad_commands.c"
@@ -470,6 +479,10 @@ jobs:
               xbox360/gamepad_state.c xbox360/pad_commands.c \
               xbox360/tests/test_pad_commands.c -o build/test_pad_commands
             ./build/test_pad_commands
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/gamepad_config.c xbox360/tests/test_gamepad_config.c \
+              -o build/test_gamepad_config
+            ./build/test_gamepad_config
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/control_groups.c xbox360/tests/test_control_groups.c \
               -o build/test_control_groups
