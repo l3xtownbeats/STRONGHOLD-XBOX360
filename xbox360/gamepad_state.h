@@ -22,6 +22,8 @@ typedef struct {
 typedef struct {
     int32_t cursor_x_fp, cursor_y_fp;
     int32_t camera_x_fp, camera_y_fp;
+    /* Configured radial-deadzone/cubic right-stick axes, after inversion. */
+    int16_t camera_axis_x_q1000, camera_axis_y_q1000;
     uint32_t held, pressed, released, buffered_pressed;
     uint8_t buffered_age[STRONGHOLD_PAD_BUTTON_COUNT];
     uint64_t frame_number;

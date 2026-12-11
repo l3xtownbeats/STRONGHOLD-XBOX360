@@ -17,7 +17,6 @@ enum {
     VK_9 = 0x39,
     MOUSE_LEFT = 1u,
     MOUSE_RIGHT = 2u,
-    RIGHT_STICK_DEADZONE_RAW = 3932,
     WHEEL_DELTA = 120
 };
 
@@ -131,17 +130,23 @@ bool stronghold_gamepad_win32_apply(
     if (group_key != 0u)
         set_key(guest, group_key, true);
 
-    /* D-pad remains discrete guest/UI navigation. The right stick pans the
-     * camera directly; synthesizing arrow keys would double camera motion. */
+    /* Stronghold HD's native map-scroll contract is the four cursor keys.
+     * In world/build/squad contexts, feed the processed right-stick direction
+     * straight into those guest keys. The left-stick virtual mouse is untouched.
+     * Menus keep exclusive D-pad arrow navigation and suppress camera arrows. */
     const bool ui_context =
         commands->context == STRONGHOLD_PAD_CONTEXT_MENU ||
         commands->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
         commands->context == STRONGHOLD_PAD_CONTEXT_SETTINGS ||
         commands->context == STRONGHOLD_PAD_CONTEXT_MAP;
-    set_key(guest, VK_LEFT, ui_context && dpad_left);
-    set_key(guest, VK_UP, ui_context && dpad_up);
-    set_key(guest, VK_RIGHT, ui_context && dpad_right);
-    set_key(guest, VK_DOWN, ui_context && dpad_down);
+    const bool pan_left = !ui_context && state->camera_axis_x_q1000 < 0;
+    const bool pan_up = !ui_context && state->camera_axis_y_q1000 > 0;
+    const bool pan_right = !ui_context && state->camera_axis_x_q1000 > 0;
+    const bool pan_down = !ui_context && state->camera_axis_y_q1000 < 0;
+    set_key(guest, VK_LEFT, ui_context ? dpad_left : pan_left);
+    set_key(guest, VK_UP, ui_context ? dpad_up : pan_up);
+    set_key(guest, VK_RIGHT, ui_context ? dpad_right : pan_right);
+    set_key(guest, VK_DOWN, ui_context ? dpad_down : pan_down);
 
     const uint32_t mouse_buttons =
         ((buttons & STRONGHOLD_PAD_A) != 0u ? MOUSE_LEFT : 0u) |

@@ -18,6 +18,7 @@ int main(void)
     const int32_t cursor_x = state.cursor_x_fp, cursor_y = state.cursor_y_fp;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u, 65536, 65536, 10 * 65536, 10 * 65536);
     assert(state.camera_x_fp < 5 * 65536 && state.camera_y_fp > 5 * 65536);
+    assert(state.camera_axis_x_q1000 < 0 && state.camera_axis_y_q1000 < 0);
     assert(state.cursor_x_fp == cursor_x && state.cursor_y_fp == cursor_y);
 
     sample = (StrongholdGamepadSample){0};
@@ -29,11 +30,13 @@ int main(void)
     sample.right_x = 2500; sample.right_y = 2500;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u, 65536, 65536, 10 * 65536, 10 * 65536);
     assert(state.camera_x_fp == camera_x && state.camera_y_fp == camera_y);
+    assert(state.camera_axis_x_q1000 == 0 && state.camera_axis_y_q1000 == 0);
 
     sample = (StrongholdGamepadSample){0}; sample.right_y = -20000;
     const int32_t before_zoom_mask = state.camera_y_fp;
     stronghold_gamepad_update_masked(&state, &sample, 1280u, 720u, 65536, 65536, 10 * 65536, 10 * 65536, true);
     assert(state.camera_y_fp == before_zoom_mask);
+    assert(state.camera_axis_y_q1000 == 0);
 
     sample = (StrongholdGamepadSample){0}; sample.buttons = STRONGHOLD_PAD_A;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u, 65536, 65536, 10 * 65536, 10 * 65536);
@@ -95,6 +98,7 @@ int main(void)
         65536, 65536, 10 * 65536, 10 * 65536,
         20u, 20u, false, true, false);
     assert(state.camera_y_fp > 0);
+    assert(state.camera_axis_y_q1000 < 0);
 
     puts("PASS: mouse-style cursor, edge-scroll, independent camera, profile deadzones and inversion");
     return 0;

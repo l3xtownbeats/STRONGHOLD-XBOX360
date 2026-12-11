@@ -82,7 +82,7 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
     assert(has_wheel_message(&guest, 180));
 }
 
-static void test_right_stick_never_leaks_camera_motion_as_guest_arrows(void)
+static void test_right_stick_routes_native_map_pan_without_moving_cursor(void)
 {
     uint8_t arena[0x10000] = {0};
     StrongholdGuestMemory memory;
@@ -95,25 +95,49 @@ static void test_right_stick_never_leaks_camera_motion_as_guest_arrows(void)
     guest.user32_focus_hwnd = UINT32_C(0x70000003);
     guest.user32_active_hwnd = guest.user32_focus_hwnd;
 
-    const StrongholdGamepadSample sample = {
-        .right_x = 20000,
-        .right_y = -20000,
-        .buttons = STRONGHOLD_PAD_DPAD_UP
+    StrongholdGamepadSample sample = {.right_x = 20000, .right_y = -20000};
+    StrongholdGamepadState state = {
+        .cursor_x_fp = 100 * 65536, .cursor_y_fp = 120 * 65536
     };
-    const StrongholdGamepadState state = {
-        .cursor_x_fp = 100 * 65536,
-        .cursor_y_fp = 120 * 65536
-    };
-    const StrongholdPadCommandOutput commands = {0};
+    const int32_t cursor_x = state.cursor_x_fp;
+    const int32_t cursor_y = state.cursor_y_fp;
+    stronghold_gamepad_update_tuned(
+        &state, &sample, 1280u, 720u, 65536, 65536,
+        100 * 65536, 100 * 65536, 8u, 12u, false, false, false);
+    assert(state.camera_axis_x_q1000 > 0 && state.camera_axis_y_q1000 < 0);
+
+    StrongholdPadCommandOutput commands = {.context = STRONGHOLD_PAD_CONTEXT_IDLE};
     assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x27u] & 0x8000u) != 0u); /* VK_RIGHT */
+    assert(((uint16_t)guest.user32_key_state[0x28u] & 0x8000u) != 0u); /* VK_DOWN */
+    assert(((uint16_t)guest.user32_key_state[0x25u] & 0x8000u) == 0u);
+    assert(((uint16_t)guest.user32_key_state[0x26u] & 0x8000u) == 0u);
+    assert(state.cursor_x_fp == cursor_x && state.cursor_y_fp == cursor_y);
 
-    const uint8_t arrow_keys[] = {0x25u, 0x26u, 0x27u, 0x28u};
-    for (size_t i = 0u; i < sizeof(arrow_keys); ++i)
-        assert(((uint16_t)guest.user32_key_state[arrow_keys[i]] & 0x8000u) == 0u);
-    assert(guest.user32_cursor_x == 100);
-    assert(guest.user32_cursor_y == 120);
+    sample.right_x = -20000;
+    sample.right_y = 20000;
+    stronghold_gamepad_update_tuned(
+        &state, &sample, 1280u, 720u, 65536, 65536,
+        100 * 65536, 100 * 65536, 8u, 12u, false, false, false);
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x25u] & 0x8000u) != 0u); /* VK_LEFT */
+    assert(((uint16_t)guest.user32_key_state[0x26u] & 0x8000u) != 0u); /* VK_UP */
+    assert(((uint16_t)guest.user32_key_state[0x27u] & 0x8000u) == 0u);
+    assert(((uint16_t)guest.user32_key_state[0x28u] & 0x8000u) == 0u);
+
+    /* UI context reserves arrows for D-pad navigation; RS does not hijack it. */
+    sample.right_x = 20000;
+    sample.right_y = 20000;
+    sample.buttons = STRONGHOLD_PAD_DPAD_LEFT;
+    stronghold_gamepad_update_tuned(
+        &state, &sample, 1280u, 720u, 65536, 65536,
+        100 * 65536, 100 * 65536, 8u, 12u, false, false, false);
+    commands.context = STRONGHOLD_PAD_CONTEXT_MENU;
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x25u] & 0x8000u) != 0u);
+    assert(((uint16_t)guest.user32_key_state[0x27u] & 0x8000u) == 0u);
+    assert(((uint16_t)guest.user32_key_state[0x26u] & 0x8000u) == 0u);
 }
-
 static void test_native_pause_key_and_control_groups(void)
 {
     uint8_t arena[0x10000] = {0};
@@ -324,7 +348,7 @@ static void test_invalid_arguments_fail_closed(void)
 int main(void)
 {
     test_full_xam_sample_maps_to_guest_win32_input();
-    test_right_stick_never_leaks_camera_motion_as_guest_arrows();
+    test_right_stick_routes_native_map_pan_without_moving_cursor();
     test_native_pause_key_and_control_groups();
     test_left_trigger_plus_a_is_native_shift_selection();
     test_disconnect_releases_host_keys_and_mouse_buttons();
@@ -348,6 +372,6 @@ int main(void)
         assert(stronghold_gamepad_win32_apply(&adapter, &guest, &trigger_only, &state, &commands));
         assert(guest.user32_mouse_buttons == 0u);
     }
-    puts("PASS: XAM A/X mouse buttons, D-pad keys, camera and zoom wheel adapter");
+    puts("PASS: XAM mouse parity, native right-stick map pan, D-pad UI navigation and zoom wheel");
     return 0;
 }

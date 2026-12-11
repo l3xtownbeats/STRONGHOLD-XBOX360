@@ -144,6 +144,8 @@ void stronghold_gamepad_update_tuned(StrongholdGamepadState *state,
         shape_component(sample->right_x, sample->right_y, false,
             right_deadzone_raw, true);
     const int32_t ry = invert_camera_y ? -right_y_shaped : right_y_shaped;
+    state->camera_axis_x_q1000 = (int16_t)rx;
+    state->camera_axis_y_q1000 = (int16_t)ry;
     const uint32_t max_view_x = viewport_width - 1u, max_view_y = viewport_height - 1u;
     const int32_t cursor_max_x = max_view_x > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_x << 16);

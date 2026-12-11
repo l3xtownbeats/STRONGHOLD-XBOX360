@@ -3935,8 +3935,8 @@ int main(void)
                 v6_camera_max_x_fp, v6_camera_max_y_fp,
                 v6_gamepad_config.left_deadzone_percent,
                 v6_gamepad_config.right_deadzone_percent,
-                v6_gamepad_config.invert_cursor_y,
-                v6_gamepad_config.invert_camera_y,
+                /* config_apply already inverted the normalized axes once. */
+                false, false,
                 v6_zoom_owns_right_y);
 
             stronghold_pad_commands_update(
