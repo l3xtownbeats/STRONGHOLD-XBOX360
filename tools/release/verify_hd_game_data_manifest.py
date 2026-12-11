@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 
 HD_EXE_BYTES = 2_787_616
 HD_EXE_SHA256 = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
-CORE_DIRS = ("gm", "gfx", "gfx8", "maps", "help")
+CORE_DIRS = ("gm", "gfx", "gfx8", "maps", "help", "fx", "binks")
 CORE_FILES = ("sh.tex", "stronghold.mlb")
 
 def sha256_file(path: Path) -> str:
