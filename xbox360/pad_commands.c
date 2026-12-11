@@ -60,8 +60,6 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
 
     /* B is always a single, predictable cancel/back action. No double-tap reset. */
     if ((events & STRONGHOLD_PAD_B) != 0u) {
-        c->pending_group_direction = 0u;
-        c->group_hold_fired = false;
         c->zoom_accumulator_q1000 = 0;
         if (c->context == STRONGHOLD_PAD_CONTEXT_PAUSE) {
             out->actions = STRONGHOLD_ACTION_RESUME;
@@ -140,11 +138,11 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
     const uint32_t shoulders = events & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB);
     if (single_bit(shoulders)) {
         if ((shoulders & STRONGHOLD_PAD_LB) != 0u) {
-            c->selected_group = c->selected_group == 1u ? 4u :
+            c->selected_group = c->selected_group == 1u ? 10u :
                 (uint8_t)(c->selected_group - 1u);
             out->actions |= STRONGHOLD_ACTION_GROUP_PREV;
         } else {
-            c->selected_group = (uint8_t)(c->selected_group % 4u + 1u);
+            c->selected_group = (uint8_t)(c->selected_group % 10u + 1u);
             out->actions |= STRONGHOLD_ACTION_GROUP_NEXT;
         }
     }
@@ -153,41 +151,16 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
     if ((events & STRONGHOLD_PAD_R3) != 0u)
         out->actions |= STRONGHOLD_ACTION_CENTER_CAMERA;
 
-    /* A D-pad tap recalls one of four groups; holding it for 18 frames assigns
-     * the current selection. Ambiguous diagonals/chords are rejected. */
-    if (dpad_events != 0u) {
-        if (single_bit(dpad_events) && c->pending_group_direction == 0u) {
-            c->pending_group_direction = (uint8_t)group_from_direction(dpad_events);
-            c->group_press_frame = frame;
-            c->group_hold_fired = false;
-        } else {
-            c->pending_group_direction = 0u;
-            c->group_hold_fired = false;
-        }
-    }
-    if (c->pending_group_direction != 0u) {
-        const uint32_t pending_mask =
-            c->pending_group_direction == 1u ? STRONGHOLD_PAD_DPAD_UP :
-            c->pending_group_direction == 2u ? STRONGHOLD_PAD_DPAD_RIGHT :
-            c->pending_group_direction == 3u ? STRONGHOLD_PAD_DPAD_DOWN :
-            STRONGHOLD_PAD_DPAD_LEFT;
-        if (!single_bit(dpad_held) && dpad_held != 0u) {
-            c->pending_group_direction = 0u;
-            c->group_hold_fired = false;
-        } else if ((dpad_held & pending_mask) != 0u) {
-            if (!c->group_hold_fired &&
-                (uint32_t)(frame - c->group_press_frame) >= 18u) {
-                c->selected_group = c->pending_group_direction;
-                out->actions |= STRONGHOLD_ACTION_GROUP_ASSIGN;
-                c->group_hold_fired = true;
-            }
-        } else if ((pad->released & pending_mask) != 0u || dpad_held == 0u) {
-            if (!c->group_hold_fired) {
-                c->selected_group = c->pending_group_direction;
-                out->actions |= STRONGHOLD_ACTION_GROUP_SELECT;
-            }
-            c->pending_group_direction = 0u;
-            c->group_hold_fired = false;
+    /* A D-pad tap recalls a quick group. Holding LT while tapping the same
+     * direction assigns the current selection to that group. This is immediate,
+     * discoverable and has no long-press timing ambiguity. */
+    if (single_bit(dpad_events)) {
+        const uint8_t group = group_from_direction(dpad_events);
+        if (group != 0u) {
+            c->selected_group = group;
+            out->actions |= (pad->held & STRONGHOLD_PAD_LT) != 0u
+                ? STRONGHOLD_ACTION_GROUP_ASSIGN
+                : STRONGHOLD_ACTION_GROUP_SELECT;
         }
     }
 
