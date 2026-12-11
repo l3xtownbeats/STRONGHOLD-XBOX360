@@ -263,7 +263,10 @@ def main() -> int:
         if args.verify_only:
             result = verify_gamedata_manifest(args.destination)
         else:
-            result = stage_gamedata(args.source, args.destination, args.executable)
+            # Staging returns the on-disk manifest; the CLI reports the same
+            # verified summary schema used by --verify-only.
+            stage_gamedata(args.source, args.destination, args.executable)
+            result = verify_gamedata_manifest(args.destination)
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
         parser.exit(1, f"HD_GAMEDATA_FAIL: {error}\n")
     print(
