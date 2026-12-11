@@ -36,13 +36,13 @@ The JTAG GameData release remains private-source-only. Stronghold 2001 and Defin
 
 ## Xbox 360 FATX layout compatibility
 
-The full Library archive header inventory identifies a `gfx` directory with **513 direct files**. The HD owner-media staging policy also preserves WAV files under `fx/` and RAW music under `fx/music/`. Xbox 360 FATX allows at most **240 directory entries** per folder, so filename aliasing alone is insufficient. The layout builder shards direct files of an over-limit directory into deterministic child folders while preserving any existing sibling subdirectories. The `gfx` files become `gfx/g0001`, `gfx/g0002` and `gfx/g0003`; `fx` direct WAV files are sharded similarly while the original `fx/music` directory remains visible. `gm` and `maps` contain 180 and 179 files respectively and remain unsharded.
+The separate Library archive header inventory identifies **513 direct files in `gfx`**, 180 in `gm` and 179 in `maps`. The Xbox 360 FATX directory entry limit is **4,096 files and subdirectories per directory**. Therefore, the 513-file `gfx` directory does **not** require sharding and remains in its original flat directory layout. The optional deterministic sharding path is retained only for a source directory that actually exceeds the configured 4,096-entry FATX limit; it also preserves existing child directories such as `fx/music`.
 
-The path map is now version 3. Each TSV row contains the original CP1251 logical path, ASCII physical FATX path, and original file size. The runtime maps normal file opens to physical locations and virtualizes `FindFirstFileA/FindNextFileA` for a sharded directory, returning the original logical filenames and sizes rather than exposing generated shard-folder names. The mapping table is capped at 64 KiB and the builder rejects a layout whose calculated physical directory entry count exceeds 240.
+The physical path layout still uses conservative ASCII-safe components up to 37 characters because the Homebrew App Store writes temporary `.part` filenames during installation. Original CP1251 guest paths are preserved in a reversible path map; the runtime resolves file opens to physical filenames and maps directory enumeration back to the original logical names. The current full Library source has been header-inventoried but has not yet undergone a complete content extraction and staging run.
 
-This is covered by:
-- Python regressions with 513 synthetic TGX files; expected shard sizes **240 / 240 / 33**, byte-identical copies, and a mixed directory that retains its original child directory while sharding direct files.
+The path map is version 3. Each TSV row contains the original CP1251 logical path, ASCII physical path and original file size. It remains capped at 64 KiB. Regression coverage includes:
+- A 513-file `gfx` directory that stays unsharded under the production 4,096-entry limit, with byte-identical staged files.
+- An explicitly lower test threshold that exercises deterministic optional sharding and verifies 240/240/33 grouping, mixed directories and preservation of `fx/music`.
 - C regression for CP1251 lookup, reverse mapping, logical directory enumeration, shard identification and size parsing.
-- JTAG release packaging assertions for manifest v3, the 240-entry directory limit, and the 64-KiB table cap.
+- JTAG release assertions for manifest v3, the 4,096-entry FATX directory limit and the 64-KiB mapping-table cap.
 
-The full Library archive itself has only been header-inventoried in this runtime; a complete extraction and full-content FATX staging run against all 918 Library files has not yet been performed. The repository's public archive subset CI can prove only the partial source set described above.
