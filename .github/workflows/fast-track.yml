@@ -339,8 +339,12 @@ jobs:
             xbox360/map_catalog.c xbox360/tests/test_map_catalog.c \
             -o /tmp/test_map_catalog_fast
           /tmp/test_map_catalog_fast
-          # The map catalogue test rejects unsafe paths, duplicates and unstable ordering.
-          echo "PASS: fast runtime, memory, MAP graph, render, terrain, economy and XSDK header regressions"
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/fatx_path_map.c xbox360/tests/test_fatx_path_map.c \
+            -o /tmp/test_fatx_path_map_fast
+          /tmp/test_fatx_path_map_fast
+          # The map catalogue rejects unsafe names; FATX aliases are CP1251 reversible and byte-safe.
+          echo "PASS: fast runtime, memory, MAP graph, render, terrain, FATX aliases, economy and XSDK header regressions"
 
       - name: Install pinned Pillow for mandatory offline asset bake
         shell: bash
