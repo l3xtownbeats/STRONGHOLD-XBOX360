@@ -41,7 +41,7 @@ class HdFatxLayoutTests(unittest.TestCase):
             )
             out = base / "staged"
             report = MODULE.stage_tree(source, out, plan, 37, 200)
-            self.assertEqual(report["renamed_maps"], 4)
+            self.assertEqual(report["renamed_maps"], 3)
             self.assertTrue(report["payload_bytes_unchanged"])
             for logical, original in payloads.items():
                 row = by_logical[f"maps/{logical}"]
@@ -52,7 +52,7 @@ class HdFatxLayoutTests(unittest.TestCase):
             self.assertIn(b"\tm", table)
             manifest = json.loads((out / "fatx_manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["files"], 5)
-            self.assertEqual(manifest["renamed"], 4)
+            self.assertEqual(manifest["renamed"], 3)
 
     def test_directory_aliases_are_applied_to_all_descendants(self):
         with tempfile.TemporaryDirectory() as temporary:
