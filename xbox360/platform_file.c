@@ -668,6 +668,38 @@ static bool platform_fill_find_data(
     return true;
 }
 
+
+static bool platform_next_virtual_find_data(
+    StrongholdPlatformFindState *state,
+    StrongholdWin32HleFindData *data,
+    uint32_t *last_error)
+{
+    for (;;) {
+        char logical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+        uint32_t file_size = 0u;
+        const int next = stronghold_fatx_path_map_next_direct_child(
+            &platform_fatx_path_map, state->directory_relative,
+            &state->virtual_map_cursor, logical_name, sizeof(logical_name),
+            &file_size);
+        if (next < 0) {
+            *last_error = 206u;
+            return false;
+        }
+        if (next == 0) {
+            *last_error = 18u; /* ERROR_NO_MORE_FILES */
+            return false;
+        }
+        if (!platform_wildcard_match(state->pattern, logical_name))
+            continue;
+        memset(data, 0, sizeof(*data));
+        data->file_attributes = 0x00000020u; /* FILE_ATTRIBUTE_ARCHIVE */
+        data->file_size = file_size;
+        memcpy(data->file_name, logical_name, strlen(logical_name) + 1u);
+        *last_error = 0u;
+        return true;
+    }
+}
+
 static bool platform_next_find_data(
     StrongholdPlatformFindState *state,
     StrongholdWin32HleFindData *data,
@@ -676,35 +708,9 @@ static bool platform_next_find_data(
     if (state == NULL || data == NULL || last_error == NULL)
         return false;
 
-    /* After the physical directory stream is exhausted, append logical
-     * file entries from the shard map. Existing child directories (fx/music)
-     * are returned from the native stream; generated gNNNN folders are hidden. */
-    if (state->virtual_map_directory && state->virtual_map_files_complete) {
-        for (;;) {
-            char logical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
-            uint32_t file_size = 0u;
-            const int next = stronghold_fatx_path_map_next_direct_child(
-                &platform_fatx_path_map, state->directory_relative,
-                &state->virtual_map_cursor, logical_name, sizeof(logical_name),
-                &file_size);
-            if (next < 0) {
-                *last_error = 206u;
-                return false;
-            }
-            if (next == 0) {
-                *last_error = 18u; /* ERROR_NO_MORE_FILES */
-                return false;
-            }
-            if (!platform_wildcard_match(state->pattern, logical_name))
-                continue;
-            memset(data, 0, sizeof(*data));
-            data->file_attributes = 0x00000020u; /* FILE_ATTRIBUTE_ARCHIVE */
-            data->file_size = file_size;
-            memcpy(data->file_name, logical_name, strlen(logical_name) + 1u);
-            *last_error = 0u;
-            return true;
-        }
-    }
+    if (state->virtual_map_directory && state->virtual_map_files_complete)
+        return platform_next_virtual_find_data(state, data, last_error);
+
 
     for (;;) {
         while (state->offset < state->information) {
@@ -792,7 +798,7 @@ static bool platform_next_find_data(
             if (state->virtual_map_directory && *last_error == 18u) {
                 state->virtual_map_files_complete = true;
                 state->virtual_map_cursor = 0u;
-                continue;
+                return platform_next_virtual_find_data(state, data, last_error);
             }
             return false;
         }
