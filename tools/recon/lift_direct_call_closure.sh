@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1081,6 +1081,51 @@ runtime_dispatch_root_specs = {
             "pointer_load_bytes": "ffd6",
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia full-closure run 48733944304 reached 0x0043FBC0 through the
+    # verified JMP at 0x00551605. The pinned PE32 CFG catalog confirms the
+    # exact 78-byte/28-instruction function start. Its four direct calls target
+    # 0x005343B4, already in the zero-TODO closure.
+    0x0043FBC0: {
+        "instructions": [
+            (0x0043FBC0, "56", "push"),
+            (0x0043FBC1, "8bf1", "mov"),
+            (0x0043FBC3, "8b4678", "mov"),
+            (0x0043FBC6, "85c0", "test"),
+            (0x0043FBC8, "7409", "je"),
+            (0x0043FBCA, "50", "push"),
+            (0x0043FBCB, "e8e4470f00", "call"),
+            (0x0043FBD0, "83c404", "add"),
+            (0x0043FBD3, "8b8680000000", "mov"),
+            (0x0043FBD9, "85c0", "test"),
+            (0x0043FBDB, "7409", "je"),
+            (0x0043FBDD, "50", "push"),
+            (0x0043FBDE, "e8d1470f00", "call"),
+            (0x0043FBE3, "83c404", "add"),
+            (0x0043FBE6, "8b8688000000", "mov"),
+            (0x0043FBEC, "85c0", "test"),
+            (0x0043FBEE, "7409", "je"),
+            (0x0043FBF0, "50", "push"),
+            (0x0043FBF1, "e8be470f00", "call"),
+            (0x0043FBF6, "83c404", "add"),
+            (0x0043FBF9, "8bb690000000", "mov"),
+            (0x0043FBFF, "85f6", "test"),
+            (0x0043FC01, "7409", "je"),
+            (0x0043FC03, "56", "push"),
+            (0x0043FC04, "e8ab470f00", "call"),
+            (0x0043FC09, "83c404", "add"),
+            (0x0043FC0C, "5e", "pop"),
+            (0x0043FC0D, "c3", "ret"),
+        ],
+        "bytes": "568bf18b467885c0740950e8e4470f0083c4048b868000000085c0740950e8d1470f0083c4048b868800000085c0740950e8be470f0083c4048bb69000000085f6740956e8ab470f0083c4045ec3",
+        "tailcall_evidence": {
+            "host_va": 0x00551600,
+            "site_va": 0x00551605,
+            "bytes": "e9b6e5eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043FBC0,
         },
     },
 
