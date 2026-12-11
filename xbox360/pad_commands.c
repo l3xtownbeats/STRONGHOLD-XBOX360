@@ -110,8 +110,6 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
 
     /* Back opens the mission/map overview; Back again closes it. */
     if ((events & STRONGHOLD_PAD_BACK) != 0u) {
-        c->pending_group_direction = 0u;
-        c->group_hold_fired = false;
         c->zoom_accumulator_q1000 = 0;
         if (c->context == STRONGHOLD_PAD_CONTEXT_MAP) {
             out->actions = STRONGHOLD_ACTION_MENU_BACK;
