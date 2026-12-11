@@ -60,6 +60,22 @@ int main(void)
     step(&c, &p, &s, 6u, &out);
     assert((out.actions & STRONGHOLD_ACTION_GROUP_NEXT) && out.selected_group == 1u);
 
+    /* Category navigation uses the same shoulders while the build panel is active. */
+    stronghold_pad_commands_set_context(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_RB;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 7u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CATEGORY) != 0u);
+    assert(out.category == STRONGHOLD_BUILD_CATEGORY_DEFENSE);
+    p.pressed = STRONGHOLD_PAD_RB;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 8u, &out);
+    assert(out.category == STRONGHOLD_BUILD_CATEGORY_FOOD);
+    stronghold_pad_commands_set_context(&c, STRONGHOLD_PAD_CONTEXT_IDLE);
+
     /* D-pad tap recalls one of the four quick groups immediately. */
     p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_DPAD_RIGHT;
@@ -146,6 +162,12 @@ int main(void)
     step(&c, &p, &s, 70u, &out);
     assert(out.actions & STRONGHOLD_ACTION_MENU_DOWN);
     assert((out.actions & STRONGHOLD_ACTION_CONFIRM) == 0u);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_RB;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 70u, &out);
+    assert(out.actions & STRONGHOLD_ACTION_MENU_RIGHT);
     p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_A;
     p.held = p.pressed;
