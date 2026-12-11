@@ -190,11 +190,24 @@ def encode_shbe(rgba: bytes, width: int, height: int) -> bytes:
 
 
 def build_pages(items: list[tuple[np.ndarray, dict[str, Any]]]) -> tuple[list[bytes], list[dict[str, Any]]]:
-    """Deterministic 15-column shelf pack, sorted by descending Sprite height."""
+    """Deterministic 15-column shelf pack, sorted by descending decoded image height."""
+    normalized: list[tuple[np.ndarray, dict[str, Any], int, int]] = []
+    for rgba, metadata in items:
+        if not isinstance(rgba, np.ndarray) or rgba.ndim != 3 or rgba.shape[2] != 4:
+            raise ValueError("Sprite page input must be an HxWx4 RGBA image")
+        height, width = (int(rgba.shape[0]), int(rgba.shape[1]))
+        if width <= 0 or height <= 0:
+            raise ValueError("Sprite page input has empty dimensions")
+        if "width" in metadata and metadata["width"] != width:
+            raise ValueError("Sprite metadata width differs from decoded RGBA image")
+        if "height" in metadata and metadata["height"] != height:
+            raise ValueError("Sprite metadata height differs from decoded RGBA image")
+        normalized.append((rgba, metadata, height, width))
+
     ordered = sorted(
-        items,
+        normalized,
         key=lambda item: (
-            -int(item[1]["height"]),
+            -item[2],
             GROUP_ORDER[item[1]["group"]],
             int(item[1]["suffix"]),
         ),
@@ -234,7 +247,7 @@ def build_pages(items: list[tuple[np.ndarray, dict[str, Any]]]) -> tuple[list[by
         row_items = []
 
     page_number = 0
-    for rgba, metadata in ordered:
+    for rgba, metadata, image_height, image_width in ordered:
         padded = extrude_gutter(rgba)
         padded_height, padded_width = padded.shape[:2]
         if padded_width > PAGE_SIZE:
@@ -256,13 +269,13 @@ def build_pages(items: list[tuple[np.ndarray, dict[str, Any]]]) -> tuple[list[by
             "page_index": page_number,
             "x": slot_x + GUTTER,
             "y": slot_y + GUTTER,
-            "width": metadata["width"],
-            "height": metadata["height"],
+            "width": image_width,
+            "height": image_height,
             "gutter": GUTTER,
             "u0": (slot_x + GUTTER + 0.5) / PAGE_SIZE,
             "v0": (slot_y + GUTTER + 0.5) / PAGE_SIZE,
-            "u1": (slot_x + GUTTER + metadata["width"] - 0.5) / PAGE_SIZE,
-            "v1": (slot_y + GUTTER + metadata["height"] - 0.5) / PAGE_SIZE,
+            "u1": (slot_x + GUTTER + image_width - 0.5) / PAGE_SIZE,
+            "v1": (slot_y + GUTTER + image_height - 0.5) / PAGE_SIZE,
         })
         row_items.append((rgba, metadata))
         x += padded_width
