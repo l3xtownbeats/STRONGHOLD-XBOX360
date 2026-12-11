@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -898,6 +898,35 @@ runtime_dispatch_root_specs = {
             "pointer_load_bytes": "e8316b0000",
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "0x53ee07"
+        },
+    },
+    # Xenia run 48794601635: CRT callback resolver 0x0053EE07 returned EAX=0x00551650.
+    # Registered callback caller 0x00538259 invokes it through CALL EAX at 0x005382D7.
+    # Original HD 1.11 PE32 bytes: MOV ECX,0x00DAB3D8; JMP 0x0045C4A0.
+    # CFG proves an independent 10-byte function start with no incoming direct branches.
+    0x00551650: {
+        "instructions": [
+            (0x00551650, "b9d8b3da00", "mov"),
+            (0x00551655, "e946aef0ff", "jmp"),
+        ],
+        "bytes": "b9d8b3da00e946aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551650,
+            "site_va": 0x00551655,
+            "bytes": "e946aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
         },
     },
 }
