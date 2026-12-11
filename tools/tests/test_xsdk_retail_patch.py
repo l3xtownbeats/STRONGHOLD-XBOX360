@@ -16,6 +16,12 @@ module = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 
+assert module.SUPPORTED_XSDK_REVISIONS == frozenset({
+    "7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c",
+    "9e6de98f6b5d737bce0fecd2864edae94bdd2637",
+})
+assert "0000000000000000000000000000000000000000" not in module.SUPPORTED_XSDK_REVISIONS
+
 FIXTURE = r"""#include "xsdk/kernel.h"
 #include "xsdk/log.h"
 #include <arpa/inet.h>
