@@ -15,6 +15,17 @@ void stronghold_pad_commands_init(StrongholdPadCommands *c, StrongholdPadContext
     memset(c, 0, sizeof(*c)); c->context = initial; c->return_context = initial;
     c->selected_group = 1u; c->zoom_level = 1u;
 }
+void stronghold_pad_commands_set_context(
+    StrongholdPadCommands *commands, StrongholdPadContext context)
+{
+    if (commands == NULL || context > STRONGHOLD_PAD_CONTEXT_MAP)
+        return;
+    if (commands->context != context) {
+        commands->context = context;
+        commands->zoom_accumulator_q1000 = 0;
+    }
+}
+
 static uint8_t group_from_direction(uint32_t direction)
 {
     if (direction == STRONGHOLD_PAD_DPAD_UP) return 1u;
@@ -138,16 +149,38 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
     if ((events & STRONGHOLD_PAD_Y) != 0u)
         out->actions |= STRONGHOLD_ACTION_STOP;
 
-    /* Shoulder buttons step through saved groups; they never accelerate the camera. */
+    /* Shoulders keep one simple meaning: previous/next item in the
+     * currently visible panel. In battle that is a saved army group; while
+     * building it is a building category; in menus it is a tab. */
     const uint32_t shoulders = events & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB);
     if (single_bit(shoulders)) {
-        if ((shoulders & STRONGHOLD_PAD_LB) != 0u) {
+        const bool next = (shoulders & STRONGHOLD_PAD_RB) != 0u;
+        if (c->context == STRONGHOLD_PAD_CONTEXT_BUILD ||
+            c->context == STRONGHOLD_PAD_CONTEXT_TEMPLATE) {
+            if (next) {
+                c->category = c->category >= STRONGHOLD_BUILD_CATEGORY_SUPPORT
+                    ? STRONGHOLD_BUILD_CATEGORY_DEFENSE
+                    : (StrongholdBuildCategory)(c->category + 1);
+            } else {
+                c->category = c->category <= STRONGHOLD_BUILD_CATEGORY_DEFENSE
+                    ? STRONGHOLD_BUILD_CATEGORY_SUPPORT
+                    : (StrongholdBuildCategory)(c->category - 1);
+            }
+            out->actions |= STRONGHOLD_ACTION_CATEGORY;
+        } else if (c->context == STRONGHOLD_PAD_CONTEXT_MENU ||
+                   c->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+                   c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS ||
+                   c->context == STRONGHOLD_PAD_CONTEXT_MAP) {
+            out->actions |= next
+                ? STRONGHOLD_ACTION_MENU_RIGHT
+                : STRONGHOLD_ACTION_MENU_LEFT;
+        } else if (next) {
+            c->selected_group = (uint8_t)(c->selected_group % 10u + 1u);
+            out->actions |= STRONGHOLD_ACTION_GROUP_NEXT;
+        } else {
             c->selected_group = c->selected_group == 1u ? 10u :
                 (uint8_t)(c->selected_group - 1u);
             out->actions |= STRONGHOLD_ACTION_GROUP_PREV;
-        } else {
-            c->selected_group = (uint8_t)(c->selected_group % 10u + 1u);
-            out->actions |= STRONGHOLD_ACTION_GROUP_NEXT;
         }
     }
 
