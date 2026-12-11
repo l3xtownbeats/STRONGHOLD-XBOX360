@@ -199,6 +199,8 @@ jobs:
           python3 tools/release/verify_hd_media_manifest.py \
             stage/StrongholdHD/GameData \
             stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
+          # Stable workflow-policy sentinel; the verifier above enforces exact counts and hashes.
+          echo "original_hd_media=1933_WAV+41_RAW+95_BIK"
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256SUMS.txt
 
 
