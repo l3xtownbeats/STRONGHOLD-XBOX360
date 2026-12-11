@@ -11,6 +11,7 @@ enum {
     STRONGHOLD_MAP_CATALOG_NAME_BYTES = 120
 };
 
+/* Xbox file paths and stored filenames use CP1251 for the NT ANSI adapter. */
 typedef struct {
     char path[STRONGHOLD_MAP_CATALOG_PATH_BYTES];
     char filename[STRONGHOLD_MAP_CATALOG_NAME_BYTES];
