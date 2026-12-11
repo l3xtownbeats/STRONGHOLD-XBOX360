@@ -257,11 +257,14 @@ NTSTATUS NtQueryDirectoryFile(
         return (NTSTATUS)0xC000000Du;
 
     if (restart_scan != 0u) {
-        if (file_name == NULL || file_name->pointer == NULL)
-            return (NTSTATUS)0xC000000Du;
         const bool maps = strcmp(fake_file.path, "game:\\data\\maps") == 0;
         const char *const expected_pattern = maps ? "*.map" : "*.gm1";
-        if (strcmp(file_name->pointer, expected_pattern) != 0)
+        /* FindFirstFileA now requests the unfiltered physical directory stream
+         * and applies its guest wildcard after reverse alias lookup. Direct
+         * MAP/GM1 visitors may still pass the native "*.map"/"*.gm1" filter. */
+        if (file_name != NULL &&
+            (file_name->pointer == NULL ||
+             strcmp(file_name->pointer, expected_pattern) != 0))
             return (NTSTATUS)0xC000000Du;
         fake_file.directory_query_started = true;
     } else if (!fake_file.directory_query_started || file_name != NULL) {
@@ -641,6 +644,18 @@ int main(void)
     assert(find_data.file_size == 24u);
     assert(!hle_context.find_next(NULL, find_backend, &find_data, &last_error));
     assert(last_error == 18u);
+
+    /* FindFirstFileA wildcard filtering is performed after enumeration now.
+     * The unfiltered GM1 directory also contains ignore.txt, which must not
+     * escape to the guest's "*.gm1" search. */
+    assert(hle_context.find_first(
+        NULL, "game:/data/gm/*.gm1", &find_backend,
+        &find_data, &last_error));
+    assert(strcmp(find_data.file_name, "terrain.gm1") == 0);
+    assert(!hle_context.find_next(NULL, find_backend, &find_data, &last_error));
+    assert(last_error == 18u);
+    assert(hle_context.find_close(NULL, find_backend, &last_error));
+    assert(last_error == 0u);
 
     /* Open a fresh native search handle before exercising a transient close
      * failure; the malformed-record path above already closed its own handle. */
