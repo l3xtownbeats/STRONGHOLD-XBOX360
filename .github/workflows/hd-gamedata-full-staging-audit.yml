@@ -91,22 +91,23 @@ jobs:
           7z t "${hd_parts[0]}" -y -bb0
           7z x "${hd_parts[0]}" -o"$RUNNER_TEMP/hd-extract" -y -bb0
 
-      - name: Copy and hash-audit the complete original App_Executables tree
+      - name: Copy and hash-audit the original HD source root
         shell: bash
         run: |
           set -euo pipefail
-          hd_root="$RUNNER_TEMP/hd-extract/Stronghold HD"
-          test -d "$hd_root"
-          mapfile -t guest_pe < <(find "$hd_root" -maxdepth 1 -type f -iname 'Stronghold.exe' -print)
+          # The locked archive extracts as "Stronghold HD/Stronghold.exe";
+          # derive the original resource root from its unique PE32 image.
+          mapfile -t guest_pe < <(find "$RUNNER_TEMP/hd-extract" -type f -iname 'Stronghold.exe' -print)
           test "${#guest_pe[@]}" -eq 1
+          app="$(dirname "${guest_pe[0]}")"
           test "$(stat -c %s "${guest_pe[0]}")" = "2787616"
           test "$(sha256sum "${guest_pe[0]}" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           mkdir -p "$RUNNER_TEMP/full-GameData"
-          cp -a "$hd_root/." "$RUNNER_TEMP/full-GameData/"
+          cp -a "$app/." "$RUNNER_TEMP/full-GameData/"
           install -m 0644 "${guest_pe[0]}" "$RUNNER_TEMP/full-GameData/Stronghold.exe.bin"
           find "$RUNNER_TEMP/full-GameData" -type f \( -iname '*.exe' -o -iname '*.dll' -o -iname '*.xex' -o -iname '*.xbe' -o -iname '*.elf' -o -iname '*.so' \) -delete
           python3 -u tools/release/verify_hd_gamedata_inventory.py \
-            --source-root "$hd_root" \
+            --source-app "$app" \
             --data-root "$RUNNER_TEMP/full-GameData"
 
       - name: Audit and hash-stage all original WAV RAW and BIK resources
