@@ -151,6 +151,15 @@ static void test_native_pause_key_and_control_groups(void)
     assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) == 0u);
 
+    /* Logical group ten maps to the original PC group-zero hotkey. */
+    commands.actions = STRONGHOLD_ACTION_GROUP_SELECT;
+    commands.selected_group = 10u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x30u] & 0x8000u) != 0u);
+    commands.actions = 0u;
+    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(((uint16_t)guest.user32_key_state[0x30u] & 0x8000u) == 0u);
+
     /* Assign the current selection with the original Ctrl+number chord. */
     commands.actions = STRONGHOLD_ACTION_GROUP_ASSIGN;
     commands.selected_group = 3u;
