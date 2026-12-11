@@ -1208,13 +1208,40 @@ bool stronghold_platform_visit_maps(
 
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
                 name_bytes < 240u) {
-                char filename[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+                char physical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+                char logical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
                 if (platform_utf16_to_cp1251(
-                        (const uint8_t *)entry->file_name, name_bytes, filename) &&
-                    is_map_name(filename)) {
+                        (const uint8_t *)entry->file_name, name_bytes, physical_name) &&
+                    is_map_name(physical_name)) {
+                    memcpy(logical_name, physical_name,
+                           strlen(physical_name) + 1u);
+                    if (platform_ensure_fatx_path_map()) {
+                        char physical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+                        char logical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+                        const int relative_written = snprintf(
+                            physical_relative, sizeof(physical_relative),
+                            "maps/%s", physical_name);
+                        if (relative_written < 0 ||
+                            (size_t)relative_written >= sizeof(physical_relative))
+                            break;
+                        const int mapped = stronghold_fatx_path_to_logical(
+                            &platform_fatx_path_map, physical_relative,
+                            logical_relative, sizeof(logical_relative));
+                        if (mapped < 0)
+                            break;
+                        if (mapped == 1) {
+                            const char *base = strrchr(logical_relative, '/');
+                            const char *source_name =
+                                base != NULL ? base + 1 : logical_relative;
+                            const size_t source_length = strlen(source_name);
+                            if (source_length >= sizeof(logical_name))
+                                break;
+                            memcpy(logical_name, source_name, source_length + 1u);
+                        }
+                    }
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
                     const int written = snprintf(
-                        path, sizeof(path), "game:/GameData/maps/%s", filename);
+                        path, sizeof(path), "game:/GameData/maps/%s", logical_name);
                     if (written > 0 && (size_t)written < sizeof(path) &&
                         visitor(path, context)) {
                         found = true;
