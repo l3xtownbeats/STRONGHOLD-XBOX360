@@ -122,10 +122,6 @@ def validate_manifest_rows(manifest: Any) -> list[dict[str, Any]]:
         )
 
     expected_extra_counts = {"tile_sea8": 1159, "tile_cliffs": 65, "tile_land3": 195}
-    expected_suffix_counts = {
-        name: spec["count"] for name, spec in GROUPS.items()
-    }
-    expected_suffix_counts.update(expected_extra_counts)
 
     grouped: dict[str, dict[int, dict[str, Any]]] = {
         name: {} for name in (*GROUPS.keys(), *EXTRA_AUDIT_GROUPS)
@@ -141,7 +137,12 @@ def validate_manifest_rows(manifest: Any) -> list[dict[str, Any]]:
         suffix = row.get("suffix")
         if type(suffix) is not int:
             raise ValueError(f"{group} manifest row {index} has a non-integer suffix")
-        if suffix < 1 or suffix > expected_suffix_counts[group]:
+        # The three promoted core groups have dense 1..N suffixes. The
+        # extra DE audit groups preserve native Sprite suffix IDs, which are
+        # sparse/non-isomorphic to HD GM1 counts and must not be range-clamped.
+        if suffix < 1 or (
+            group in GROUPS and suffix > GROUPS[group]["count"]
+        ):
             raise ValueError(f"{group} manifest row {index} has an out of range suffix")
         if suffix in grouped[group]:
             raise ValueError(f"duplicate Sprite manifest key: {group}#{suffix}")
