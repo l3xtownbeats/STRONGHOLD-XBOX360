@@ -778,6 +778,187 @@ runtime_dispatch_root_specs = {
         },
     },
 }
+
+# The complete CRT on-exit array was observed in Xenia run 48691445078.
+# Build a callback root only when the locked CFG catalogue contains an exact
+# start/alias entry and its first instruction bytes match the original PE32.
+onexit_manifest_path = Path(
+    "tools/recon/stronghold_hd_crt_onexit_callback_table.json"
+)
+onexit_table_manifest = json.loads(
+    onexit_manifest_path.read_text(encoding="utf-8")
+)
+if (onexit_table_manifest.get("schema") != "stronghold_hd_crt_onexit_callback_table_v1" or
+        onexit_table_manifest.get("source_pe", {}).get("sha256") != hashlib.sha256(exe.read_bytes()).hexdigest()):
+    raise SystemExit("CRT_ONEXIT_TABLE_FAIL: source PE identity/schema mismatch")
+onexit_table = onexit_table_manifest.get("table", {})
+onexit_entries = onexit_table_manifest.get("entries", [])
+if (onexit_table.get("begin_va") != "0x020015A8" or
+        onexit_table.get("end_exclusive_va") != "0x020017F0" or
+        onexit_table.get("entry_size_bytes") != 4 or
+        onexit_table.get("entry_count") != 146 or
+        len(onexit_entries) != 146):
+    raise SystemExit("CRT_ONEXIT_TABLE_FAIL: expected the full 146-slot callback table")
+for expected_index, entry in enumerate(onexit_entries):
+    expected_slot = 0x020015A8 + expected_index * 4
+    if (entry.get("index") != expected_index or
+            int(entry.get("slot_va", "0"), 16) != expected_slot):
+        raise SystemExit(f"CRT_ONEXIT_TABLE_FAIL: slot/index mismatch at {expected_index}")
+onexit_callback_targets = tuple(
+    int(entry["target_va"], 16) for entry in onexit_entries
+)
+if len(set(onexit_callback_targets)) != len(onexit_callback_targets):
+    raise SystemExit("CRT_ONEXIT_TABLE_FAIL: duplicate callback target in observed table")
+
+runtime_dispatch_dynamic_seed_vas = []
+runtime_dispatch_auto_callback_vas = []
+runtime_dispatch_jmp_target_seed_vas = []
+runtime_dispatch_unclassified_callbacks = []
+runtime_dispatch_unclassified_jmp_targets = []
+runtime_dispatch_seed_set = set(runtime_dispatch_seeds)
+
+def add_runtime_dispatch_entry_only_seed(va, row, evidence):
+    instructions = sorted(
+        (ins for block in row.get("blocks", [])
+         for ins in block.get("instructions", [])
+         if int(ins.get("address", -1)) == va),
+        key=lambda ins: int(ins["address"]),
+    )
+    if len(instructions) != 1:
+        raise SystemExit(
+            f"CRT_ONEXIT_CFG_FAIL: callback 0x{va:08X} has no unique entry instruction"
+        )
+    instruction = instructions[0]
+    instruction_bytes = bytes.fromhex(instruction.get("bytes", ""))
+    if not instruction_bytes or init_pe.get_data(
+            va - init_image_base, len(instruction_bytes)) != instruction_bytes:
+        raise SystemExit(
+            f"CRT_ONEXIT_PE_FAIL: callback entry instruction differs at 0x{va:08X}"
+        )
+    return {
+        "instructions": [
+            (int(instruction["address"]),
+             instruction["bytes"].lower(),
+             instruction.get("mnemonic", "").lower())
+        ],
+        "bytes": instruction_bytes.hex(),
+        "entry_only": True,
+        "entry_kind": row.get("entry_kind"),
+        "onexit_table_evidence": evidence,
+    }
+
+# The CRT walks this table from the highest slot toward the lowest slot.
+# Seed every CFG-backed callback entry in that actual dispatch order.
+for onexit_entry in reversed(onexit_entries):
+    callback_va = int(onexit_entry["target_va"], 16)
+    callback_row = by_va.get(callback_va)
+    callback_kind = callback_row.get("entry_kind") if callback_row else None
+    evidence = {
+        "workflow_run_id": 48691445078,
+        "source_commit": "cbff69ca279c22f028f02da5c591ebe4832992f5",
+        "entry_index": onexit_entry["index"],
+        "slot_va": onexit_entry["slot_va"],
+        "target_va": onexit_entry["target_va"],
+    }
+    if callback_row is None or callback_kind not in {"start", "alias"}:
+        runtime_dispatch_unclassified_callbacks.append({
+            **evidence,
+            "reason": "no CFG start/alias row for observed callback pointer",
+        })
+        continue
+
+    runtime_dispatch_auto_callback_vas.append(callback_va)
+    if callback_va not in runtime_dispatch_root_specs:
+        runtime_dispatch_root_specs[callback_va] = add_runtime_dispatch_entry_only_seed(
+            callback_va, callback_row, evidence
+        )
+        if callback_va not in runtime_dispatch_seed_set:
+            runtime_dispatch_dynamic_seed_vas.append(callback_va)
+            runtime_dispatch_seed_set.add(callback_va)
+
+    # Exact compiler-generated this-adjustor thunks are ten-byte MOV ECX,imm32;
+    # JMP rel32 entries. Only this verified shape contributes a tail-call root.
+    callback_instructions = sorted(
+        (ins for block in callback_row.get("blocks", [])
+         for ins in block.get("instructions", [])
+         if callback_va <= int(ins.get("address", -1)) < callback_va + 10),
+        key=lambda ins: int(ins["address"]),
+    )
+    if (int(callback_row.get("size", 0)) == 10 and
+            len(callback_instructions) == 2 and
+            int(callback_instructions[0]["address"]) == callback_va and
+            int(callback_instructions[1]["address"]) == callback_va + 5 and
+            callback_instructions[0].get("mnemonic", "").lower() == "mov" and
+            callback_instructions[1].get("mnemonic", "").lower() == "jmp"):
+        first_bytes = bytes.fromhex(callback_instructions[0].get("bytes", ""))
+        branch_bytes = bytes.fromhex(callback_instructions[1].get("bytes", ""))
+        if len(first_bytes) != 5 or first_bytes[0] != 0xB9 or len(branch_bytes) != 5 or branch_bytes[0] != 0xE9:
+            continue
+        branch_site = callback_va + 5
+        branch_target = branch_site + 5 + int.from_bytes(
+            branch_bytes[1:], "little", signed=True
+        )
+        catalog_operand = int(
+            str(callback_instructions[1].get("op_str", "")).strip(), 0
+        )
+        if (catalog_operand != branch_target or
+                init_pe.get_data(callback_va - init_image_base, 10) != first_bytes + branch_bytes):
+            raise SystemExit(
+                f"CRT_ONEXIT_THUNK_FAIL: exact PE/catalog JMP mismatch at 0x{callback_va:08X}"
+            )
+        runtime_dispatch_root_specs[callback_va]["tailcall_evidence"] = {
+            "host_va": callback_va,
+            "site_va": branch_site,
+            "bytes": branch_bytes.hex(),
+            "mnemonic": "jmp",
+            "target_va": branch_target,
+        }
+        branch_row = by_va.get(branch_target)
+        branch_kind = branch_row.get("entry_kind") if branch_row else None
+        if branch_row is None or branch_kind not in {"start", "alias"}:
+            runtime_dispatch_unclassified_jmp_targets.append({
+                "host_va": f"0x{callback_va:08X}",
+                "target_va": f"0x{branch_target:08X}",
+                "reason": "tail-call target has no CFG start/alias row",
+            })
+            continue
+        if branch_target not in runtime_dispatch_root_specs:
+            runtime_dispatch_root_specs[branch_target] = add_runtime_dispatch_entry_only_seed(
+                branch_target,
+                branch_row,
+                {
+                    "workflow_run_id": 48691445078,
+                    "source_commit": "cbff69ca279c22f028f02da5c591ebe4832992f5",
+                    "classification": "direct JMP target of an observed CRT on-exit callback",
+                    "host_va": f"0x{callback_va:08X}",
+                    "target_va": f"0x{branch_target:08X}",
+                },
+            )
+            if branch_target not in runtime_dispatch_seed_set:
+                runtime_dispatch_dynamic_seed_vas.append(branch_target)
+                runtime_dispatch_seed_set.add(branch_target)
+            runtime_dispatch_jmp_target_seed_vas.append(branch_target)
+
+# Preserve the original 24 verified seeds; append only table-derived callback
+# entries and their byte-proven direct JMP targets.
+runtime_dispatch_seeds = tuple(runtime_dispatch_seeds) + tuple(
+    runtime_dispatch_dynamic_seed_vas
+)
+runtime_dispatch_seed_manifest_onexit = {
+    "entry_count": len(onexit_entries),
+    "entries": onexit_entries,
+    "auto_lifted_callback_vas": [
+        f"0x{va:08X}" for va in runtime_dispatch_auto_callback_vas
+    ],
+    "jmp_target_seed_vas": [
+        f"0x{va:08X}" for va in runtime_dispatch_jmp_target_seed_vas
+    ],
+    "dynamic_seed_vas": [
+        f"0x{va:08X}" for va in runtime_dispatch_dynamic_seed_vas
+    ],
+    "unclassified_callbacks": runtime_dispatch_unclassified_callbacks,
+    "unclassified_jmp_targets": runtime_dispatch_unclassified_jmp_targets,
+}
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
 for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
@@ -791,9 +972,13 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
          if runtime_dispatch_root_va <= int(ins["address"]) < runtime_dispatch_entry_end),
         key=lambda ins: int(ins["address"]),
     )
+    expected_entry_kind = expected.get("entry_kind", "start")
+    entry_only = expected.get("entry_only") is True
+    runtime_dispatch_function_size = int((runtime_dispatch_root or {}).get("size", 0))
     if (runtime_dispatch_root is None or
-            runtime_dispatch_root.get("entry_kind") != "start" or
-            int(runtime_dispatch_root.get("size", 0)) != expected_runtime_dispatch_size or
+            runtime_dispatch_root.get("entry_kind") != expected_entry_kind or
+            (not entry_only and runtime_dispatch_function_size != expected_runtime_dispatch_size) or
+            (entry_only and runtime_dispatch_function_size < expected_runtime_dispatch_size) or
             len(runtime_dispatch_instructions) != expected_runtime_dispatch_instruction_count):
         raise SystemExit(
             f"RUNTIME_DISPATCH_SEED_FAIL: 0x{runtime_dispatch_root_va:08X} "
@@ -838,7 +1023,7 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
             site_va + len(branch_bytes) +
             int.from_bytes(branch_bytes[1:], "little", signed=True)
         )
-        if (host_row is None or host_row.get("entry_kind") != "start" or
+        if (host_row is None or host_row.get("entry_kind") not in {"start", "alias"} or
                 host_instruction is None or pe_branch_bytes != branch_bytes or
                 host_instruction.get("bytes", "").lower() != tailcall["bytes"] or
                 host_instruction.get("mnemonic", "").lower() != tailcall["mnemonic"] or
@@ -1041,8 +1226,8 @@ runtime_dispatch_entry_kinds = {
     f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
     for va in runtime_dispatch_seeds
 }
-if any(kind != "start" for kind in runtime_dispatch_entry_kinds.values()):
-    raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed target must remain a function start")
+if any(kind not in {"start", "alias"} for kind in runtime_dispatch_entry_kinds.values()):
+    raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed target must remain a CFG function start/alias")
 eh3_seed_aliases = {
     f"0x{va:08X}": by_va[va].get("entry_kind", "unknown")
     for va in eh3_funclet_seeds
@@ -1229,6 +1414,7 @@ report = {
         "seed_count": len(runtime_dispatch_seeds),
         "seed_vas": [f"0x{x:08X}" for x in runtime_dispatch_seeds],
         "entry_kinds": runtime_dispatch_entry_kinds,
+        "onexit_table": runtime_dispatch_seed_manifest_onexit,
         "runtime_evidence": [
             {
                 "workflow_run_id": 48312993803,
