@@ -835,6 +835,34 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
+    # Xenia run 48720867100 exposed the next TLS callback pointer 0x00551670.
+    # Exact original HD 1.11 PE32 bytes: MOV ECX,0x01623060; JMP 0x0045C4A0.
+    # The closure workflow verifies this is an independent CFG function start.
+    0x00551670: {
+        "instructions": [
+            (0x00551670, "b960306201", "mov"),
+            (0x00551675, "e926aef0ff", "jmp"),
+        ],
+        "bytes": "b960306201e926aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551670,
+            "site_va": 0x00551675,
+            "bytes": "e926aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
     # Xenia run 48720867100 executed the preceding 0x00551670 callback thunk,
     # then the shared tail-JMP returned to this next TLS callback at 0x00551660.
     # Exact original HD 1.11 PE32 bytes: MOV ECX,0x0129CF18; JMP 0x0045C4A0.
