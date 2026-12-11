@@ -37,7 +37,9 @@ static int32_t cursor_pixels(int32_t value_fp)
 
 static uint8_t group_virtual_key(uint8_t group)
 {
-    return group <= 9u ? (uint8_t)(VK_0 + group) : 0u;
+    if (group >= 1u && group <= 9u)
+        return (uint8_t)(VK_0 + group);
+    return group == 10u ? (uint8_t)VK_0 : 0u;
 }
 
 bool stronghold_gamepad_win32_apply(
