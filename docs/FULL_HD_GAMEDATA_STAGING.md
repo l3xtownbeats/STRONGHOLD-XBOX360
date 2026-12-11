@@ -18,7 +18,9 @@ against its pinned size and SHA-256. It is not shipped as a second executable.
   SHA-256 checks and ffprobe stream metadata.
 
 HD_CORE_ASSET_MANIFEST.json records every byte-identical core file and counts
-MAP/GM1/TGX resources. HD_MEDIA_SHA256.json records the WAV/RAW/BIK sources.
+MAP/GM1/TGX resources. HD_MAP_CATALOG.json indexes all 104 MAPs by path, display
+name, source size and SHA-256; numbered mission maps are marked separately from
+scenario/user maps. HD_MEDIA_SHA256.json records the WAV/RAW/BIK sources.
 HD_VIDEO_SOURCE_SHA256.json records the WebM sources and explicitly marks them
 SOURCE_ONLY_NOT_RUNTIME_PLAYBACK.
 
