@@ -115,10 +115,10 @@ shared_alias_test = Path("tools/tests/test_stronghold_hd_shared_block_aliases.py
 assert 'expected_hex = expected.get("bytes")' in shared_alias_test
 assert 'expected_hex is None or' in shared_alias_test
 assert "alias_seeds = aliases + shared_aliases + shared_block_aliases" in closure_workflow
-assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=22 zero_todo=22" in closure_workflow
+assert "SHARED_BLOCK_CLOSURE_GATE_PASS aliases=23 zero_todo=23" in closure_workflow
 assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x005427E2", "0x00542CF6",') == 2
-assert "expected exact twenty-two block aliases" in closure_workflow
-assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
+assert "expected exact twenty-three block aliases" in closure_workflow
+assert "all twenty-three verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_ONEXIT_TABLE_CLOSURE_GATE_FAIL" in closure_workflow
 assert "CRT_ONEXIT_CALLBACK_CLOSURE_GATE_FAIL" in closure_workflow
