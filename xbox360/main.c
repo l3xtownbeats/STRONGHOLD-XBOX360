@@ -4126,9 +4126,18 @@ int main(void)
                 }
             }
         }
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+        if (!controller_sample_available) {
+            /* A disconnect or Guide transition is a release boundary, not a
+             * synthetic gameplay frame. Clear held/edge/gesture state while
+             * preserving the last cursor, camera, selected group and context. */
+            stronghold_gamepad_neutralize(&v6_gamepad);
+            stronghold_pad_commands_neutralize(&v6_commands);
+        }
+#endif
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
-        else if (guest_host_input_active &&
-                 runtime_full_closure_bootstrap_ready) {
+        if (!controller_sample_available && guest_host_input_active &&
+            runtime_full_closure_bootstrap_ready) {
             stronghold_gamepad_win32_release(
                 &runtime_full_closure_bootstrap.runtime.context);
             guest_host_input_active = false;
