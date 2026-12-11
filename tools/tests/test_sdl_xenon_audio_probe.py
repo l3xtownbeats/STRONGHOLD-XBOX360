@@ -13,7 +13,7 @@ assert f"SDL_XENON_REV: {SDL_XENON_REV}" in workflow
 assert "https://github.com/xenosworks/SDL-xenon.git" in workflow
 assert 'git -C "$SDL_SOURCE" fetch --depth 1 origin "$SDL_XENON_REV"' in workflow
 assert 'test "$(git -C "$SDL_SOURCE" rev-parse HEAD)" = "$SDL_XENON_REV"' in workflow
-assert 'grep -Fq '#define SDL_HINT_AUDIO_XSDK_HARDWARE_THREAD "SDL_AUDIO_XSDK_HARDWARE_THREAD"'' in workflow
+assert """grep -Fq '#define SDL_HINT_AUDIO_XSDK_HARDWARE_THREAD "SDL_AUDIO_XSDK_HARDWARE_THREAD"'""" in workflow
 assert "grep -Fq 'set(SDL_AUDIO_DRIVER_XSDK 1)'" in workflow
 assert "python3 tools/tests/test_sdl_xenon_audio_probe.py" in workflow
 assert "K5_SDL_XENON_XEX2_BUILD_PASS" in workflow
@@ -35,11 +35,14 @@ for marker in (
     "SDL_PutAudioStreamData",
     "SDL_ResumeAudioStreamDevice",
     "xsdk_audio_stats(&stats)",
-    "stats.played > 0u && stats.silent == 0u",
+    "K5_TONE_SECONDS = 4",
+    "K5_SAMPLE_AFTER_MS = 2000",
+    "stats.played > 0u && stats.silent == 0u && queued_bytes > 0",
 ):
     assert marker in source, f"K5 audio probe missing {marker}"
 
 assert "K5_AUDIO_STATS" in source and "K5_AUDIO_PROBE_RESULT" in source
+assert "K5_PLAYBACK_EXTRA_MS" not in source
 assert "SDL-xenon qualification path" in audit
 # Keep the real game on the explicit offline Miles path until sample/stream HLE is complete.
 assert "finish_offline_network_stdcall(cpu, context, 16u, 1u);" in mss
