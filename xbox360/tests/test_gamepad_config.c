@@ -41,19 +41,25 @@ static void test_apply_maps_buttons_and_axes(void)
     const StrongholdGamepadSample physical = {
         .left_y = 12345,
         .right_y = -23456,
-        .buttons = STRONGHOLD_PAD_A | STRONGHOLD_PAD_X | STRONGHOLD_PAD_RB,
+        .buttons = STRONGHOLD_PAD_X | STRONGHOLD_PAD_RB,
         .left_trigger = 77u,
         .right_trigger = 188u
     };
     StrongholdGamepadSample logical;
     assert(stronghold_gamepad_config_apply(&config, &physical, &logical));
     assert((logical.buttons & STRONGHOLD_PAD_A) != 0u);
-    assert((logical.buttons & STRONGHOLD_PAD_X) != 0u);
+    assert((logical.buttons & STRONGHOLD_PAD_X) == 0u);
     assert((logical.buttons & STRONGHOLD_PAD_RB) != 0u);
     assert(logical.left_y == -12345);
     assert(logical.right_y == 23456);
     assert(logical.left_trigger == physical.left_trigger);
     assert(logical.right_trigger == physical.right_trigger);
+
+    /* Applying a mapping in-place is also safe for platform integrations. */
+    StrongholdGamepadSample in_place = physical;
+    assert(stronghold_gamepad_config_apply(&config, &in_place, &in_place));
+    assert(in_place.buttons == logical.buttons);
+    assert(in_place.left_y == logical.left_y);
 }
 
 static void test_sensitivity_and_profile_round_trip(void)
