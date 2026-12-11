@@ -75,7 +75,7 @@ static Fixture make_fixture(uint32_t omitted,uint32_t wrong)
         put32(f,ao+entry*4u,(uint32_t)data_offset);
         if(BUILDING_AVAILABILITY_ID==wrong) put32(f,payload+data_offset,0xDEADBEEFu);
         else for(uint32_t i=0u;i<STRONGHOLD_MAP_WORLD_BUILDING_AVAILABILITY_COUNT;++i){
-            const uint16_t v=(i%3u==0u)?0u:(uint16_t)(i+1u);
+            const uint16_t v=(i%3u==0u)?0u:(i==99u?UINT16_C(0xA55A):(uint16_t)(i+1u));
             f[payload+data_offset+(size_t)i*2u]=(uint8_t)v;
             f[payload+data_offset+(size_t)i*2u+1u]=(uint8_t)(v>>8);
         }
@@ -91,7 +91,7 @@ static uint8_t expect8(uint32_t id,uint32_t i)
 {return (uint8_t)(id*13u+i);}
 
 static uint16_t expected_availability(uint32_t i)
-{return (i%3u==0u)?0u:(uint16_t)(i+1u);}
+{return (i%3u==0u)?0u:(i==99u?UINT16_C(0xA55A):(uint16_t)(i+1u));}
 static void test_all_layers_and_building_availability(void)
 {
     Fixture f=make_fixture(0u,0u);
@@ -119,8 +119,8 @@ static void test_all_layers_and_building_availability(void)
         STRONGHOLD_MAP_WORLD_BUILDING_AVAILABILITY_COUNT,&(uint16_t){0},&(bool){false}));
     assert(!stronghold_map_world_get_building_availability(NULL,0u,&(uint16_t){0},&(bool){false}));
     uint16_t ignored_raw=99u;bool ignored_enabled=true;
-    assert(!stronghold_map_world_get_building_availability(&w,0u,NULL,&ignored_enabled));
-    assert(ignored_raw==99u&&ignored_enabled==false);
+    assert(!stronghold_map_world_get_building_availability(&w,0u,&ignored_raw,NULL));
+    assert(ignored_raw==0u&&ignored_enabled==true);
     const uint32_t i=39999u;StrongholdMapWorldTile tile;
     assert(stronghold_map_world_get_tile_by_index(&w,i,&tile));
     assert(tile.serialized_index==i);
