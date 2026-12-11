@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1126,6 +1126,25 @@ runtime_dispatch_root_specs = {
             "bytes": "e9b6e5eeff",
             "mnemonic": "jmp",
             "target_va": 0x0043FBC0,
+        },
+    },
+
+    # Xenia full-closure run 48735339621 observed 0x005515F0 as the next
+    # callback dispatch target. The pinned PE32 CFG catalog identifies an
+    # exact 10-byte, 3-instruction function thunk; its JMP target is the
+    # already catalogued 0x0045C4A0 shared implementation.
+    0x005515F0: {
+        "instructions": [
+            (0x005515F0, "b9ecd79200", "mov"),
+            (0x005515F5, "e9a6aef0ff", "jmp"),
+        ],
+        "bytes": "b9ecd79200e9a6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515F0,
+            "site_va": 0x005515F5,
+            "bytes": "e9a6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
         },
     },
 
