@@ -38,7 +38,7 @@ static int32_t cursor_pixels(int32_t value_fp)
 
 static uint8_t group_virtual_key(uint8_t group)
 {
-    if (group >= 1u && group <= 9u)
+    if (group <= 9u)
         return (uint8_t)(VK_0 + group);
     return group == 10u ? (uint8_t)VK_0 : 0u;
 }
