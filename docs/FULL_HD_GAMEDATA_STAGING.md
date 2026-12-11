@@ -36,12 +36,12 @@ The JTAG GameData release remains private-source-only. Stronghold 2001 and Defin
 
 ## Xbox 360 FATX layout compatibility
 
-The full Library archive header inventory identifies a flat `gfx` directory with **513 files**. Xbox 360 FATX allows at most **240 directory entries** per folder, so filename aliasing alone is insufficient. The current layout builder shards a flat over-limit directory into deterministic subfolders (for the HD `gfx` set: `g0001`, `g0002`, `g0003`) with no more than 240 files in each. The `gm` and `maps` source folders contain 180 and 179 files respectively and remain unsharded.
+The full Library archive header inventory identifies a `gfx` directory with **513 direct files**. The HD owner-media staging policy also preserves WAV files under `fx/` and RAW music under `fx/music/`. Xbox 360 FATX allows at most **240 directory entries** per folder, so filename aliasing alone is insufficient. The layout builder shards direct files of an over-limit directory into deterministic child folders while preserving any existing sibling subdirectories. The `gfx` files become `gfx/g0001`, `gfx/g0002` and `gfx/g0003`; `fx` direct WAV files are sharded similarly while the original `fx/music` directory remains visible. `gm` and `maps` contain 180 and 179 files respectively and remain unsharded.
 
 The path map is now version 3. Each TSV row contains the original CP1251 logical path, ASCII physical FATX path, and original file size. The runtime maps normal file opens to physical locations and virtualizes `FindFirstFileA/FindNextFileA` for a sharded directory, returning the original logical filenames and sizes rather than exposing generated shard-folder names. The mapping table is capped at 64 KiB and the builder rejects a layout whose calculated physical directory entry count exceeds 240.
 
 This is covered by:
-- Python regression with 513 synthetic TGX files; expected shard sizes **240 / 240 / 33**, byte-identical copies and 3-column mapping rows.
+- Python regressions with 513 synthetic TGX files; expected shard sizes **240 / 240 / 33**, byte-identical copies, and a mixed directory that retains its original child directory while sharding direct files.
 - C regression for CP1251 lookup, reverse mapping, logical directory enumeration, shard identification and size parsing.
 - JTAG release packaging assertions for manifest v3, the 240-entry directory limit, and the 64-KiB table cap.
 
