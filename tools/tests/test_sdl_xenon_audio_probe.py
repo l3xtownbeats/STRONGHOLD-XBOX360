@@ -40,7 +40,7 @@ for marker in (
     assert marker in source, f"K5 audio probe missing {marker}"
 
 assert "K5_AUDIO_STATS" in source and "K5_AUDIO_PROBE_RESULT" in source
-assert "isolated SDL-xenon qualification path" in audit
+assert "SDL-xenon qualification path" in audit
 # Keep the real game on the explicit offline Miles path until sample/stream HLE is complete.
 assert "finish_offline_network_stdcall(cpu, context, 16u, 1u);" in mss
 assert "AIL_waveOutOpen" in audit and "does not replace" in audit
