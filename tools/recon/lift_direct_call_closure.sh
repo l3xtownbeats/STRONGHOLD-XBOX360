@@ -751,7 +751,6 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
-}
     # Run 48713356410: Xenia resolved the next TLS callback after 0x005516B0.
     # The exact HD 1.11 PE bytes are MOV ECX,0x00A1A938; JMP 0x0045C4A0.
     # TlsGetValue at 0x0053EDB4 loads this pointer; CALL EAX is at 0x0053EDB6.
@@ -780,6 +779,7 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
+}
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
 for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
