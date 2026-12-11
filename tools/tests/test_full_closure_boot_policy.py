@@ -116,7 +116,7 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=32 zero_todo=32" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=33 zero_todo=33" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -173,6 +173,8 @@ assert "0x00551640:" in runtime_root_specs
 assert "0x00551630:" in runtime_root_specs
 assert "0x00551620:" in runtime_root_specs
 assert "0x00551610:" in runtime_root_specs
+assert "0x0043DEA0:" in runtime_root_specs
+assert '"bytes": "8b410885c0740750e807650f0059c3"' in runtime_root_specs
 assert '"bytes": "b9189d8c00e986c8eeff"' in runtime_root_specs
 assert '"target_va": 0x0043DEA0' in runtime_root_specs
 assert '"site_va": 0x00551615' in runtime_root_specs
@@ -195,6 +197,9 @@ assert '"site_va": 0x0053EE2D' in new_tls_callback_spec
 assert '"pointer_load_site_va": 0x0053EE2B' in new_tls_callback_spec
 assert '"pointer_load_bytes": "ffd6"' in new_tls_callback_spec
 assert '"pointer_load_operand": "esi"' in new_tls_callback_spec
+tail_target_spec = runtime_root_spec("0x00551610")
+assert '"site_va": 0x00551615' in tail_target_spec
+assert '"target_va": 0x0043DEA0' in tail_target_spec
 
 startup_dispatch_spec = runtime_root_spec("0x00551640")
 assert '"host_va": 0x005394D4' in startup_dispatch_spec
@@ -304,7 +309,7 @@ assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
 assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=32 zero_todo=32" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=33 zero_todo=33" in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
