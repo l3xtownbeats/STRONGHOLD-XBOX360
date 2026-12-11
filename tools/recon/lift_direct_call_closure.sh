@@ -1074,18 +1074,7 @@ runtime_dispatch_root_specs = {
             "mnemonic": "jmp",
             "target_va": 0x0043DEA0,
         },
-        "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
-            "bytes": "ffd0",
-            "mnemonic": "call",
-            "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
-            "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
-        },
-    },
+        
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
