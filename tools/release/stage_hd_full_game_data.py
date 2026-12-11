@@ -145,7 +145,10 @@ def main() -> int:
                 "Stronghold.exe is retained as Stronghold.exe.bin for the experimental PE32 loader, not claimed as a working game engine.",
                 "All HD MAP files are catalogued by the runtime; campaign-to-map relationships and unverified MAP section semantics are not inferred.",
                 "GM1/TGX/MAP validation does not itself prove every resource is used by gameplay.",
-                "Original audio/video payloads are preserved when present; Xbox playback support remains incomplete.",
+                "Expanded HD source inventory contains 1,933 WAV, 41 music RAW and 95 BIK files; all found files are copied unchanged.",
+                "The HD PE references 45 distinct RAW names and 221 distinct BIK names: four RAW names are absent, and the supplied BIK set is 95/221. This source gap is not filled by renaming or synthesizing assets.",
+                "A separate 21-volume HD VIDEO set contains 174 WebM/VP8 clips; it is supplementary, not a BIK replacement, and is not copied into runtime GameData.",
+                "Xbox Miles RAW/WAV and Bink audio/video playback support remains incomplete and unverified.",
                 "No Stronghold 2001 or Definitive Edition resources are substituted into this HD tree.",
             ],
         }
