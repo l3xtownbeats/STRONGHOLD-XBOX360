@@ -33,3 +33,16 @@ Staging and hashing source files does not connect every subsystem to the game lo
 The public workflow checks the 73 pinned owner-authorized archive volumes and README, extracts the source set only into ephemeral runner storage, and removes the extracted payloads before the job ends. No proprietary source archives or staged GameData are uploaded as public Actions artifacts.
 
 The JTAG GameData release remains private-source-only. Stronghold 2001 and Definitive Edition data are not replacements for original HD assets. A supplemental donor resource may be considered only after format/semantic checks, conversion if required, and byte/pixel-level comparison against the appropriate HD source; original HD data remains the baseline.
+
+## Xbox 360 FATX layout compatibility
+
+The full Library archive header inventory identifies a flat `gfx` directory with **513 files**. Xbox 360 FATX allows at most **240 directory entries** per folder, so filename aliasing alone is insufficient. The current layout builder shards a flat over-limit directory into deterministic subfolders (for the HD `gfx` set: `g0001`, `g0002`, `g0003`) with no more than 240 files in each. The `gm` and `maps` source folders contain 180 and 179 files respectively and remain unsharded.
+
+The path map is now version 3. Each TSV row contains the original CP1251 logical path, ASCII physical FATX path, and original file size. The runtime maps normal file opens to physical locations and virtualizes `FindFirstFileA/FindNextFileA` for a sharded directory, returning the original logical filenames and sizes rather than exposing generated shard-folder names. The mapping table is capped at 64 KiB and the builder rejects a layout whose calculated physical directory entry count exceeds 240.
+
+This is covered by:
+- Python regression with 513 synthetic TGX files; expected shard sizes **240 / 240 / 33**, byte-identical copies and 3-column mapping rows.
+- C regression for CP1251 lookup, reverse mapping, logical directory enumeration, shard identification and size parsing.
+- JTAG release packaging assertions for manifest v3, the 240-entry directory limit, and the 64-KiB table cap.
+
+The full Library archive itself has only been header-inventoried in this runtime; a complete extraction and full-content FATX staging run against all 918 Library files has not yet been performed. The repository's public archive subset CI can prove only the partial source set described above.
