@@ -37,6 +37,7 @@
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
 #include "map_directory.h"
+#include "map_catalog.h"
 #include "map_world.h"
 #include "map_gm1_crosswalk.h"
 #include "map_gm1_draw_list.h"
@@ -105,12 +106,20 @@ typedef struct {
 
 static StrongholdTextureBudget runtime_texture_budget;
 static StrongholdMapGm1Catalog runtime_gm1_catalog;
+static StrongholdMapCatalog runtime_hd_map_catalog;
+static bool runtime_hd_map_catalog_ready;
+static uint32_t runtime_selected_map_index;
+static bool runtime_hd_map_browser_open;
 static StrongholdMapGm1SceneStore runtime_map_gm1_scene;
 static StrongholdLocaleRuntime runtime_ru_locale;
 static StrongholdMissionTextRuntime runtime_ru_missions;
 static char runtime_ru_menu_line[256] = "РУССКОЕ МЕНЮ: каталог не загружен";
 static char runtime_ru_mission_line[256] = "МИССИЯ 1: текст недоступен";
 static char runtime_ru_mission_hint_line[256] = "ПОДСКАЗКА 1: недоступна";
+static StrongholdCampaignKind runtime_selected_campaign = STRONGHOLD_CAMPAIGN_MILITARY;
+static uint32_t runtime_selected_mission = 1u;
+static bool runtime_map_browser_lb_was_down;
+static bool runtime_map_browser_rb_was_down;
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 static StrongholdPe32Bootstrap runtime_full_closure_bootstrap;
@@ -573,6 +582,38 @@ static void log_full_closure_guest_context(
         "FULL_CLOSURE_CRT_ONEXIT_TABLE begin=0x%08X/%u end=0x%08X/%u",
         (unsigned)onexit_begin, (unsigned)onexit_begin_read,
         (unsigned)onexit_end, (unsigned)onexit_end_read);
+    const uint64_t onexit_span =
+        onexit_end_read && onexit_end >= onexit_begin
+            ? (uint64_t)onexit_end - (uint64_t)onexit_begin
+            : UINT64_MAX;
+    if (onexit_begin_read && onexit_end_read && onexit_begin != 0u &&
+        onexit_end >= onexit_begin && onexit_span <= 1024u &&
+        (onexit_span & 3u) == 0u) {
+        const uint32_t onexit_count = (uint32_t)(onexit_span / 4u);
+        for (uint32_t i = 0u; i < onexit_count; ++i) {
+            uint32_t target = 0u;
+            const uint32_t entry_va = (uint32_t)(
+                (uint64_t)onexit_begin + (uint64_t)i * sizeof(uint32_t));
+            if (!stronghold_guest_read32(memory, entry_va, &target)) {
+                xsdk_log_write(
+                    "FULL_CLOSURE_CRT_ONEXIT_ENTRY unreadable index=%u slot=0x%08X",
+                    (unsigned)i, (unsigned)entry_va);
+                break;
+            }
+            if (target != 0u) {
+                xsdk_log_write(
+                    "FULL_CLOSURE_CRT_ONEXIT_ENTRY index=%u slot=0x%08X target=0x%08X",
+                    (unsigned)i, (unsigned)entry_va, (unsigned)target);
+            }
+        }
+    } else {
+        xsdk_log_write(
+            "FULL_CLOSURE_CRT_ONEXIT_ENTRY dump_skipped begin_read=%u end_read=%u "
+            "begin=0x%08X end=0x%08X span=%llu",
+            (unsigned)onexit_begin_read, (unsigned)onexit_end_read,
+            (unsigned)onexit_begin, (unsigned)onexit_end,
+            (unsigned long long)onexit_span);
+    }
     for (uint32_t init_index = 0u; init_index < 7u; ++init_index) {
         uint32_t init_target = 0u;
         const uint32_t init_va =
@@ -1633,6 +1674,77 @@ static void close_experimental_full_closure_pe_boot(void)
 }
 #endif
 
+static uint32_t selected_campaign_mission_count(void)
+{
+    return runtime_selected_campaign == STRONGHOLD_CAMPAIGN_MILITARY ? 21u : 5u;
+}
+
+static void refresh_selected_campaign_text(void)
+{
+    if (!runtime_ru_locale.open)
+        return;
+    const char *const campaign_name =
+        runtime_selected_campaign == STRONGHOLD_CAMPAIGN_MILITARY
+            ? "ВОЕННАЯ" : "ЭКОНОМИЧЕСКАЯ";
+    const uint32_t mission_count = selected_campaign_mission_count();
+    char brief[192] = "";
+    char hint[192] = "";
+    const bool brief_found = stronghold_campaign_text_get_utf8(
+        &runtime_ru_locale, runtime_selected_campaign, runtime_selected_mission,
+        STRONGHOLD_CAMPAIGN_TEXT_BRIEF, 0u, brief, sizeof(brief), NULL);
+    const bool hint_found = stronghold_campaign_text_get_utf8(
+        &runtime_ru_locale, runtime_selected_campaign, runtime_selected_mission,
+        STRONGHOLD_CAMPAIGN_TEXT_HINTS, 0u, hint, sizeof(hint), NULL);
+    if (brief_found) {
+        (void)snprintf(runtime_ru_mission_line, sizeof(runtime_ru_mission_line),
+            "%s %u/%u: %s", campaign_name,
+            (unsigned)runtime_selected_mission, (unsigned)mission_count, brief);
+    } else {
+        (void)snprintf(runtime_ru_mission_line, sizeof(runtime_ru_mission_line),
+            "%s %u/%u: ТЕКСТ НЕДОСТУПЕН", campaign_name,
+            (unsigned)runtime_selected_mission, (unsigned)mission_count);
+    }
+    if (hint_found) {
+        (void)snprintf(runtime_ru_mission_hint_line, sizeof(runtime_ru_mission_hint_line),
+            "ПОДСКАЗКА: %s", hint);
+    } else {
+        (void)snprintf(runtime_ru_mission_hint_line, sizeof(runtime_ru_mission_hint_line),
+            "ПОДСКАЗКА: НЕДОСТУПНА");
+    }
+}
+
+static void select_campaign_kind(StrongholdCampaignKind campaign)
+{
+    if (campaign != STRONGHOLD_CAMPAIGN_MILITARY &&
+        campaign != STRONGHOLD_CAMPAIGN_ECONOMIC)
+        return;
+    runtime_selected_campaign = campaign;
+    const uint32_t count = selected_campaign_mission_count();
+    if (runtime_selected_mission > count)
+        runtime_selected_mission = count;
+    refresh_selected_campaign_text();
+    xsdk_log_write(
+        "HD_CAMPAIGN_TEXT_SELECT campaign=%s mission=%u/%u map_binding=NOT_INFERRED",
+        campaign == STRONGHOLD_CAMPAIGN_MILITARY ? "MILITARY" : "ECONOMIC",
+        (unsigned)runtime_selected_mission, (unsigned)count);
+}
+
+static void step_campaign_mission(int direction)
+{
+    const uint32_t count = selected_campaign_mission_count();
+    if (direction < 0)
+        runtime_selected_mission = runtime_selected_mission <= 1u
+            ? count : runtime_selected_mission - 1u;
+    else if (direction > 0)
+        runtime_selected_mission = runtime_selected_mission >= count
+            ? 1u : runtime_selected_mission + 1u;
+    refresh_selected_campaign_text();
+    xsdk_log_write(
+        "HD_CAMPAIGN_TEXT_SELECT campaign=%s mission=%u/%u map_binding=NOT_INFERRED",
+        runtime_selected_campaign == STRONGHOLD_CAMPAIGN_MILITARY ? "MILITARY" : "ECONOMIC",
+        (unsigned)runtime_selected_mission, (unsigned)count);
+}
+
 static bool load_russian_text_runtime(void)
 {
     size_t tex_bytes = 0u;
@@ -1702,36 +1814,7 @@ static bool load_russian_text_runtime(void)
         }
     }
 
-    if (runtime_ru_locale.open) {
-        char brief[192];
-        if (stronghold_campaign_text_get_utf8(
-                &runtime_ru_locale,
-                STRONGHOLD_CAMPAIGN_MILITARY,
-                1u,
-                STRONGHOLD_CAMPAIGN_TEXT_BRIEF,
-                0u,
-                brief,
-                sizeof(brief),
-                NULL)) {
-            (void)snprintf(runtime_ru_mission_line,
-                           sizeof(runtime_ru_mission_line),
-                           "МИССИЯ 1: %s", brief);
-        }
-        char hint[192];
-        if (stronghold_campaign_text_get_utf8(
-                &runtime_ru_locale,
-                STRONGHOLD_CAMPAIGN_MILITARY,
-                1u,
-                STRONGHOLD_CAMPAIGN_TEXT_HINTS,
-                0u,
-                hint,
-                sizeof(hint),
-                NULL)) {
-            (void)snprintf(runtime_ru_mission_hint_line,
-                           sizeof(runtime_ru_mission_hint_line),
-                           "ПОДСКАЗКА 1: %s", hint);
-        }
-    }
+    refresh_selected_campaign_text();
 
     xsdk_log_write(
         "RU_TEX_RUNTIME=%s records=%u cyrillic=%u menu_keys=%u/5",
@@ -1855,10 +1938,26 @@ static void build_overlay(
     append_overlay_text(buffer, buffer_size, runtime_ru_menu_line);
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_line);
-#if defined(STRONGHOLD_MISSION1_BOOT)
+    append_overlay_text(buffer, buffer_size, "\n");
+    if (runtime_hd_map_catalog_ready) {
+        const StrongholdMapCatalogEntry *const selected =
+            stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+        char map_line[160];
+        (void)snprintf(map_line, sizeof(map_line), "HD MAP CATALOG: %u maps | %s",
+            (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+            selected != NULL ? selected->filename : "(none)");
+        append_overlay_text(buffer, buffer_size, map_line);
+    } else {
+        append_overlay_text(buffer, buffer_size, "HD MAP CATALOG: unavailable");
+    }
+    if (runtime_hd_map_browser_open) {
+        append_overlay_text(buffer, buffer_size,
+            "\nMAP: LEFT/RIGHT PREV/NEXT | MISSION TEXT: UP/DOWN | LB MILITARY | RB ECONOMIC | B CLOSE");
+    }
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_hint_line);
-    append_overlay_text(buffer, buffer_size, "\nМИССИЯ 1 BOOT: MAP WORLD + NATIVE LOOP");
+    append_overlay_text(buffer, buffer_size, "\nHD CONTENT BOOT: ORIGINAL MAP CATALOG + NATIVE LOOP");
 #endif
 }
 
@@ -2475,50 +2574,76 @@ static bool load_map_preview(
     return uploaded;
 }
 
-#if !defined(STRONGHOLD_MISSION1_BOOT)
-static bool try_map_preview_path(const char *path, void *context)
-{
-    StrongholdMapPreviewLoadContext *load =
-        (StrongholdMapPreviewLoadContext *)context;
-    if (load == NULL || load->image == NULL)
-        return false;
-    return load_map_preview(
-        path, load->image, load->world, load->world_storage);
-}
-#endif
+typedef struct {
+    StrongholdMapCatalog *catalog;
+    bool failed;
+} StrongholdMapCatalogCollectContext;
 
+static bool collect_hd_map_path(const char *path, void *opaque)
+{
+    StrongholdMapCatalogCollectContext *const context =
+        (StrongholdMapCatalogCollectContext *)opaque;
+    if (context == NULL || context->catalog == NULL || path == NULL)
+        return false;
+    if (!stronghold_map_catalog_add(context->catalog, path))
+        context->failed = true;
+    /* Return false to continue enumeration; true would stop after one map. */
+    return false;
+}
+
+static bool ensure_hd_map_catalog(void)
+{
+    if (runtime_hd_map_catalog_ready)
+        return true;
+
+    stronghold_map_catalog_init(&runtime_hd_map_catalog);
+    StrongholdMapCatalogCollectContext context = {
+        .catalog = &runtime_hd_map_catalog,
+        .failed = false
+    };
+    /* The visitor intentionally returns false for every entry so every HD
+     * MAP is collected, not just the first file found by NtQueryDirectoryFile. */
+    (void)stronghold_platform_visit_maps(collect_hd_map_path, &context);
+    if (context.failed ||
+        !stronghold_map_catalog_finalize(&runtime_hd_map_catalog)) {
+        xsdk_log_write(
+            "HD_MAP_CATALOG=UNAVAILABLE collected=%u failed=%u",
+            (unsigned)runtime_hd_map_catalog.count, (unsigned)context.failed);
+        return false;
+    }
+
+    runtime_selected_map_index =
+        stronghold_map_catalog_find_filename(&runtime_hd_map_catalog, "mission1.map");
+    if (runtime_selected_map_index == UINT32_MAX)
+        runtime_selected_map_index = 0u;
+    runtime_hd_map_catalog_ready = true;
+    const StrongholdMapCatalogEntry *const selected =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+    xsdk_log_write(
+        "HD_MAP_CATALOG=READY maps=%u initial=%s campaign_mapping=NOT_INFERRED",
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+        selected != NULL ? selected->filename : "(none)");
+    return selected != NULL;
+}
 
 static bool load_first_map_preview(
     StrongholdImage *image,
     StrongholdMapWorld *world,
     uint8_t **world_storage)
 {
-    if (image == NULL)
+    if (image == NULL || !ensure_hd_map_catalog())
         return false;
-#if defined(STRONGHOLD_MISSION1_BOOT)
-    StrongholdMapPreviewLoadContext load = {
-        .image = image,
-        .world = world,
-        .world_storage = world_storage
-    };
-    if (load_map_preview(
-            "game:/GameData/maps/mission1.map",
-            load.image, load.world, load.world_storage)) {
-        xsdk_log_write(
-            "MISSION1_MAP_BOOT=READY path=game:/GameData/maps/mission1.map");
-        return true;
-    }
+    const StrongholdMapCatalogEntry *const selected =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+    if (selected == NULL)
+        return false;
+    const bool loaded = load_map_preview(
+        selected->path, image, world, world_storage);
     xsdk_log_write(
-        "MISSION1_MAP_BOOT=FAIL path=game:/GameData/maps/mission1.map");
-    return false;
-#else
-    StrongholdMapPreviewLoadContext load = {
-        .image = image,
-        .world = world,
-        .world_storage = world_storage
-    };
-    return stronghold_platform_visit_maps(try_map_preview_path, &load);
-#endif
+        "HD_MAP_BOOT=%s path=%s inventory=%u",
+        loaded ? "READY" : "FAIL", selected->path,
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog));
+    return loaded;
 }
 
 static uint64_t runtime_time_us(void)
@@ -3071,6 +3196,61 @@ static void release_image(StrongholdImage *image)
     }
 }
 
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
+static bool switch_hd_map_catalog_preview(
+    uint32_t next_index,
+    StrongholdImage *image,
+    StrongholdMapGpuMesh *gpu,
+    bool *gpu_ready,
+    uint32_t screen_width,
+    uint32_t screen_height)
+{
+    if (image == NULL || gpu == NULL || gpu_ready == NULL ||
+        !runtime_hd_map_catalog_ready)
+        return false;
+    const StrongholdMapCatalogEntry *const entry =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, next_index);
+    if (entry == NULL)
+        return false;
+    if (next_index == runtime_selected_map_index)
+        return true;
+
+    /* Load and validate the candidate before releasing the currently visible map. */
+    StrongholdImage replacement = {0};
+    if (!load_map_preview(entry->path, &replacement, NULL, NULL)) {
+        release_image(&replacement);
+        xsdk_log_write("HD_MAP_SELECT=LOAD_FAILED path=%s", entry->path);
+        return false;
+    }
+    const NTSTATUS fence_status = xsdk_gpu_wait(
+        xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+    if (!NT_SUCCESS(fence_status)) {
+        release_image(&replacement);
+        xsdk_log_write(
+            "HD_MAP_SELECT=FENCE_FAILED path=%s status=0x%08X",
+            entry->path, (unsigned)fence_status);
+        return false;
+    }
+
+    if (*gpu_ready) {
+        stronghold_map_gpu_destroy(gpu);
+        *gpu_ready = false;
+    }
+    release_image(image);
+    *image = replacement;
+    *gpu_ready = init_map_preview_mesh(
+        gpu, image, screen_width, screen_height);
+    runtime_selected_map_index = next_index;
+    xsdk_log_write(
+        "HD_MAP_SELECT=READY index=%u/%u file=%s preview_mesh=%u",
+        (unsigned)(next_index + 1u),
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+        entry->filename, (unsigned)*gpu_ready);
+    return true;
+}
+#endif
+
+
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 static bool runtime_full_closure_poll_guest_frame(
     TgxRenderer *renderer,
@@ -3535,7 +3715,7 @@ int main(void)
             fixture_ready ? "READY" : "FAILED");
     }
 #else
-#if defined(STRONGHOLD_MISSION1_BOOT)
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     /* Mission 1 is the primary boot target. Startup artwork is retained only
      * as a fallback if the mission MAP is unavailable. */
     (void)audit_runtime_gm1_registry();
@@ -3627,11 +3807,11 @@ int main(void)
     }
 
     (void)load_russian_text_runtime();
-#if defined(STRONGHOLD_MISSION1_BOOT)
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     xsdk_log_write(
-        "MISSION1_BOOT: campaign=MILITARY mission=1 map=mission1.map");
-    xsdk_log_write(
-        "MISSION1_BOOT: map_world=%s",
+        "HD_CONTENT_BOOT: maps=%u selected=%u map_world=%s",
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+        (unsigned)runtime_selected_map_index,
         runtime_map_world.loaded ? "READY" : "UNAVAILABLE");
 #endif
 
@@ -3686,7 +3866,7 @@ int main(void)
     bool show_map_preview = map_preview_image.loaded;
     bool show_baked_atlas = false;
 #else
-#if defined(STRONGHOLD_MISSION1_BOOT)
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     bool show_map_preview = map_preview_image.loaded;
     bool show_baked_atlas = false;
 #else
@@ -3909,15 +4089,60 @@ int main(void)
                 &v6_commands, &v6_gamepad, v6_input_frame, 0u,
                 &v6_sample, &v6_output);
 
+            runtime_hd_map_browser_open =
+                v6_output.context == STRONGHOLD_PAD_CONTEXT_MAP;
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
+            if (runtime_hd_map_browser_open && runtime_hd_map_catalog_ready) {
+                const uint32_t map_count =
+                    stronghold_map_catalog_count(&runtime_hd_map_catalog);
+                uint32_t next_map_index = runtime_selected_map_index;
+                if (map_count != 0u) {
+                    if ((v6_output.actions & STRONGHOLD_ACTION_MENU_LEFT) != 0u) {
+                        next_map_index = runtime_selected_map_index == 0u
+                            ? map_count - 1u : runtime_selected_map_index - 1u;
+                    } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_RIGHT) != 0u) {
+                        next_map_index = (runtime_selected_map_index + 1u) % map_count;
+                    } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_UP) != 0u) {
+                        step_campaign_mission(-1);
+                    } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_DOWN) != 0u) {
+                        step_campaign_mission(1);
+                    }
+                    const bool lb_down = (v6_raw_buttons & 0x0100u) != 0u;
+                    const bool rb_down = (v6_raw_buttons & 0x0200u) != 0u;
+                    const bool lb_pressed = lb_down && !runtime_map_browser_lb_was_down;
+                    const bool rb_pressed = rb_down && !runtime_map_browser_rb_was_down;
+                    runtime_map_browser_lb_was_down = lb_down;
+                    runtime_map_browser_rb_was_down = rb_down;
+                    if (lb_pressed)
+                        select_campaign_kind(STRONGHOLD_CAMPAIGN_MILITARY);
+                    else if (rb_pressed)
+                        select_campaign_kind(STRONGHOLD_CAMPAIGN_ECONOMIC);
+                    if (next_map_index != runtime_selected_map_index &&
+                        switch_hd_map_catalog_preview(
+                            next_map_index, &map_preview_image,
+                            &map_preview_gpu, &map_preview_gpu_ready,
+                            width, height)) {
+                        camera_state.x = 0;
+                        camera_state.y = 0;
+                    }
+                }
+            }
+#endif
+
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
             if (runtime_full_closure_bootstrap_ready &&
                 __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u &&
                 __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) == 0u) {
                 StrongholdWin32HleContext *const guest =
                     &runtime_full_closure_bootstrap.runtime.context;
-                if (stronghold_gamepad_win32_apply(
-                        guest, &v6_sample, &v6_gamepad, &v6_output))
+                if (v6_output.context == STRONGHOLD_PAD_CONTEXT_MAP) {
+                    if (guest_host_input_active)
+                        (void)stronghold_gamepad_win32_release(guest);
+                    guest_host_input_active = false;
+                } else if (stronghold_gamepad_win32_apply(
+                        guest, &v6_sample, &v6_gamepad, &v6_output)) {
                     guest_host_input_active = true;
+                }
             }
 #endif
 

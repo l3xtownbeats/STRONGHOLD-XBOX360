@@ -54,6 +54,12 @@ on:
       - "xbox360/tgx_decode.c"
       - "xbox360/tgx_decode.h"
       - "xbox360/tests/test_tgx_decode_palette.c"
+      - "xbox360/map_catalog.c"
+      - "xbox360/map_catalog.h"
+      - "xbox360/tests/test_map_catalog.c"
+      - "tools/release/stage_hd_full_game_data.py"
+      - "tools/release/verify_hd_game_data_manifest.py"
+      - "tools/tests/test_stage_hd_full_game_data.py"
   workflow_dispatch:
 
 permissions:
@@ -321,6 +327,11 @@ jobs:
             -o /tmp/test_xenia_headless_present_fast
           /tmp/test_xenia_headless_present_fast
           python3 tools/tests/test_tgx_shader_layout.py
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_catalog.c xbox360/tests/test_map_catalog.c \
+            -o /tmp/test_map_catalog_fast
+          /tmp/test_map_catalog_fast
+          python3 -m unittest tools.tests.test_stage_hd_full_game_data -v
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/map_tiles.c xbox360/map_graph_builder.c xbox360/graph_pathfinder.c \
             xbox360/tests/test_map_graph_builder.c -o /tmp/test_map_graph_builder_fast

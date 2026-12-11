@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -693,6 +693,88 @@ runtime_dispatch_root_specs = {
             "pointer_load_bytes": "ffd6",
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "esi",
+        },
+    },
+
+    # Run 48680318081: TLS GetValue returned this verified adjustor thunk in EAX;
+    # CALL EAX at 0x0053EDB6 dispatched here and stopped with 0xE0000003.
+    # The exact PE bytes move ECX to 0x015C0DF8 and tail-jump to the already
+    # lifted common adjustor target 0x0045C4A0.
+    0x005516C0: {
+        "instructions": [
+            (0x005516C0, "b9f80d5c01", "mov"),
+            (0x005516C5, "e9d6adf0ff", "jmp"),
+        ],
+        "bytes": "b9f80d5c01e9d6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516C0,
+            "site_va": 0x005516C5,
+            "bytes": "e9d6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Run 48685719959: the Xenia dispatch trace transferred from guest VA
+    # 0x0053EDFE to this exact PE function start and stopped with 0xE0000003.
+    # The byte-verified thunk moves ECX=0x00AE6EE0 and jumps to 0x0045C4A0.
+    0x005516B0: {
+        "instructions": [
+            (0x005516B0, "b9e06eae00", "mov"),
+            (0x005516B5, "e9e6adf0ff", "jmp"),
+        ],
+        "bytes": "b9e06eae00e9e6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516B0,
+            "site_va": 0x005516B5,
+            "bytes": "e9e6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
+    # Run 48689021863: the next TLS-returned callback thunk after 0x005516B0.
+    # Exact PE32 bytes: MOV ECX,0x00A1A938; JMP to the lifted adjustor helper.
+    0x005516A0: {
+        "instructions": [
+            (0x005516A0, "b938a9a100", "mov"),
+            (0x005516A5, "e9f6adf0ff", "jmp"),
+        ],
+        "bytes": "b938a9a100e9f6adf0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005516A0,
+            "site_va": 0x005516A5,
+            "bytes": "e9f6adf0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
+    # Run 48690181645: next callback reached after the 0x005516A0 thunk.
+    # Exact HD PE32 bytes: MOV ECX,0x00889BF0; JMP to the lifted adjustor helper.
+    0x00551690: {
+        "instructions": [
+            (0x00551690, "b9f09b8800", "mov"),
+            (0x00551695, "e906aef0ff", "jmp"),
+        ],
+        "bytes": "b9f09b8800e906aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551690,
+            "site_va": 0x00551695,
+            "bytes": "e906aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
         },
     },
 }
@@ -1389,6 +1471,30 @@ report = {
                 "branch_bytes": "e9a6adf0ff",
                 "derived_target_va": "0x0045C4A0",
                 "classification": "PE32 adjustor thunk 0x005516F0 moves ECX=0x0092D800 and JMPs to the already zero-TODO-lifted function 0x0045C4A0"
+            },
+            {
+                "workflow_run_id": 48685719959,
+                "source_commit": "466eb6ed09ef1cf7f3317b8f79efe2a8ff0aac93",
+                "caller_guest_va": "0x0053EDFE",
+                "dispatch_fault_target": "0x005516B0",
+                "exception_code": "0xE0000003",
+                "classification": "Xenia full-closure dispatch trace: control transferred from guest VA 0x0053EDFE to byte-verified PE function start 0x005516B0"
+            },
+            {
+                "workflow_run_id": 48689021863,
+                "source_commit": "94a1685cf4476253a1d9f18a1c60f7fc6ee3f7cd",
+                "caller_guest_va": "0x0053EDFE",
+                "dispatch_fault_target": "0x005516A0",
+                "exception_code": "0xE0000003",
+                "classification": "Xenia full-closure dispatch trace: the TLS-returned callback chain reached the exact PE function start 0x005516A0"
+            },
+            {
+                "workflow_run_id": 48690181645,
+                "source_commit": "b7ee370401acbc08ae734eb9720e991c771480f1",
+                "caller_guest_va": "0x0053EDFE",
+                "dispatch_fault_target": "0x00551690",
+                "exception_code": "0xE0000003",
+                "classification": "Xenia full-closure dispatch trace: the on-exit callback cursor reached the exact PE function start 0x00551690"
             }
         ]
     },
