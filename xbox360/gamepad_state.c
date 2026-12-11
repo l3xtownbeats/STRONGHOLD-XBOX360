@@ -3,9 +3,6 @@
 #include <stddef.h>
 #define LEFT_DEADZONE_RAW 2621u
 #define RIGHT_DEADZONE_RAW 3932u
-#define PAD_V_FINE 240u
-#define PAD_V_FAST 1800u
-#define PAD_SNAP_MULT 3u
 #define AXIS_Q 1000
 static uint32_t isqrt_u64(uint64_t value)
 {
@@ -123,6 +120,7 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     const int32_t ly = -shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
     const int32_t rx_raw = sample->right_x;
     const int32_t ry_raw = sample->right_y;
+    (void)consume_right_y_for_zoom; /* RS-Y is pointer motion in the final layout. */
     const uint64_t right_mag2 =
         (uint64_t)((int64_t)rx_raw * rx_raw) +
         (uint64_t)((int64_t)ry_raw * ry_raw);
@@ -131,9 +129,9 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     const uint32_t precision_limit = (32767u * 35u) / 100u;
     int32_t cursor_velocity_fp = 0;
     if (right_magnitude > cursor_deadzone) {
-        const int32_t fine_velocity_fp = (int32_t)(((int64_t)240 * 65536) / 60);
+        const int32_t fine_velocity_fp = (int32_t)(((int64_t)PAD_V_FINE * 65536) / 60);
         const int32_t configured_fast_fp = cursor_speed_fp;
-        const int32_t fast_limit_fp = (int32_t)(((int64_t)1800 * 65536) / 60);
+        const int32_t fast_limit_fp = (int32_t)(((int64_t)PAD_V_FAST * 65536) / 60);
         const int32_t fast_velocity_fp =
             configured_fast_fp > 0 && configured_fast_fp < fast_limit_fp
                 ? configured_fast_fp : fast_limit_fp;
@@ -149,7 +147,7 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
                 (32767u - precision_limit));
         }
         if ((state->held & STRONGHOLD_PAD_LB) != 0u)
-            cursor_velocity_fp *= 3; /* PAD_SNAP_MULT / PRO fast hold */
+            cursor_velocity_fp *= PAD_SNAP_MULT; /* PRO fast-hold multiplier */
     }
     const int32_t cursor_direction_x = right_magnitude > cursor_deadzone
         ? (int32_t)(((int64_t)rx_raw * AXIS_Q) / right_magnitude) : 0;
