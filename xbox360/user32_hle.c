@@ -1298,6 +1298,17 @@ void stronghold_user32_hle_set_host_mouse_state(
     int32_t y,
     uint32_t buttons)
 {
+    stronghold_user32_hle_set_host_mouse_state_ex(
+        context, x, y, buttons, false);
+}
+
+void stronghold_user32_hle_set_host_mouse_state_ex(
+    StrongholdWin32HleContext *context,
+    int32_t x,
+    int32_t y,
+    uint32_t buttons,
+    bool left_double_click)
+{
     if (context == NULL)
         return;
     buttons &= 3u;
@@ -1319,7 +1330,8 @@ void stronghold_user32_hle_set_host_mouse_state(
     if (((old_buttons ^ buttons) & 1u) != 0u)
         (void)queue_message(
             context, hwnd, (buttons & 1u) != 0u
-                ? UINT32_C(0x0201) : UINT32_C(0x0202),
+                ? (left_double_click ? UINT32_C(0x0203) : UINT32_C(0x0201))
+                : UINT32_C(0x0202),
             buttons, packed_xy);
     if (((old_buttons ^ buttons) & 2u) != 0u)
         (void)queue_message(
