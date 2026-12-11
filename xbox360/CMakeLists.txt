@@ -52,6 +52,7 @@ set(STRONGHOLD_SOURCES
   map_gm1_terrain_atlas.c
   baked_atlas_pages.c
   map_decode.c
+  map_catalog.c
   map_directory.c
   map_tiles.c
   map_world.c
@@ -158,7 +159,7 @@ stronghold_enable_experimental_startup_abi(StrongholdHD)
 set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD" C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_definitions(StrongholdHD PRIVATE
   STRONGHOLD_XSDK_TARGET=1
-  STRONGHOLD_MISSION1_BOOT=1
+  STRONGHOLD_FULL_CONTENT_BOOT=1
   STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW=1
 )
 if(STRONGHOLD_HAS_GENERATED_STARTUP_SLICE)
