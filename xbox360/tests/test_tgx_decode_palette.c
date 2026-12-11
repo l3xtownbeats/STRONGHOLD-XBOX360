@@ -33,7 +33,7 @@ int main(void)
      * newline, then a valid legacy pixel beyond the one-row canvas (clipped)
      */
     static const uint8_t encoded[] = {
-        4u, 0u, 0u, 0u, 1u, 0u, 0u, 0u,
+        5u, 0u, 0u, 0u, 1u, 0u, 0u, 0u,
         0x00u, 3u,
         0x41u, 255u,
         0x60u, 7u,
