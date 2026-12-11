@@ -119,6 +119,8 @@ static void test_native_pause_key_and_control_groups(void)
     uint8_t arena[0x10000] = {0};
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext guest;
+    StrongholdGamepadWin32AdapterState adapter;
+    stronghold_gamepad_win32_adapter_init(&adapter);
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&guest, &memory));
@@ -200,6 +202,8 @@ static void test_left_trigger_plus_a_is_native_shift_selection(void)
     uint8_t arena[0x10000] = {0};
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext guest;
+    StrongholdGamepadWin32AdapterState adapter;
+    stronghold_gamepad_win32_adapter_init(&adapter);
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&guest, &memory));
@@ -230,6 +234,8 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
     uint8_t arena[0x10000] = {0};
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext guest;
+    StrongholdGamepadWin32AdapterState adapter;
+    stronghold_gamepad_win32_adapter_init(&adapter);
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&guest, &memory));
@@ -329,6 +335,8 @@ int main(void)
         uint8_t arena[0x10000] = {0};
         StrongholdGuestMemory memory;
         StrongholdWin32HleContext guest;
+        StrongholdGamepadWin32AdapterState adapter;
+        stronghold_gamepad_win32_adapter_init(&adapter);
         assert(stronghold_guest_memory_init(
             &memory, arena, 0x00400000u, sizeof(arena)));
         assert(stronghold_win32_hle_context_init(&guest, &memory));
