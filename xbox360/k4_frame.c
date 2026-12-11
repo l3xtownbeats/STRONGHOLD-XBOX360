@@ -239,7 +239,7 @@ static void k4_update_controller(uint32_t width, uint32_t height)
     const int32_t camera_speed_fp =
         menu_context ? 0 :
         (camera_boost ? (3 * 65536 * 13) / 10 : 3 * 65536);
-    const int32_t cursor_speed_fp = menu_context ? 0 :
+    const int32_t cursor_speed_fp =
         (int32_t)(((int64_t)PAD_V_FAST * 65536) / 60);
     stronghold_gamepad_update_masked(
         &controller_state, &sample, width, height,
