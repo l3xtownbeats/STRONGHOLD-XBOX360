@@ -16,7 +16,7 @@ class HdGameDataInventoryTests(unittest.TestCase):
     def test_confirms_byte_identical_original_maps_gm1_tgx_and_pe_image(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            source = root / "App_Executables"
+            source = root / "Stronghold HD"
             data = root / "GameData"
             (source / "maps").mkdir(parents=True)
             (source / "gm").mkdir()
@@ -44,7 +44,7 @@ class HdGameDataInventoryTests(unittest.TestCase):
     def test_detects_missing_or_modified_core_asset(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            source = root / "App_Executables"
+            source = root / "Stronghold HD"
             data = root / "GameData"
             (source / "maps").mkdir(parents=True)
             (source / "gm").mkdir()

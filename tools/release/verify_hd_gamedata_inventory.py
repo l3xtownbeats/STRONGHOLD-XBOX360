@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify byte-preserving staging of the original Stronghold HD App_Executables tree."""
+"""Verify byte-preserving staging of the original Stronghold HD Stronghold HD source root tree."""
 from __future__ import annotations
 
 import argparse
@@ -28,26 +28,26 @@ def is_pc_executable(path: Path) -> bool:
 
 
 def audit_gamedata(
-    source_app: Path,
+    source_root: Path,
     data_root: Path,
     *,
     exe_bytes: int = HD_EXE_BYTES,
     exe_sha256: str = HD_EXE_SHA256,
 ) -> dict[str, Any]:
     print("HD_GAMEDATA_AUDIT_STAGE=BEGIN", flush=True)
-    print(f"HD_GAMEDATA_SOURCE_PRESENT={source_app.exists()} DATA_PRESENT={data_root.exists()}", flush=True)
-    source = source_app.resolve(strict=True)
+    print(f"HD_GAMEDATA_SOURCE_PRESENT={source_root.exists()} DATA_PRESENT={data_root.exists()}", flush=True)
+    source = source_root.resolve(strict=True)
     target = data_root.resolve(strict=True)
     print(f"HD_GAMEDATA_ROOTS source={source.name} target={target.name}", flush=True)
     if not source.is_dir() or not target.is_dir():
-        raise ValueError("source App_Executables and GameData must both be directories")
+        raise ValueError("source Stronghold HD root and GameData must both be directories")
     if source == target or source in target.parents or target in source.parents:
-        raise ValueError("source App_Executables and GameData must be disjoint")
+        raise ValueError("source Stronghold HD root and GameData must be disjoint")
 
     all_source = sorted(source.rglob("*"), key=lambda path: path.as_posix().casefold())
     symlinks = [path for path in all_source if path.is_symlink()]
     if symlinks:
-        raise ValueError(f"source App_Executables contains symlink: {symlinks[0]}")
+        raise ValueError(f"source Stronghold HD root contains symlink: {symlinks[0]}")
     source_files = [path for path in all_source if path.is_file()]
     print(f"HD_GAMEDATA_SOURCE_SCAN files={len(source_files)} symlinks={len(symlinks)}", flush=True)
     original_exes = [
@@ -55,7 +55,7 @@ def audit_gamedata(
         if path.name.casefold() == "stronghold.exe"
     ]
     if len(original_exes) != 1:
-        raise ValueError(f"expected exactly one Stronghold.exe in App_Executables, got {len(original_exes)}")
+        raise ValueError(f"expected exactly one Stronghold.exe in Stronghold HD source root, got {len(original_exes)}")
     original_exe = original_exes[0]
     actual_exe_bytes = original_exe.stat().st_size
     actual_exe_sha256 = sha256_file(original_exe)
@@ -64,7 +64,7 @@ def audit_gamedata(
         flush=True,
     )
     if actual_exe_bytes != exe_bytes or actual_exe_sha256 != exe_sha256:
-        raise ValueError("App_Executables Stronghold.exe does not match the pinned HD 1.11 PE32")
+        raise ValueError("Stronghold HD source root Stronghold.exe does not match the pinned HD 1.11 PE32")
 
     expected: dict[str, dict[str, Any]] = {}
     for path in source_files:
@@ -121,7 +121,7 @@ def audit_gamedata(
             "source_sha256": exe_sha256,
             "staged_path": "Stronghold.exe.bin",
         },
-        "source_app_root": source.name,
+        "source_root": source.name,
         "source_file_count": len(source_files),
         "excluded_pc_binary_count": sum(is_pc_executable(path) for path in source_files),
         "byte_identical_staged_asset_count": len(expected),
@@ -131,7 +131,7 @@ def audit_gamedata(
         "gm1": gm1_count,
         "tgx": tgx_count,
         "assets": [expected[key] for key in sorted(expected)],
-        "policy": "original-HD App_Executables assets copied byte-for-byte; PC executable/library modules excluded; no Stronghold 2001 or DE assets substituted",
+        "policy": "original Stronghold HD root assets copied byte-for-byte; PC executable/library modules excluded; no Stronghold 2001 or DE assets substituted",
     }
 
 
@@ -151,11 +151,11 @@ def write_manifest(data_root: Path, manifest: dict[str, Any]) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-app", type=Path, required=True)
+    parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--data-root", type=Path, required=True)
     args = parser.parse_args()
     try:
-        result = audit_gamedata(args.source_app, args.data_root)
+        result = audit_gamedata(args.source_root, args.data_root)
         manifest_path = write_manifest(args.data_root, result)
     except (OSError, KeyError, TypeError, ValueError) as error:
         parser.exit(1, f"HD_GAMEDATA_INVENTORY_FAIL: {error}\n")

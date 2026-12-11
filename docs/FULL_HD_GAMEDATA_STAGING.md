@@ -1,13 +1,13 @@
 # Complete original Stronghold HD GameData staging
 
-The private-only JTAG release workflow stages the original PC 1.11 App_Executables
+The private-only JTAG release workflow stages the original Stronghold HD 1.11 installation root
 tree into StrongholdHD/GameData byte-for-byte, excluding Windows executable/library
 modules. The original PE32 image is preserved as Stronghold.exe.bin and checked
 against its pinned size and SHA-256. It is not shipped as a second executable.
 
 ## Preserved source sets
 
-- Core App_Executables: campaign/mission data, every source MAP, GM1, TGX,
+- Core the extracted Stronghold HD root: campaign/mission data, every source MAP, GM1, TGX,
   interface/font assets, help, stronghold.mlb, and sh.tex.
 - HD audio/video media: 1,933 WAV, 41 RAW, 95 BIK from the CRC-tested 23-volume
   Stronghold HD archive. These are copied byte-for-byte with individual SHA-256
