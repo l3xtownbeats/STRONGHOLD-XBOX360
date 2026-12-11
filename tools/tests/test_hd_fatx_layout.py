@@ -102,16 +102,51 @@ class HdFatxLayoutTests(unittest.TestCase):
                 staged = out / "data" / row["physical_path"]
                 self.assertEqual(staged.read_bytes(), payloads[Path(row["logical_path"]).name])
 
-    def test_overfull_directory_with_subdirectories_fails_closed(self):
+    def test_overfull_directory_can_shard_files_and_keep_existing_subdirectory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base / "src"
+            crowded = root / "gfx"
+            music = crowded / "music"
+            music.mkdir(parents=True)
+            payloads = {}
+            for index in range(513):
+                name = f"asset_{index:03d}.tgx"
+                payloads[name] = f"asset-{index}".encode("ascii")
+                (crowded / name).write_bytes(payloads[name])
+            (music / "track.raw").write_bytes(b"original-raw-track")
+
+            plan = MODULE.build_plan(root)
+            by_logical = {row["logical_path"]: row for row in plan}
+            self.assertEqual(by_logical["gfx/music/track.raw"]["physical_path"], "gfx/music/track.raw")
+            self.assertEqual(
+                sorted(
+                    sum(1 for row in plan if row["directory_shard"] == shard)
+                    for shard in ("g0001", "g0002", "g0003")
+                ),
+                [33, 240, 240],
+            )
+            out = base / "staged"
+            report = MODULE.stage_tree(root, out, plan, 37, 200)
+            self.assertLessEqual(report["max_observed_directory_entries"], 240)
+            self.assertEqual(
+                (out / "data/gfx/music/track.raw").read_bytes(),
+                b"original-raw-track",
+            )
+            for row in plan:
+                if row["directory_shard"] is not None:
+                    staged = out / "data" / row["physical_path"]
+                    self.assertEqual(staged.read_bytes(), payloads[Path(row["logical_path"]).name])
+
+    def test_parent_directory_cannot_fit_existing_subdirs_and_required_shards(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "src"
-            root.mkdir()
             crowded = root / "crowded"
-            crowded.mkdir()
-            (crowded / "nested").mkdir()
+            crowded.mkdir(parents=True)
             for index in range(240):
-                (crowded / f"asset_{index:03d}.bin").write_bytes(b"x")
-            with self.assertRaisesRegex(ValueError, "unsupported recursive sharding"):
+                (crowded / f"dir_{index:03d}").mkdir()
+            (crowded / "one_file.bin").write_bytes(b"x")
+            with self.assertRaisesRegex(ValueError, "cannot be sharded"):
                 MODULE.build_plan(root)
 
     def test_unsupported_directory_aliases_fail_closed(self):
