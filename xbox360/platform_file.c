@@ -38,7 +38,7 @@ static bool platform_fatx_path_map_loaded;
 
 static bool platform_ascii_equal_prefix(const char *value, const char *prefix)
 {
-    while (*prefix != '\\0') {
+    while (*prefix != '\0') {
         unsigned char a = (unsigned char)*value++;
         unsigned char b = (unsigned char)*prefix++;
         if (a >= 'A' && a <= 'Z')
@@ -65,7 +65,7 @@ static bool platform_game_data_relative_path(
         return false;
     for (size_t i = 0u; i < length; ++i)
         relative[i] = normalized[i] == '\\' ? '/' : normalized[i];
-    relative[length] = '\\0';
+    relative[length] = '\0';
     return true;
 }
 
@@ -685,7 +685,7 @@ static bool platform_next_find_data(
                 return false;
             }
             memcpy(visible_name, physical_name, strlen(physical_name) + 1u);
-            if (state->directory_relative[0] != '\\0' &&
+            if (state->directory_relative[0] != '\0' &&
                 platform_ensure_fatx_path_map()) {
                 char physical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
                 char logical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
