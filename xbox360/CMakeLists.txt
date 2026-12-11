@@ -53,6 +53,7 @@ set(STRONGHOLD_SOURCES
   baked_atlas_pages.c
   map_decode.c
   map_directory.c
+  map_catalog.c
   map_tiles.c
   map_world.c
   map_graph_builder.c
