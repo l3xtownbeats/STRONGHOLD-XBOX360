@@ -58,6 +58,31 @@ static bool safe_relative_path(const char *path)
     return true;
 }
 
+static bool fatx_physical_path_safe(const char *path)
+{
+    static const char allowed[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+        "!#$%&'()-.@[]^_`{}~ ";
+    if (path == NULL || strlen(path) > 200u || !safe_relative_path(path))
+        return false;
+
+    const char *component = path;
+    while (*component != '\0') {
+        const char *start = component;
+        while (*component != '\0' && *component != '/' && *component != '\\') {
+            if (strchr(allowed, (unsigned char)*component) == NULL)
+                return false;
+            ++component;
+        }
+        const size_t length = (size_t)(component - start);
+        if (length == 0u || length > 37u)
+            return false;
+        if (*component != '\0')
+            ++component;
+    }
+    return true;
+}
+
 void stronghold_fatx_path_map_init(StrongholdFatxPathMap *map)
 {
     if (map != NULL)
@@ -84,7 +109,7 @@ static bool append_entry(
     if (logical_length == 0u || physical_length == 0u ||
         logical_length >= STRONGHOLD_FATX_PATH_CAPACITY ||
         physical_length >= STRONGHOLD_FATX_PATH_CAPACITY ||
-        !safe_relative_path(logical) || !safe_relative_path(physical) ||
+        !safe_relative_path(logical) || !fatx_physical_path_safe(physical) ||
         path_equal(logical, physical) ||
         map->count >= STRONGHOLD_FATX_PATH_MAX_ENTRIES)
         return false;
