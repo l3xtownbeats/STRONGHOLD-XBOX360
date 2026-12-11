@@ -152,48 +152,48 @@ static void test_native_pause_key_and_control_groups(void)
     /* Recall a saved group with a single native number-key pulse. */
     commands.actions = STRONGHOLD_ACTION_GROUP_SELECT;
     commands.selected_group = 2u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) != 0u);
     assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) == 0u);
 
     /* The original PC contract also reserves group zero. */
     commands.actions = 0u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     commands.actions = STRONGHOLD_ACTION_GROUP_SELECT;
     commands.selected_group = 0u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x30u] & 0x8000u) != 0u);
     assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) == 0u);
 
     commands.actions = 0u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) == 0u);
 
     /* Logical group ten maps to the original PC group-zero hotkey. */
     commands.actions = STRONGHOLD_ACTION_GROUP_SELECT;
     commands.selected_group = 10u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x30u] & 0x8000u) != 0u);
     commands.actions = 0u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x30u] & 0x8000u) == 0u);
 
     /* Assign the current selection with the original Ctrl+number chord. */
     commands.actions = STRONGHOLD_ACTION_GROUP_ASSIGN;
     commands.selected_group = 3u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) != 0u);
     assert(((uint16_t)guest.user32_key_state[0x33u] & 0x8000u) != 0u);
 
     commands.actions = 0u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) == 0u);
     assert(((uint16_t)guest.user32_key_state[0x33u] & 0x8000u) == 0u);
 
     /* LB/RB group cycling is translated into a native group recall as well. */
     commands.actions = STRONGHOLD_ACTION_GROUP_NEXT;
     commands.selected_group = 4u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x34u] & 0x8000u) != 0u);
 }
 
@@ -217,12 +217,12 @@ static void test_left_trigger_plus_a_is_native_shift_selection(void)
         .left_trigger = 255u
     };
     StrongholdPadCommandOutput commands = {0};
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x10u] & 0x8000u) != 0u);
     assert(guest.user32_mouse_buttons == 1u);
 
     sample.buttons = 0u;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x10u] & 0x8000u) == 0u);
     assert(guest.user32_mouse_buttons == 0u);
 }
@@ -252,7 +252,7 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
         .actions = STRONGHOLD_ACTION_GROUP_ASSIGN,
         .selected_group = 2u
     };
-    assert(stronghold_gamepad_win32_apply(&guest, &held, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &held, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x11u] & 0x8000u) != 0u);
     assert(((uint16_t)guest.user32_key_state[0x32u] & 0x8000u) != 0u);
     assert(stronghold_gamepad_win32_release(&adapter, &guest));
@@ -339,7 +339,7 @@ int main(void)
             .cursor_x_fp = 10 * 65536, .cursor_y_fp = 20 * 65536
         };
         const StrongholdPadCommandOutput commands = {0};
-        assert(stronghold_gamepad_win32_apply(&guest, &trigger_only, &state, &commands));
+        assert(stronghold_gamepad_win32_apply(&adapter, &guest, &trigger_only, &state, &commands));
         assert(guest.user32_mouse_buttons == 0u);
     }
     puts("PASS: XAM A/X mouse buttons, D-pad keys, camera and zoom wheel adapter");
