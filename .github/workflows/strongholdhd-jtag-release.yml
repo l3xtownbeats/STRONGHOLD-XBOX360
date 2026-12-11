@@ -50,11 +50,13 @@ jobs:
             tools/release/verify_hd_media_manifest.py
             tools/release/stage_hd_video_source.py
             tools/release/verify_hd_gamedata_inventory.py
+            tools/release/stage_hd_fatx_layout.py
             tools/research/audit_hd_source_media.py
             tools/research/audit_hd_video_media.py
             tools/research/verify_archive_lock.py
             tools/tests/test_hd_video_source_stage.py
             tools/tests/test_hd_gamedata_inventory.py
+            tools/tests/test_hd_fatx_layout.py
           sparse-checkout-cone-mode: false
 
       - name: Install archive tools
@@ -68,6 +70,7 @@ jobs:
           zip -v | head -2
           python3 -m unittest discover -s tools/tests -p 'test_hd_video_source_stage.py' -v
           python3 -m unittest discover -s tools/tests -p 'test_hd_gamedata_inventory.py' -v
+          python3 -m unittest discover -s tools/tests -p 'test_hd_fatx_layout.py' -v
 
       - name: Probe exact full-closure XEX artifact before download
         if: ${{ github.event_name == 'workflow_run' }}
@@ -240,6 +243,54 @@ jobs:
           Никакие ресурсы Stronghold 2001 или Definitive Edition сюда не подмешиваются.
           EOF
 
+
+      - name: Stage GameData with reversible FATX-safe paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/stage_hd_fatx_layout.py \
+            --source-root stage/StrongholdHD/GameData \
+            --out stage/fatx-layout \
+            --max-component 37 \
+            --max-path 200
+          # Replace only the on-disk layout. Every source payload byte is SHA-256
+          # checked before and after copy; logical names remain in the CP1251 TSV.
+          rm -rf stage/StrongholdHD/GameData
+          mv stage/fatx-layout/data stage/StrongholdHD/GameData
+          mv stage/fatx-layout/fatx_paths.tsv stage/StrongholdHD/GameData/fatx_paths.tsv
+          mv stage/fatx-layout/fatx_manifest.json stage/StrongholdHD/GameData/fatx_manifest.json
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("stage/StrongholdHD/GameData")
+          manifest = json.loads((root / "fatx_manifest.json").read_text(encoding="utf-8"))
+          assert manifest["schema"] == "stronghold_hd_fatx_stage_v2"
+          assert manifest["payload_bytes_unchanged"] is True
+          records = manifest["files_manifest"]
+          assert len(records) == manifest["files"]
+          maps = [r for r in records if Path(r["logical_path"]).suffix.casefold() == ".map"]
+          assert len(maps) == manifest["maps"]
+          table_lines = (root / "fatx_paths.tsv").read_bytes().splitlines()
+          assert len(table_lines) == 2 + manifest["renamed"]
+          total = 0
+          for item in records:
+              physical = item["physical_path"]
+              assert len(physical) <= 200
+              assert all(0 < len(part) <= 37 for part in physical.split("/"))
+              path = root.joinpath(*physical.split("/"))
+              assert path.is_file(), item["logical_path"]
+              data_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+              assert path.stat().st_size == item["size_bytes"]
+              assert data_hash == item["sha256"], item["logical_path"]
+              total += path.stat().st_size
+          assert total == manifest["payload_bytes"]
+          print(
+              "FATX_GAMEDATA_PASS "
+              f"files={manifest['files']} aliased={manifest['renamed']} "
+              f"maps={manifest['maps']} renamed_maps={manifest['renamed_maps']} "
+              f"bytes={total}"
+          )
+          PY
 
       - name: Assert GameData contains the real original HD runtime content
         shell: bash
