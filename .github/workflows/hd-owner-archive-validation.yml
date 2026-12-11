@@ -191,7 +191,10 @@ jobs:
           root, probe, report_path = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
           maps = sorted((p for p in root.rglob("*") if p.is_file() and p.suffix.casefold() == ".map"),
                         key=lambda p: p.as_posix().casefold())
-          if len(maps) != 179:
+          # The locked 23-volume HD archive contains 104 physical MAP files.
+          # Older extracted working trees may include translated filename aliases;
+          # those are not separate physical files in this archive.
+          if len(maps) != 104:
               raise SystemExit(f"HD_MAP_COUNT_FAIL expected=104 actual={len(maps)}")
           expected_widths = {"1001": 2, "1002": 2, "1003": 4, "1036": 2, "1037": 1}
           section_totals = {k: {"maps": 0, "elements": 0, "min": None, "max": 0, "distinct_per_map_max": 0}
