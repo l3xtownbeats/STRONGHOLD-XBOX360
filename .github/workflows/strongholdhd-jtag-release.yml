@@ -264,14 +264,20 @@ jobs:
           from pathlib import Path
           root = Path("stage/StrongholdHD/GameData")
           manifest = json.loads((root / "fatx_manifest.json").read_text(encoding="utf-8"))
-          assert manifest["schema"] == "stronghold_hd_fatx_stage_v2"
+          assert manifest["schema"] == "stronghold_hd_fatx_stage_v3"
           assert manifest["payload_bytes_unchanged"] is True
+          assert manifest["max_entries_per_directory"] == 240
+          assert manifest["max_observed_directory_entries"] <= 240
           records = manifest["files_manifest"]
           assert len(records) == manifest["files"]
           maps = [r for r in records if Path(r["logical_path"]).suffix.casefold() == ".map"]
           assert len(maps) == manifest["maps"]
-          table_lines = (root / "fatx_paths.tsv").read_bytes().splitlines()
+          table_path = root / "fatx_paths.tsv"
+          table_lines = table_path.read_bytes().splitlines()
           assert len(table_lines) == 2 + manifest["renamed"]
+          assert table_path.stat().st_size == manifest["mapping_file_bytes"]
+          assert manifest["mapping_file_bytes"] <= 64 * 1024
+          assert all(len(line.split(b"\\t")) == 3 for line in table_lines[2:])
           total = 0
           for item in records:
               physical = item["physical_path"]
@@ -288,7 +294,8 @@ jobs:
               "FATX_GAMEDATA_PASS "
               f"files={manifest['files']} aliased={manifest['renamed']} "
               f"maps={manifest['maps']} renamed_maps={manifest['renamed_maps']} "
-              f"bytes={total}"
+              f"max_dir_entries={manifest['max_observed_directory_entries']} "
+              f"mapping_bytes={manifest['mapping_file_bytes']} bytes={total}"
           )
           PY
 
