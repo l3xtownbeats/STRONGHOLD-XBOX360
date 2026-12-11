@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify byte-preserving staging of the original Stronghold HD Stronghold HD source root tree."""
+"""Verify byte-preserving staging of the original Stronghold HD HD source root tree."""
 from __future__ import annotations
 
 import argparse
@@ -59,7 +59,7 @@ def audit_gamedata(
         if path.name.casefold() == "stronghold.exe"
     ]
     if len(original_exes) != 1:
-        raise ValueError(f"expected exactly one Stronghold.exe in Stronghold HD source root, got {len(original_exes)}")
+        raise ValueError(f"expected exactly one Stronghold.exe in HD source root, got {len(original_exes)}")
     original_exe = original_exes[0]
     actual_exe_bytes = original_exe.stat().st_size
     actual_exe_sha256 = sha256_file(original_exe)
@@ -68,7 +68,7 @@ def audit_gamedata(
         flush=True,
     )
     if actual_exe_bytes != exe_bytes or actual_exe_sha256 != exe_sha256:
-        raise ValueError("Stronghold HD source root Stronghold.exe does not match the pinned HD 1.11 PE32")
+        raise ValueError("HD source root Stronghold.exe does not match the pinned HD 1.11 PE32")
 
     expected: dict[str, dict[str, Any]] = {}
     for path in source_files:
