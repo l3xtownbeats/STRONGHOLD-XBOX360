@@ -83,6 +83,18 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200,
     for item in (p for p in paths if p.is_dir() and p != root):
         dirs_by_parent.setdefault(item.parent, []).append(item)
 
+    # Reject case-insensitive duplicate source names in one logical directory
+    # even when the final shard layout would place them in different folders.
+    for parent, parent_files in files_by_parent.items():
+        seen_names: set[str] = set()
+        for item in parent_files:
+            key = item.name.casefold()
+            if key in seen_names:
+                raise ValueError(
+                    f"case-insensitive source filename collision in {parent}: {item.name!r}"
+                )
+            seen_names.add(key)
+
     shard_for_file: dict[Path, str] = {}
     for parent, parent_files in sorted(
         files_by_parent.items(),
@@ -91,16 +103,21 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200,
         child_dirs = dirs_by_parent.get(parent, [])
         if len(parent_files) + len(child_dirs) <= max_entries_per_directory:
             continue
-        if child_dirs:
-            raise ValueError(
-                "FATX directory exceeds the per-directory entry limit and contains "
-                f"subdirectories; unsupported recursive sharding: {parent}"
-            )
+        # Direct files can be moved into deterministic shard folders while
+        # existing child directories (for example fx/music) remain in place.
+        # Reject only if the new shard folders plus existing child directories
+        # would themselves exceed the parent directory entry limit.
         ordered_files = sorted(
             parent_files,
             key=lambda item: item.relative_to(root).as_posix().casefold(),
         )
         shard_count = (len(ordered_files) + max_entries_per_directory - 1) // max_entries_per_directory
+        if len(child_dirs) + shard_count > max_entries_per_directory:
+            raise ValueError(
+                "FATX directory cannot be sharded without exceeding its parent "
+                f"entry limit: {parent} (existing_dirs={len(child_dirs)}, "
+                f"required_shards={shard_count})"
+            )
         shard_names = []
         for shard_index in range(1, shard_count + 1):
             shard = f"g{shard_index:04d}"
