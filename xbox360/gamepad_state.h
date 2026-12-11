@@ -2,6 +2,27 @@
 #define STRONGHOLD_GAMEPAD_STATE_H
 #include <stdbool.h>
 #include <stdint.h>
+
+/* Final controller profile. Define PAD_PROFILE_PRO for a faster sensitivity
+ * preset; individual constants may also be overridden before this header. */
+#if defined(PAD_PROFILE_PRO)
+#  ifndef PAD_V_FINE
+#    define PAD_V_FINE 300u
+#  endif
+#  ifndef PAD_V_FAST
+#    define PAD_V_FAST 2400u
+#  endif
+#else
+#  ifndef PAD_V_FINE
+#    define PAD_V_FINE 240u
+#  endif
+#  ifndef PAD_V_FAST
+#    define PAD_V_FAST 1800u
+#  endif
+#endif
+#ifndef PAD_SNAP_MULT
+#  define PAD_SNAP_MULT 3u
+#endif
 enum {
     STRONGHOLD_PAD_A = 1u << 0, STRONGHOLD_PAD_B = 1u << 1,
     STRONGHOLD_PAD_X = 1u << 2, STRONGHOLD_PAD_Y = 1u << 3,
@@ -26,16 +47,17 @@ typedef struct {
     uint8_t buffered_age[STRONGHOLD_PAD_BUTTON_COUNT];
     uint64_t frame_number;
 } StrongholdGamepadState;
-/* Left stick = virtual mouse cursor (8% radial deadzone/linear response).
- * Push it into the outer 1/16 of the screen and keep pushing to scroll the
- * map, like Stronghold PC edge-scrolling. Right stick = direct camera pan
- * (12% radial deadzone/cubic response). Stick-up decreases screen-space Y. */
+/* Final SH360 layout: right stick = virtual pointer (12% radial deadzone;
+ * 35% precision band at PAD_V_FINE, then a ramp to PAD_V_FAST px/s).
+ * Left stick = direct camera pan (8% radial deadzone). Holding LB multiplies
+ * pointer speed by PAD_SNAP_MULT; left/right shoulder tap actions are routed
+ * by pad_commands.c. Stick-up decreases screen-space Y. */
 void stronghold_gamepad_update(
     StrongholdGamepadState *state, const StrongholdGamepadSample *sample,
     uint32_t viewport_width, uint32_t viewport_height,
-    int32_t cursor_speed_fp, int32_t camera_speed_fp,
+    int32_t cursor_max_speed_fp, int32_t camera_speed_fp,
     int32_t camera_max_x_fp, int32_t camera_max_y_fp);
-/* Same update with RS-Y suppressed when fine zoom consumes that axis. */
+/* Compatibility entry point; RS-Y remains pointer motion in the final layout. */
 void stronghold_gamepad_update_masked(
     StrongholdGamepadState *state, const StrongholdGamepadSample *sample,
     uint32_t viewport_width, uint32_t viewport_height,
