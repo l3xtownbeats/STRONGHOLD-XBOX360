@@ -1,3 +1,53 @@
+# Controller implementation journal — 2026-12-12
+
+## V9 — approved muscle-memory controller integration
+
+Branch: integration/ultimate-gamepad-control
+
+### Design decisions
+
+- Prioritize ordinary mouse parity over a large set of hidden combos: LS is virtual cursor + soft edge-scroll; RS is independent direct camera.
+- A is guest LMB; X is guest RMB. RMB short-click retains the original cancel/finish-route behavior; holding X gives the original camera tool menu.
+- LT + A is native Shift + LMB for additive/subtractive unit selection and drag-selection. LT zoom-out is suppressed while A or D-pad is active, avoiding accidental zoom while using the modifier.
+- LT/RT otherwise remain analog wheel zoom-out/zoom-in.
+- D-pad taps immediately recall groups 1–4; LT + D-pad assigns the current selection. The old 18-frame long-press assignment was removed.
+- LB/RB use the active panel context: saved groups in battle (1–10), building categories in BUILD/TEMPLATE, menu tabs in menu contexts.
+- L3 temporarily slows cursor movement; R3 recenters camera on the cursor; Start sends P/pause; B sends Escape/cancel.
+- The original game manual's group hotkeys are 0–9, so player-facing groups are numbered 1–10 and group 10 maps to guest key 0.
+
+### Code changes
+
+- Added gamepad_config.h/.c: default profile, 14-button logical remapping, conflict-free swap semantics, per-stick deadzones and sensitivity, precision cursor factor, axis inversion, fixed 32-byte versioned profile with FNV-1a checksum.
+- Added gamepad_config_store.h/.c: title-data load/save at game:/GameData/config/gamepad.bin, using the existing Nt*-backed platform file layer.
+- Main frame loop now loads the profile, applies digital remapping once, applies per-stick tuning and inversion, and uses L3 for precision mode.
+- Added L3 XAM physical-button translation.
+- Added configurable update API in gamepad_state.c/.h, keeping legacy callers on safe 8%/12% defaults.
+- Expanded STRONGHOLD_CONTROL_GROUP_COUNT from 4 to 10 and updated group hotkey translation for group 10 → original key 0.
+- Removed D-pad long-press group assignment; tap recall is immediate and LT + tap assigns.
+- Added context-aware LB/RB routing and explicit context setter.
+- Added LT + A → Shift + LMB mapping to original USER32 guest input.
+- Fast Track now includes config sources/tests and recompiles the controller profile test.
+
+### Tests changed/added
+
+- test_gamepad_config.c: defaults, conflict-free remapping, sample conversion, sensitivity, profile encode/decode/checksum, alias-safe in-place conversion.
+- test_gamepad_state.c: configured deadzones and vertical inversion.
+- test_pad_commands.c: 10-group cycling, instant D-pad recall, LT + D-pad assignment, contextual building categories and menu tabs.
+- test_control_groups.c: all ten group slots.
+- test_gamepad_win32_adapter.c: group 10 → key 0, LT + A → Shift selection.
+
+### Verification boundary / remaining work
+
+- CI has not yet been run against the completed branch at this journal entry; wait for PR Fast Track results before calling host regressions green.
+- The config profile is loaded in the main loop, and save API is implemented. A visible in-game Controls editor that calls rebind/save is not yet attached to the original game's menu renderer.
+- The adapter currently emits ordinary LMB DOWN/UP; synthesizing true WM_LBUTTONDBLCLK for selecting all visible units of a type remains open.
+- Y creates a typed STOP action but has no verified guest-side click/key callback to the original Stop button yet.
+- Back → map overview and live BUILD/SQUAD panel-context detection still need original-game host callbacks.
+- PE guest startup/WinMain/game loop remain unclosed, so no complete gameplay, Xenia mission or physical FreeBoot/RGH acceptance is claimed.
+- No source game assets, maps, missions, PE, localization, or renderer code were changed.
+
+---
+
 # Stronghold gamepad controller journal
 
 ## 2026-12-05 — Native controller V6
