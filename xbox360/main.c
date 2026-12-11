@@ -4265,11 +4265,15 @@ int main(void)
         if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
             xsdk_log_write(
                 "PERF_FRAME_WINDOW frames=%u elapsed_us=%llu fps_milli=%llu "
-                "avg_frame_us=%u max_frame_us=%u freezes_gt_50ms=%u",
+                "avg_frame_us=%u median_frame_us=%u p95_frame_us=%u p99_frame_us=%u "
+                "max_frame_us=%u freezes_gt_50ms=%u",
                 (unsigned)frame_report.frames,
                 (unsigned long long)frame_report.elapsed_us,
                 (unsigned long long)frame_report.fps_milli,
                 (unsigned)frame_report.average_frame_us,
+                (unsigned)frame_report.median_frame_us,
+                (unsigned)frame_report.p95_frame_us,
+                (unsigned)frame_report.p99_frame_us,
                 (unsigned)frame_report.max_frame_us,
                 (unsigned)frame_report.freezes_gt_50ms);
         }
