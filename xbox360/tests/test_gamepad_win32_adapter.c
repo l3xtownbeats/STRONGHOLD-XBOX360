@@ -88,6 +88,8 @@ static void test_right_stick_never_leaks_camera_motion_as_guest_arrows(void)
     uint8_t arena[0x10000] = {0};
     StrongholdGuestMemory memory;
     StrongholdWin32HleContext guest;
+    StrongholdGamepadWin32AdapterState adapter;
+    stronghold_gamepad_win32_adapter_init(&adapter);
     assert(stronghold_guest_memory_init(
         &memory, arena, 0x00400000u, sizeof(arena)));
     assert(stronghold_win32_hle_context_init(&guest, &memory));
@@ -143,7 +145,7 @@ static void test_native_pause_key_and_control_groups(void)
     sample.buttons = 0u;
     commands.actions = 0u;
     commands.context = STRONGHOLD_PAD_CONTEXT_IDLE;
-    assert(stronghold_gamepad_win32_apply(&guest, &sample, &state, &commands));
+    assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x1Bu] & 0x8000u) == 0u);
     assert(((uint16_t)guest.user32_key_state[0x50u] & 0x8000u) == 0u);
 
