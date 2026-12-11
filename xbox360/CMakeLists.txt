@@ -87,6 +87,7 @@ set(STRONGHOLD_SOURCES
   xenia_headless_present.c
   title_data_path.c
   platform_file.c
+  fatx_path_map.c
   third_party/zlib_blast/blast.c
 )
 
