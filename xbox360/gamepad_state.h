@@ -42,6 +42,8 @@ void stronghold_gamepad_update_masked(
     int32_t cursor_speed_fp, int32_t camera_speed_fp,
     int32_t camera_max_x_fp, int32_t camera_max_y_fp,
     bool consume_right_y_for_zoom);
+/* Clear physical-control state after disconnect/Guide without moving the cursor or camera. */
+void stronghold_gamepad_neutralize(StrongholdGamepadState *state);
 /* Button edges remain available for the current and following input frame. */
 uint32_t stronghold_gamepad_take_pressed(
     StrongholdGamepadState *state, uint32_t button_mask);
