@@ -541,6 +541,11 @@ jobs:
             xbox360/tests/test_map_graph_builder.c -o build/test_map_graph_builder_analyzer
           ./build/test_map_graph_builder_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/map_directory.c xbox360/map_tiles.c xbox360/map_world.c \
+            xbox360/third_party/zlib_blast/blast.c xbox360/tests/test_map_world.c \
+            -o build/test_map_world_analyzer
+          ./build/test_map_world_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_mesh.c \
             xbox360/tests/test_map_mesh.c -o build/test_map_mesh_analyzer
           ./build/test_map_mesh_analyzer
