@@ -1,4 +1,4 @@
-name: Stronghold HD 1.11 — direct-call closure lift coverage
+name: Stronghold HD 1.11 — 26-root TLS callback closure coverage
 # CI-only refresh: execute closure coverage on the exact current main HEAD; no runtime behavior change.
 
 on:
