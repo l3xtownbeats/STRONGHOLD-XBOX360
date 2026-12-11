@@ -14,7 +14,7 @@ assert "https://github.com/xenosworks/SDL-xenon.git" in workflow
 assert 'git -C "$SDL_SOURCE" fetch --depth 1 origin "$SDL_XENON_REV"' in workflow
 assert 'test "$(git -C "$SDL_SOURCE" rev-parse HEAD)" = "$SDL_XENON_REV"' in workflow
 assert 'grep -Fq '#define SDL_HINT_AUDIO_XSDK_HARDWARE_THREAD "SDL_AUDIO_XSDK_HARDWARE_THREAD"'' in workflow
-assert 'grep -Fq 'set(SDL_AUDIO_DRIVER_XSDK 1)'' in workflow
+assert "grep -Fq 'set(SDL_AUDIO_DRIVER_XSDK 1)'" in workflow
 assert "python3 tools/tests/test_sdl_xenon_audio_probe.py" in workflow
 assert "K5_SDL_XENON_XEX2_BUILD_PASS" in workflow
 assert "inspect_xex2.py" in workflow and "StrongholdK5.xex" in workflow
