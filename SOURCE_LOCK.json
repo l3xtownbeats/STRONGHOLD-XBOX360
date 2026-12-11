@@ -47,9 +47,9 @@
     {
       "id": "xsdk",
       "repository": "xenosworks/xsdk",
-      "commit": "7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c",
+      "commit": "9e6de98f6b5d737bce0fecd2864edae94bdd2637",
       "path": "include/xsdk/; cmake/; tools/elf2xex.py; imports/imports.txt",
-      "purpose": "Pinned bare-metal Xbox 360 toolchain and XEX2 build sources."
+      "purpose": "Pinned bare-metal Xbox 360 toolchain and XEX2 build sources. Matches both active CI workflows and includes the verified 16-byte VMX-safe malloc alignment required by the Xenon runtime."
     },
     {
       "id": "xverter_god_svod_reference",
