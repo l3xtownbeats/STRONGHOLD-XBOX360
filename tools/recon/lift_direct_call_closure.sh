@@ -751,9 +751,9 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
-    # Xenia run 48712087943: next callback after the byte-verified 0x005516B0 thunk.
-    # Original HD 1.11 PE bytes: MOV ECX,0x00A1A938; JMP 0x0045C4A0.
-    # TLS resolver: TlsGetValue at 0x0053EDB4 and indirect CALL EAX at 0x0053EDB6.
+    # Xenia dispatch trace ordinal 283637: CRT callback resolver 0x0053EE07
+    # returned EAX=0x005516A0; the registered caller invokes it at 0x005382D7.
+    # Original HD 1.11 bytes: MOV ECX,0x00A1A938; JMP 0x0045C4A0.
     0x005516A0: {
         "instructions": [
             (0x005516A0, "b938a9a100", "mov"),
@@ -768,18 +768,19 @@ runtime_dispatch_root_specs = {
             "target_va": 0x0045C4A0,
         },
         "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
             "bytes": "ffd0",
             "mnemonic": "call",
             "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
             "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
+            "pointer_load_operand": "0x53ee07",
         },
     },
-    # Xenia run 48713310889: the next TLS callback target after 0x005516A0.
+    # Xenia run 48714572188: CRT callback resolver 0x0053EE07 returned
+    # EAX=0x00551690; caller 0x00538259 invokes it with CALL EAX at 0x005382D7.
     # Original HD 1.11 PE bytes: MOV ECX,0x00889BF0; JMP 0x0045C4A0.
     # CFG catalog confirms an independent 10-byte function start at 0x00551690.
     0x00551690: {
@@ -796,18 +797,19 @@ runtime_dispatch_root_specs = {
             "target_va": 0x0045C4A0,
         },
         "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
             "bytes": "ffd0",
             "mnemonic": "call",
             "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
             "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
+            "pointer_load_operand": "0x53ee07",
         },
     },
-    # Xenia run 48714572188: the next TLS callback reached after lifting 0x00551690.
+    # Xenia run 48714572188: TLS resolver 0x0053ED90 returned EAX=0x00551680;
+    # TlsGetValue is called at 0x0053EDB4 and CALL EAX occurs at 0x0053EDB6.
     # Original HD 1.11 PE bytes: MOV ECX,0x00E0CF90; JMP 0x0045C4A0.
     # CFG proves an independent 10-byte function start; incoming direct branches=0.
     0x00551680: {
