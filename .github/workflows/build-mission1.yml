@@ -38,7 +38,28 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools p7zip-full
+      
+      - name: Verify and extract the complete original HD 1.11 source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+          mkdir -p "$RUNNER_TEMP/stronghold-hd-full-source"
+          7z t "ARHIVE/Stronghold HD.part01.rar" -y
+          7z x "ARHIVE/Stronghold HD.part01.rar" \
+            "-o$RUNNER_TEMP/stronghold-hd-full-source" -y -bso1 -bsp0
+          mapfile -t hd_exes < <(find "$RUNNER_TEMP/stronghold-hd-full-source" -type f -name Stronghold.exe -print)
+          test "${#hd_exes[@]}" -eq 1
+          HD_ROOT="$(dirname "${hd_exes[0]}")"
+          test -s "$HD_ROOT/Stronghold.exe"
+          test -s "$HD_ROOT/sh.tex"
+          test -s "$HD_ROOT/stronghold.mlb"
+          for directory in gm gfx gfx8 maps help; do
+            test -d "$HD_ROOT/$directory"
+          done
+          echo "STRONGHOLD_HD_SOURCE_ROOT=$HD_ROOT" >> "$GITHUB_ENV"
+          echo "HD_ORIGINAL_DATA_SOURCE=PASS root=$HD_ROOT"
 
       # The GCC/binutils/newlib cross-toolchain dominates clean build time.
       # Cache is tied to the exact xsdk revision whose patches define its ABI.
@@ -167,40 +188,50 @@ jobs:
             --xex build-xbox360/StrongholdHD.xex \
             | tee build-xbox360/r101-xex.log
 
-      - name: Assemble Aurora folder package
+      - name: Assemble complete original HD GameData and Aurora folder
         shell: bash
         run: |
           set -euo pipefail
           PACKAGE="dist/Stronghold360_Aurora"
-          mkdir -p "$PACKAGE/data"
+          mkdir -p "$PACKAGE"
           install -m 0644 build-xbox360/StrongholdHD.xex "$PACKAGE/StrongholdHD.xex"
+          python3 tools/release/stage_hd_full_game_data.py \
+            --source-root "$STRONGHOLD_HD_SOURCE_ROOT" \
+            --data-root "$PACKAGE/GameData"
+          python3 tools/release/verify_hd_game_data_manifest.py \
+            "$PACKAGE/GameData" "$PACKAGE/GameData/HD_GAME_DATA_SHA256.json"
           cat > "$PACKAGE/INSTALL_RU.txt" <<'EOF'
-          STRONGHOLD XBOX 360 — DEV BUILD
-          Установка для Freeboot / RGH / JTAG:
-          1. Скопируйте папку Stronghold360_Aurora в Hdd1:\Games\
-          2. Добавьте оригинальные игровые ресурсы Stronghold 1 в папку data.
-          3. Сохраните структуру каталогов оригинальной папки data: gm, gfx, gfx8, fx, maps, help.
-          4. В Aurora добавьте папку в путь сканирования или запустите StrongholdHD.xex вручную.
+          STRONGHOLD HD 1.11 — XBOX 360 FREEBOOT / RGH / JTAG — DEV BUILD
 
-          ВАЖНО:
-          Это нативная DEV-сборка для проверки оригинальных ресурсов и изображения карты Mission 1.
-          При старте загружается data/maps/mission1.map и отображается MAP-preview; русский brief/hint читаются из sh.tex.
-          ВАЖНО: это не запуск оригинальной миссии и не игровая симуляция. RTS_HOST пока NOT_ATTACHED.
-          Оригинальные AI, строительство, экономика, юниты, pathfinding и боевые механики ещё не подключены.
-          Для запуска нужны собственные легально полученные игровые ресурсы.
-          GOD не используется: обычная папка XEX удобнее для разработки.
+          Установка:
+          1. Скопируйте папку Stronghold360_Aurora в Hdd1:\Games\.
+          2. Откройте папку Stronghold360_Aurora в Aurora или запустите StrongholdHD.xex.
+          3. Полный оригинальный HD GameData уже находится в GameData/; повторно копировать ресурсы не нужно.
+
+          Содержимое:
+          - Все найденные оригинальные HD MAP-карты из исходного архива.
+          - Оригинальные GM1/TGX, gfx/gfx8, интерфейс и help.
+          - Оригинальные stronghold.mlb и sh.tex.
+          - Все оригинальные аудио/видео-файлы, найденные в HD data-архиве.
+          - Stronghold.exe сохранён как GameData/Stronghold.exe.bin для исследуемого PE32 bootstrap.
+
+          ВАЖНО О СОСТОЯНИИ:
+          Это нативная DEV-сборка с полным staging и каталогом HD-карт. При старте выбирается
+          mission1.map, если она есть, иначе первая карта в отсортированном HD-каталоге.
+          Каталог всех карт обнаруживается целиком, но связи карт с кампаниями не выдумываются.
+          Это ещё НЕ подтверждение полноценного запуска оригинальной кампании/RTS-симуляции:
+          RTS_HOST пока NOT_ATTACHED; AI, экономика, строительство, юниты и боевая симуляция
+          остаются отдельной работой. Полноценное воспроизведение всех аудио/видео потоков
+          также пока не подтверждено.
+          Windows EXE/DLL из ПК-установки не копируются; Windows runtime заменяется XEX/HLE.
+          Системная Flash-память Xbox 360 не используется и не изменяется. GOD/STFS не нужен:
+          используется обычная Aurora-папка XEX.
           EOF
-          cat > "$PACKAGE/data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt" <<'EOF'
-          Place the original Stronghold 1 data directory contents here.
-          Required top-level files: stronghold.mlb, sh.tex
-          Expected directories: gm, gfx, gfx8, fx, maps, help
-          Do not put the Windows executable or InstallShield installer here.
-          EOF
-          (
-            cd dist
-            zip -qr Stronghold360_Aurora_XEX2.zip Stronghold360_Aurora
-          )
-          sha256sum build-xbox360/StrongholdHD.xex dist/Stronghold360_Aurora_XEX2.zip | tee dist/SHA256SUMS.txt
+          tools/release/package_aurora.sh \
+            "$PACKAGE" "dist/Stronghold360_Aurora_XEX2.zip"
+          sha256sum build-xbox360/StrongholdHD.xex \
+            "$PACKAGE/GameData/HD_GAME_DATA_SHA256.json" \
+            dist/Stronghold360_Aurora_XEX2.zip | tee dist/SHA256SUMS.txt
 
       # Game-derived binaries are not distributable from a public repository.
       # Keep the XEX and owner-provided resources out of public Actions artifacts.
