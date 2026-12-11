@@ -408,7 +408,16 @@ assert "steps.cfg-catalog-cache.outputs.cache-hit != 'true'" in closure_workflow
 assert "CFG_CATALOG_CACHE_STAGE_PASS" in closure_workflow
 assert "CFG_CATALOG_CACHE_DOWNLOAD=MISS" not in closure_workflow
 assert "15969636206" not in closure_workflow, "expired artifact IDs must not gate catalog restoration"
-assert closure_workflow.count("stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa-v1") == 2
+assert closure_workflow.count("stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-") == 2
+assert "hashFiles('tools/stronghold_hd_recomp_prepare.py'" in closure_workflow
+assert "tools/recon/stronghold_hd_eh3_seed_functions.json" in closure_workflow
+assert "tools/recon/stronghold_hd_crt_seed_functions.json" in closure_workflow
+assert "tools/recon/stronghold_hd_shared_epilog_aliases.json" in closure_workflow
+assert "tools/recon/stronghold_hd_shared_block_aliases.json" in closure_workflow
+assert "cache-manifest.json" in closure_workflow
+assert "generator/seed input digest mismatch" in closure_workflow
+assert "cached catalog content digest mismatch" in closure_workflow
+assert "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa" not in closure_workflow
 assert closure_workflow.index("Prepare exact PE32 CFG catalog") < closure_workflow.index("Validate and stage exact PE32 CFG catalog cache")
 assert closure_workflow.index("Validate and stage exact PE32 CFG catalog cache") < closure_workflow.index("Save exact PE32 CFG catalog cache")
 assert closure_workflow.index("Save exact PE32 CFG catalog cache") < closure_workflow.index("Verify PE32 shared branch-block aliases against CFG and original bytes")
