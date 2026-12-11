@@ -3703,9 +3703,9 @@ int main(void)
     (void)load_russian_text_runtime();
 #if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     xsdk_log_write(
-        "MISSION1_BOOT: campaign=MILITARY mission=1 map=mission1.map");
-    xsdk_log_write(
-        "MISSION1_BOOT: map_world=%s",
+        "HD_CONTENT_BOOT: maps=%u selected=%u map_world=%s",
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+        (unsigned)runtime_selected_map_index,
         runtime_map_world.loaded ? "READY" : "UNAVAILABLE");
 #endif
 
