@@ -15,6 +15,8 @@ on:
     paths:
       - "tools/release/stage_hd_video_source.py"
       - "tools/release/verify_hd_gamedata_inventory.py"
+      - "tools/release/stage_hd_fatx_layout.py"
+      - "tools/tests/test_hd_fatx_layout.py"
       - "tools/tests/test_hd_video_source_stage.py"
       - "tools/tests/test_hd_gamedata_inventory.py"
       - ".github/workflows/hd-gamedata-staging-tests.yml"
