@@ -116,6 +116,10 @@ static StrongholdMissionTextRuntime runtime_ru_missions;
 static char runtime_ru_menu_line[256] = "РУССКОЕ МЕНЮ: каталог не загружен";
 static char runtime_ru_mission_line[256] = "МИССИЯ 1: текст недоступен";
 static char runtime_ru_mission_hint_line[256] = "ПОДСКАЗКА 1: недоступна";
+static StrongholdCampaignKind runtime_selected_campaign = STRONGHOLD_CAMPAIGN_MILITARY;
+static uint32_t runtime_selected_mission = 1u;
+static bool runtime_map_browser_lb_was_down;
+static bool runtime_map_browser_rb_was_down;
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 static StrongholdPe32Bootstrap runtime_full_closure_bootstrap;
@@ -1670,6 +1674,77 @@ static void close_experimental_full_closure_pe_boot(void)
 }
 #endif
 
+static uint32_t selected_campaign_mission_count(void)
+{
+    return runtime_selected_campaign == STRONGHOLD_CAMPAIGN_MILITARY ? 21u : 5u;
+}
+
+static void refresh_selected_campaign_text(void)
+{
+    if (!runtime_ru_locale.open)
+        return;
+    const char *const campaign_name =
+        runtime_selected_campaign == STRONGHOLD_CAMPAIGN_MILITARY
+            ? "ВОЕННАЯ" : "ЭКОНОМИЧЕСКАЯ";
+    const uint32_t mission_count = selected_campaign_mission_count();
+    char brief[192] = "";
+    char hint[192] = "";
+    const bool brief_found = stronghold_campaign_text_get_utf8(
+        &runtime_ru_locale, runtime_selected_campaign, runtime_selected_mission,
+        STRONGHOLD_CAMPAIGN_TEXT_BRIEF, 0u, brief, sizeof(brief), NULL);
+    const bool hint_found = stronghold_campaign_text_get_utf8(
+        &runtime_ru_locale, runtime_selected_campaign, runtime_selected_mission,
+        STRONGHOLD_CAMPAIGN_TEXT_HINTS, 0u, hint, sizeof(hint), NULL);
+    if (brief_found) {
+        (void)snprintf(runtime_ru_mission_line, sizeof(runtime_ru_mission_line),
+            "%s %u/%u: %s", campaign_name,
+            (unsigned)runtime_selected_mission, (unsigned)mission_count, brief);
+    } else {
+        (void)snprintf(runtime_ru_mission_line, sizeof(runtime_ru_mission_line),
+            "%s %u/%u: ТЕКСТ НЕДОСТУПЕН", campaign_name,
+            (unsigned)runtime_selected_mission, (unsigned)mission_count);
+    }
+    if (hint_found) {
+        (void)snprintf(runtime_ru_mission_hint_line, sizeof(runtime_ru_mission_hint_line),
+            "ПОДСКАЗКА: %s", hint);
+    } else {
+        (void)snprintf(runtime_ru_mission_hint_line, sizeof(runtime_ru_mission_hint_line),
+            "ПОДСКАЗКА: НЕДОСТУПНА");
+    }
+}
+
+static void select_campaign_kind(StrongholdCampaignKind campaign)
+{
+    if (campaign != STRONGHOLD_CAMPAIGN_MILITARY &&
+        campaign != STRONGHOLD_CAMPAIGN_ECONOMIC)
+        return;
+    runtime_selected_campaign = campaign;
+    const uint32_t count = selected_campaign_mission_count();
+    if (runtime_selected_mission > count)
+        runtime_selected_mission = count;
+    refresh_selected_campaign_text();
+    xsdk_log_write(
+        "HD_CAMPAIGN_TEXT_SELECT campaign=%s mission=%u/%u map_binding=NOT_INFERRED",
+        campaign == STRONGHOLD_CAMPAIGN_MILITARY ? "MILITARY" : "ECONOMIC",
+        (unsigned)runtime_selected_mission, (unsigned)count);
+}
+
+static void step_campaign_mission(int direction)
+{
+    const uint32_t count = selected_campaign_mission_count();
+    if (direction < 0)
+        runtime_selected_mission = runtime_selected_mission <= 1u
+            ? count : runtime_selected_mission - 1u;
+    else if (direction > 0)
+        runtime_selected_mission = runtime_selected_mission >= count
+            ? 1u : runtime_selected_mission + 1u;
+    refresh_selected_campaign_text();
+    xsdk_log_write(
+        "HD_CAMPAIGN_TEXT_SELECT campaign=%s mission=%u/%u map_binding=NOT_INFERRED",
+        runtime_selected_campaign == STRONGHOLD_CAMPAIGN_MILITARY ? "MILITARY" : "ECONOMIC",
+        (unsigned)runtime_selected_mission, (unsigned)count);
+}
+
 static bool load_russian_text_runtime(void)
 {
     size_t tex_bytes = 0u;
@@ -1739,36 +1814,7 @@ static bool load_russian_text_runtime(void)
         }
     }
 
-    if (runtime_ru_locale.open) {
-        char brief[192];
-        if (stronghold_campaign_text_get_utf8(
-                &runtime_ru_locale,
-                STRONGHOLD_CAMPAIGN_MILITARY,
-                1u,
-                STRONGHOLD_CAMPAIGN_TEXT_BRIEF,
-                0u,
-                brief,
-                sizeof(brief),
-                NULL)) {
-            (void)snprintf(runtime_ru_mission_line,
-                           sizeof(runtime_ru_mission_line),
-                           "МИССИЯ 1: %s", brief);
-        }
-        char hint[192];
-        if (stronghold_campaign_text_get_utf8(
-                &runtime_ru_locale,
-                STRONGHOLD_CAMPAIGN_MILITARY,
-                1u,
-                STRONGHOLD_CAMPAIGN_TEXT_HINTS,
-                0u,
-                hint,
-                sizeof(hint),
-                NULL)) {
-            (void)snprintf(runtime_ru_mission_hint_line,
-                           sizeof(runtime_ru_mission_hint_line),
-                           "ПОДСКАЗКА 1: %s", hint);
-        }
-    }
+    refresh_selected_campaign_text();
 
     xsdk_log_write(
         "RU_TEX_RUNTIME=%s records=%u cyrillic=%u menu_keys=%u/5",
@@ -1906,7 +1952,7 @@ static void build_overlay(
     }
     if (runtime_hd_map_browser_open) {
         append_overlay_text(buffer, buffer_size,
-            "\nMAP CATALOG: D-PAD LEFT/RIGHT PREV/NEXT, UP/DOWN FIRST/LAST, B CLOSE");
+            "\nMAP: LEFT/RIGHT PREV/NEXT | MISSION TEXT: UP/DOWN | LB MILITARY | RB ECONOMIC | B CLOSE");
     }
 #if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     append_overlay_text(buffer, buffer_size, "\n");
@@ -4057,10 +4103,20 @@ int main(void)
                     } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_RIGHT) != 0u) {
                         next_map_index = (runtime_selected_map_index + 1u) % map_count;
                     } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_UP) != 0u) {
-                        next_map_index = 0u;
+                        step_campaign_mission(-1);
                     } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_DOWN) != 0u) {
-                        next_map_index = map_count - 1u;
+                        step_campaign_mission(1);
                     }
+                    const bool lb_down = (v6_raw_buttons & 0x0100u) != 0u;
+                    const bool rb_down = (v6_raw_buttons & 0x0200u) != 0u;
+                    const bool lb_pressed = lb_down && !runtime_map_browser_lb_was_down;
+                    const bool rb_pressed = rb_down && !runtime_map_browser_rb_was_down;
+                    runtime_map_browser_lb_was_down = lb_down;
+                    runtime_map_browser_rb_was_down = rb_down;
+                    if (lb_pressed)
+                        select_campaign_kind(STRONGHOLD_CAMPAIGN_MILITARY);
+                    else if (rb_pressed)
+                        select_campaign_kind(STRONGHOLD_CAMPAIGN_ECONOMIC);
                     if (next_map_index != runtime_selected_map_index &&
                         switch_hd_map_catalog_preview(
                             next_map_index, &map_preview_image,
