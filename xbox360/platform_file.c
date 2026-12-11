@@ -54,7 +54,7 @@ static bool platform_ascii_equal_prefix(const char *value, const char *prefix)
 static bool platform_game_data_relative_path(
     const char *normalized, char *relative, size_t relative_capacity)
 {
-    static const char prefix[] = "game:\\\\GameData\\\\";
+    static const char prefix[] = "game:\\GameData\\";
     size_t length;
     if (normalized == NULL || relative == NULL ||
         !platform_ascii_equal_prefix(normalized, prefix))
@@ -64,7 +64,7 @@ static bool platform_game_data_relative_path(
     if (length == 0u || length >= relative_capacity)
         return false;
     for (size_t i = 0u; i < length; ++i)
-        relative[i] = normalized[i] == '\\\\' ? '/' : normalized[i];
+        relative[i] = normalized[i] == '\\' ? '/' : normalized[i];
     relative[length] = '\\0';
     return true;
 }
@@ -113,7 +113,7 @@ static NTSTATUS open_nt_path(
             return (NTSTATUS)UINT32_C(0xC0000106);
         if (mapped == 1) {
             const int written = snprintf(
-                mapped_path, sizeof(mapped_path), "game:\\\\GameData\\\\%s", physical);
+                mapped_path, sizeof(mapped_path), "game:\\GameData\\%s", physical);
             if (written < 0 || (size_t)written >= sizeof(mapped_path))
                 return (NTSTATUS)UINT32_C(0xC0000106);
             memcpy(normalized, mapped_path, (size_t)written + 1u);
