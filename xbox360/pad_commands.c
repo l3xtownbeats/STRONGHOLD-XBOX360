@@ -55,7 +55,7 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
     const uint32_t dpad_mask = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_DOWN |
         STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_DPAD_RIGHT;
     const uint32_t dpad_events = events & dpad_mask;
-    const uint32_t dpad_held = pad->held & dpad_mask;
+    (void)frame;
     (void)selected_units;
 
     /* B is always a single, predictable cancel/back action. No double-tap reset. */
@@ -78,8 +78,6 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
 
     /* Start is pause; a second Start resumes. */
     if ((events & STRONGHOLD_PAD_START) != 0u) {
-        c->pending_group_direction = 0u;
-        c->group_hold_fired = false;
         c->zoom_accumulator_q1000 = 0;
         if (c->context == STRONGHOLD_PAD_CONTEXT_PAUSE) {
             out->actions = STRONGHOLD_ACTION_RESUME;
