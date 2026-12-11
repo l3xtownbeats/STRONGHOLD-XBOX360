@@ -70,6 +70,8 @@ class StageHdGameDataTests(unittest.TestCase):
 
     def test_staging_rejects_incomplete_original_map_corpus(self):
         (self.source / "maps" / "mission.map").unlink()
+        # Keep the required directory non-empty so the file-count guard is exercised.
+        (self.source / "maps" / "readme.txt").write_text("not a map", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, r"expected at least 1 .map"):
             MODULE.stage_gamedata(self.source, self.destination)
 

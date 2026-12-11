@@ -206,7 +206,7 @@ def verify_gamedata_manifest(data_root: Path, manifest_path: Path | None = None)
         counts[rel.suffix.casefold().lstrip(".")] += 1
         total += size
 
-    if "Stronghold.exe.bin" not in seen:
+    if "stronghold.exe.bin" not in seen:
         raise ValueError("staged GameData does not retain the exact source PE32 data image")
     for extension, minimum in MINIMUM_COUNTS.items():
         if counts[extension] < minimum:
