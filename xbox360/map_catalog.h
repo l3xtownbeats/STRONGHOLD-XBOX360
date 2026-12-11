@@ -30,4 +30,8 @@ const StrongholdMapCatalogEntry *stronghold_map_catalog_get(
 uint32_t stronghold_map_catalog_find_filename(
     const StrongholdMapCatalog *catalog, const char *filename);
 
+/* Convert a CP1251 catalogue filename to UTF-8 for the XSDK text atlas. */
+bool stronghold_map_catalog_filename_utf8(
+    const char *cp1251_name, char *output, size_t output_capacity);
+
 #endif
