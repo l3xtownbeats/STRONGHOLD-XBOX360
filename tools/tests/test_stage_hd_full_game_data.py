@@ -127,7 +127,7 @@ class FullHdGameDataStageTests(unittest.TestCase):
                  patch.object(STAGER, "HD_EXE_SHA256", digest(exe)):
                 result = STAGER.stage(source, destination)
             manifest = write_manifest(destination, result, exe)
-            (destination / "maps" / "mission1.map").write_bytes(b"tampered")
+            (destination / "maps" / "mission1.map").write_bytes(b"MAP-ORIGINAL")
             with patch.object(VERIFIER, "HD_EXE_BYTES", len(exe)), \
                  patch.object(VERIFIER, "HD_EXE_SHA256", digest(exe)):
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
