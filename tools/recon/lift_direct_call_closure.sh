@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -929,6 +929,32 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "0x53ee07",
         },
     },
+
+    # Xenia full-closure run 48846035238: the first guest dispatch from the
+    # startup seed 0x005394D4 selected 0x00551640 (dispatch step 1). The exact
+    # HD 1.11 PE32 CFG row is an independent 10-byte start with no direct
+    # incoming branches: MOV ECX,0x0141F6D0; JMP 0x0045C4A0.
+    0x00551640: {
+        "instructions": [
+            (0x00551640, "b9d0f64101", "mov"),
+            (0x00551645, "e956aef0ff", "jmp"),
+        ],
+        "bytes": "b9d0f64101e956aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551640,
+            "site_va": 0x00551645,
+            "bytes": "e956aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "runtime_dispatch_evidence": {
+            "host_va": 0x005394D4,
+            "pre_dispatch_eip": 0x005394D4,
+            "post_dispatch_eip": 0x00551640,
+            "observed_target": 0x00551640,
+            "dispatch_step": 1,
+        },
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -967,6 +993,26 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
         raise SystemExit(
             f"RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch "
             f"at 0x{runtime_dispatch_root_va:08X}"
+        )
+    runtime_dispatch_trace = expected.get("runtime_dispatch_evidence")
+    if runtime_dispatch_trace:
+        runtime_dispatch_host_va = int(runtime_dispatch_trace["host_va"])
+        runtime_dispatch_host = by_va.get(runtime_dispatch_host_va)
+        if (runtime_dispatch_host_va not in startup_seeds or
+                runtime_dispatch_host is None or
+                runtime_dispatch_host.get("entry_kind") != "start" or
+                int(runtime_dispatch_trace["pre_dispatch_eip"]) != runtime_dispatch_host_va or
+                int(runtime_dispatch_trace["post_dispatch_eip"]) != runtime_dispatch_root_va or
+                int(runtime_dispatch_trace["observed_target"]) != runtime_dispatch_root_va or
+                int(runtime_dispatch_trace["dispatch_step"]) != 1):
+            raise SystemExit(
+                f"RUNTIME_DISPATCH_SEED_FAIL: startup dispatch provenance mismatch "
+                f"at 0x{runtime_dispatch_root_va:08X}"
+            )
+        print(
+            f"RUNTIME_DISPATCH_STARTUP_TRACE_AUDIT_PASS "
+            f"host=0x{runtime_dispatch_host_va:08X} "
+            f"target=0x{runtime_dispatch_root_va:08X} step=1"
         )
     tailcall = expected.get("tailcall_evidence")
     if tailcall:
