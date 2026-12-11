@@ -129,10 +129,39 @@ jobs:
           cleanup() { rm -rf "$HD_ROOT" "$WORK"; }
           trap cleanup EXIT
 
-          # 7-Zip's RAR module is required to follow the 23-volume RAR5 chain.
+          # 7-Zip's RAR module follows the 23-volume RAR5 chain. Validate
+          # every listed path before extraction; then reject external symlinks.
+          ARCHIVE="ARHIVE/Stronghold HD.part01.rar"
           test "$(find ARHIVE -maxdepth 1 -type f -name 'Stronghold HD.part*.rar' | wc -l)" -eq 23
-          7z t -bd -bb0 -y "ARHIVE/Stronghold HD.part01.rar"
-          7z x -bd -bb0 -y -o"$HD_ROOT" "ARHIVE/Stronghold HD.part01.rar"
+          7z t -bd -bb0 -y "$ARCHIVE"
+          7z l -slt "$ARCHIVE" > "$WORK/rar-entry-list.slt"
+          python3 - "$WORK/rar-entry-list.slt" "$ARCHIVE" <<'PY'
+          import sys
+          from pathlib import PurePosixPath, PureWindowsPath
+
+          listing, archive_path = sys.argv[1:]
+          archive_name = archive_path.replace("\\\\", "/")
+          checked = 0
+          for line in open(listing, encoding="utf-8", errors="strict"):
+              if not line.startswith("Path = "):
+                  continue
+              raw = line[7:].strip()
+              if not raw or raw.replace("\\\\", "/") == archive_name:
+                  continue
+              normalized = raw.replace("\\\\", "/")
+              windows = PureWindowsPath(raw)
+              candidate = normalized.rstrip("/")
+              parts = candidate.split("/")
+              if (not candidate or normalized.startswith("/") or windows.is_absolute()
+                      or windows.drive or any(part in {"", ".", ".."} for part in parts)):
+                  raise SystemExit(f"unsafe RAR entry path rejected: {raw!r}")
+              PurePosixPath(candidate)
+              checked += 1
+          if checked == 0:
+              raise SystemExit("HD_RAR_ENTRY_PATH_AUDIT_FAIL: no archive entries listed")
+          print(f"HD_RAR_ENTRY_PATH_AUDIT_PASS entries={checked}")
+          PY
+          7z x -bd -bb0 -y -o"$HD_ROOT" "$ARCHIVE"
           python3 - "$HD_ROOT" <<'PY'
           import os, sys
           from pathlib import Path, PurePosixPath, PureWindowsPath
