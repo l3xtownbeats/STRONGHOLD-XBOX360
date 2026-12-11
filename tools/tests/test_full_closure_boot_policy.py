@@ -116,7 +116,7 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=27 zero_todo=27" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=28 zero_todo=28" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 runtime_fault_audit = "- name: Audit latest Xenia runtime-dispatch fault against exact PE32 CFG"
 assert runtime_fault_audit in closure_workflow
@@ -151,7 +151,9 @@ assert "0x005516B0," in closure_lift
 assert "0x005516A0," in closure_lift
 assert "0x00551680," in closure_lift
 assert "0x00551670," in closure_lift
-assert "0x00551660," in closure_lift
+assert "0x00551660, 0x00551650," in closure_lift
+assert "0x00551650:" in closure_lift
+assert '"bytes": "b9d8b3da00e946aef0ff"' in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -202,6 +204,18 @@ for callback_va, callback_bytes, branch_va, branch_bytes in (
     assert '"pointer_load_site_va": 0x0053EDE4' in callback_row
     assert '"pointer_load_bytes": "ff15f8fd6300"' in callback_row
 assert '"bytes": "b948e0cb00e9b6adf0ff"' in runtime_root_specs
+root_551650_start = runtime_root_specs.index("0x00551650: {")
+root_551650_end = runtime_root_specs.find("\n    },", root_551650_start)
+root_551650 = runtime_root_specs[root_551650_start:root_551650_end]
+assert '"bytes": "b9d8b3da00e946aef0ff"' in root_551650
+assert '"site_va": 0x00551655' in root_551650
+assert '"bytes": "e946aef0ff"' in root_551650
+assert '"target_va": 0x0045C4A0' in root_551650
+assert '"host_va": 0x0053ED90' in root_551650
+assert '"site_va": 0x0053EDB6' in root_551650
+assert '"pointer_load_site_va": 0x0053EDB4' in root_551650
+assert '"pointer_load_bytes": "ffd6"' in root_551650
+assert '"pointer_load_operand": "esi"' in root_551650
 assert '"site_va": 0x005516E5' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EDE4' in runtime_root_specs
 assert '"site_va": 0x0053EDF2' in runtime_root_specs
@@ -264,7 +278,7 @@ assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
 assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=27 zero_todo=27" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=28 zero_todo=28" in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
