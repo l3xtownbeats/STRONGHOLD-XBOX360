@@ -159,6 +159,11 @@ assert "0x00551710," in closure_lift
 assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
 assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690," in closure_lift
+assert "0x0054A643, 0x005404DB," in closure_lift
+assert "CRT_STATIC_CALLBACK_TABLE_CLOSURE_GATE_PASS slots=3 roots=2 zero_todo=2" in closure_workflow
+assert '"static_callback_table": runtime_dispatch_seed_manifest_static_callback_table' in closure_lift
+assert 'static_callback_table_expected_bytes = bytes.fromhex("0000000043a65400db045400")' in closure_lift
+assert '"table_bytes_sha256": hashlib.sha256(static_callback_table_bytes).hexdigest()' in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -186,6 +191,14 @@ assert "0x005516C0:" in runtime_root_specs
 assert "0x005516B0:" in runtime_root_specs
 assert "0x005516A0:" in runtime_root_specs
 assert "0x00551690:" in runtime_root_specs
+assert "0x0054A643:" in runtime_root_specs
+assert "0x005404DB:" in runtime_root_specs
+assert '"bytes": "a1b4f9630083f8ff568b357c205500740883f8fe740350ffd6a1b0f9630083f8ff740883f8fe740350ffd65ec3"' in runtime_root_specs
+assert '"bytes": "e84b77ffff803df4156401007405e809910000ff35e0216401e8bb3effff59c3"' in runtime_root_specs
+assert '"host_va": 0x0053811C' in runtime_root_specs
+assert '"site_va": 0x00538127' in runtime_root_specs
+assert '"pointer_load_site_va": 0x00538121' in runtime_root_specs
+assert '"pointer_load_bytes": "8b06"' in runtime_root_specs
 root90_spec_start = runtime_root_specs.index("0x00551690: {")
 root90_spec_end = runtime_root_specs.index("\n    },", root90_spec_start)
 root90_spec = runtime_root_specs[root90_spec_start:root90_spec_end]
