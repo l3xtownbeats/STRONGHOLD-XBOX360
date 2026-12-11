@@ -73,9 +73,9 @@ def build_plan(root: Path, max_component: int = 37, max_path: int = 200,
             )
 
     # FATX counts files and subdirectories in the same per-directory limit.
-    # The current Stronghold HD archive has one flat overfull directory (gfx):
-    # shard its files under deterministic child directories. Mixed/recursive
-    # overflow is rejected until that layout is explicitly covered by tests.
+    # The production limit is 4096; the current 513-file HD gfx directory stays
+    # flat. Generic deterministic sharding remains available for larger trees,
+    # including directories that already contain retained child directories.
     files_by_parent: dict[Path, list[Path]] = {}
     dirs_by_parent: dict[Path, list[Path]] = {}
     for item in files:
