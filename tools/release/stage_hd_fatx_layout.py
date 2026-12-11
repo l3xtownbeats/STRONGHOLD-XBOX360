@@ -13,7 +13,7 @@ import shutil
 import sys
 from pathlib import Path, PurePosixPath
 
-ALLOWED = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'()-.@[]^`{}~ ")
+ALLOWED = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'()-.@[]^_`{}~ ")
 MAX_FILE_BYTES = (1 << 32) - 1
 
 
