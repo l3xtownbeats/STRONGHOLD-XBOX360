@@ -54,17 +54,14 @@ class HdFatxLayoutTests(unittest.TestCase):
             self.assertEqual(manifest["files"], 5)
             self.assertEqual(manifest["renamed"], 3)
 
-    def test_directory_aliases_are_applied_to_all_descendants(self):
+    def test_unsupported_directory_aliases_fail_closed(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "src"
             nested = root / "Русские игровые ресурсы"
             nested.mkdir(parents=True)
             (nested / "resource.tgx").write_bytes(b"resource")
-            plan = MODULE.build_plan(root)
-            self.assertEqual(len(plan), 1)
-            self.assertTrue(plan[0]["renamed"])
-            self.assertTrue(plan[0]["physical_path"].startswith("d00001/"))
-            self.assertLessEqual(max(map(len, plan[0]["physical_path"].split("/"))), 37)
+            with self.assertRaisesRegex(ValueError, "directory aliasing is not enabled"):
+                MODULE.build_plan(root)
 
     def test_unsupported_guest_codepage_fails_closed(self):
         with tempfile.TemporaryDirectory() as temporary:
