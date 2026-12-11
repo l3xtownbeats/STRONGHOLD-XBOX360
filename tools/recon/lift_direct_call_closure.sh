@@ -862,7 +862,8 @@ runtime_dispatch_root_specs = {
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "esi",
         },
-    },    0x00551660: {
+    },
+    0x00551660: {
         "instructions": [
             (0x00551660, "b918cf2901", "mov"),
             (0x00551665, "e936aef0ff", "jmp"),

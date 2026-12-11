@@ -35,14 +35,9 @@ static bool has_wheel_message(const StrongholdWin32HleContext *guest, int16_t de
 
 static void test_full_xam_sample_maps_to_guest_win32_input(void)
 {
-    uint8_t arena[0x10000] = {0};
-    StrongholdGuestMemory memory;
-    StrongholdWin32HleContext guest;
+    StrongholdWin32HleContext guest = {0};
     StrongholdGamepadWin32AdapterState adapter;
     stronghold_gamepad_win32_adapter_init(&adapter);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, sizeof(arena)));
-    assert(stronghold_win32_hle_context_init(&guest, &memory));
     /* USER32 wheel/mouse messages require a focused guest window. This
      * synthetic focus target isolates adapter routing from window creation. */
     guest.user32_focus_hwnd = UINT32_C(0x70000001);
@@ -84,14 +79,9 @@ static void test_full_xam_sample_maps_to_guest_win32_input(void)
 
 static void test_right_stick_routes_native_map_pan_without_moving_cursor(void)
 {
-    uint8_t arena[0x10000] = {0};
-    StrongholdGuestMemory memory;
-    StrongholdWin32HleContext guest;
+    StrongholdWin32HleContext guest = {0};
     StrongholdGamepadWin32AdapterState adapter;
     stronghold_gamepad_win32_adapter_init(&adapter);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, sizeof(arena)));
-    assert(stronghold_win32_hle_context_init(&guest, &memory));
     guest.user32_focus_hwnd = UINT32_C(0x70000003);
     guest.user32_active_hwnd = guest.user32_focus_hwnd;
 
@@ -140,14 +130,9 @@ static void test_right_stick_routes_native_map_pan_without_moving_cursor(void)
 }
 static void test_native_pause_key_and_control_groups(void)
 {
-    uint8_t arena[0x10000] = {0};
-    StrongholdGuestMemory memory;
-    StrongholdWin32HleContext guest;
+    StrongholdWin32HleContext guest = {0};
     StrongholdGamepadWin32AdapterState adapter;
     stronghold_gamepad_win32_adapter_init(&adapter);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, sizeof(arena)));
-    assert(stronghold_win32_hle_context_init(&guest, &memory));
     guest.user32_focus_hwnd = UINT32_C(0x70000004);
     guest.user32_active_hwnd = guest.user32_focus_hwnd;
 
@@ -223,14 +208,9 @@ static void test_native_pause_key_and_control_groups(void)
 
 static void test_left_trigger_plus_a_is_native_shift_selection(void)
 {
-    uint8_t arena[0x10000] = {0};
-    StrongholdGuestMemory memory;
-    StrongholdWin32HleContext guest;
+    StrongholdWin32HleContext guest = {0};
     StrongholdGamepadWin32AdapterState adapter;
     stronghold_gamepad_win32_adapter_init(&adapter);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, sizeof(arena)));
-    assert(stronghold_win32_hle_context_init(&guest, &memory));
     guest.user32_focus_hwnd = UINT32_C(0x70000005);
     guest.user32_active_hwnd = guest.user32_focus_hwnd;
 
@@ -255,14 +235,9 @@ static void test_left_trigger_plus_a_is_native_shift_selection(void)
 
 static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
 {
-    uint8_t arena[0x10000] = {0};
-    StrongholdGuestMemory memory;
-    StrongholdWin32HleContext guest;
+    StrongholdWin32HleContext guest = {0};
     StrongholdGamepadWin32AdapterState adapter;
     stronghold_gamepad_win32_adapter_init(&adapter);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, sizeof(arena)));
-    assert(stronghold_win32_hle_context_init(&guest, &memory));
     guest.user32_focus_hwnd = UINT32_C(0x70000002);
     guest.user32_active_hwnd = guest.user32_focus_hwnd;
 
@@ -293,14 +268,9 @@ static void test_disconnect_releases_host_keys_and_mouse_buttons(void)
 
 static void test_double_tap_a_becomes_native_win32_double_click(void)
 {
-    uint8_t arena[0x10000] = {0};
-    StrongholdGuestMemory memory;
-    StrongholdWin32HleContext guest;
+    StrongholdWin32HleContext guest = {0};
     StrongholdGamepadWin32AdapterState adapter;
     stronghold_gamepad_win32_adapter_init(&adapter);
-    assert(stronghold_guest_memory_init(
-        &memory, arena, 0x00400000u, sizeof(arena)));
-    assert(stronghold_win32_hle_context_init(&guest, &memory));
     guest.user32_focus_hwnd = UINT32_C(0x70000006);
     guest.user32_active_hwnd = guest.user32_focus_hwnd;
 
@@ -356,14 +326,9 @@ int main(void)
     test_invalid_arguments_fail_closed();
     /* RT is no longer a synthetic right mouse button: X alone owns RMB. */
     {
-        uint8_t arena[0x10000] = {0};
-        StrongholdGuestMemory memory;
-        StrongholdWin32HleContext guest;
+        StrongholdWin32HleContext guest = {0};
         StrongholdGamepadWin32AdapterState adapter;
         stronghold_gamepad_win32_adapter_init(&adapter);
-        assert(stronghold_guest_memory_init(
-            &memory, arena, 0x00400000u, sizeof(arena)));
-        assert(stronghold_win32_hle_context_init(&guest, &memory));
         const StrongholdGamepadSample trigger_only = {.right_trigger = 255u};
         const StrongholdGamepadState state = {
             .cursor_x_fp = 10 * 65536, .cursor_y_fp = 20 * 65536
