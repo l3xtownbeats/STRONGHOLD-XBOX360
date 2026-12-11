@@ -470,6 +470,8 @@ typedef struct {
     HANDLE directory_handle;
     char pattern[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
     char directory_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+    size_t virtual_map_cursor;
+    bool virtual_map_directory;
     union {
         uint64_t alignment;
         uint8_t bytes[STRONGHOLD_DIRECTORY_BUFFER_BYTES];
@@ -672,6 +674,37 @@ static bool platform_next_find_data(
 {
     if (state == NULL || data == NULL || last_error == NULL)
         return false;
+
+    /* A sharded source directory has no physical files at its root. Its
+     * logical file listing comes from the size-aware path map; opening each
+     * shard as a separate directory would leak implementation-only names. */
+    if (state->virtual_map_directory) {
+        for (;;) {
+            char logical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+            uint32_t file_size = 0u;
+            const int next = stronghold_fatx_path_map_next_direct_child(
+                &platform_fatx_path_map, state->directory_relative,
+                &state->virtual_map_cursor, logical_name, sizeof(logical_name),
+                &file_size);
+            if (next < 0) {
+                *last_error = 206u;
+                return false;
+            }
+            if (next == 0) {
+                *last_error = 18u; /* ERROR_NO_MORE_FILES */
+                return false;
+            }
+            if (!platform_wildcard_match(state->pattern, logical_name))
+                continue;
+            memset(data, 0, sizeof(*data));
+            data->file_attributes = 0x00000020u; /* FILE_ATTRIBUTE_ARCHIVE */
+            data->file_size = file_size;
+            memcpy(data->file_name, logical_name, strlen(logical_name) + 1u);
+            *last_error = 0u;
+            return true;
+        }
+    }
+
     for (;;) {
         while (state->offset < state->information) {
             const size_t offset = state->offset;
@@ -795,12 +828,19 @@ bool stronghold_platform_find_first_file(
     state->directory_handle = directory_handle;
     (void)platform_game_data_relative_path(
         directory, state->directory_relative, sizeof(state->directory_relative));
+    state->virtual_map_directory =
+        state->directory_relative[0] != '\0' &&
+        platform_ensure_fatx_path_map() &&
+        stronghold_fatx_path_map_directory_is_sharded(
+            &platform_fatx_path_map, state->directory_relative);
+    state->virtual_map_cursor = 0u;
     memcpy(state->pattern, pattern, strlen(pattern) + 1u);
     state->guest_backend_handle = STRONGHOLD_PLATFORM_FIND_HANDLE_BASE +
         (uint32_t)(slot * 4u);
     state->first_query = true;
     state->active = true;
-    if (!platform_query_find_buffer(state, last_error) ||
+    if ((!state->virtual_map_directory &&
+         !platform_query_find_buffer(state, last_error)) ||
         !platform_next_find_data(state, data, last_error)) {
         (void)NtClose(directory_handle);
         memset(state, 0, sizeof(*state));
