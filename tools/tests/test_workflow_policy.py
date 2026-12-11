@@ -221,3 +221,40 @@ assert "gamepad_win32_adapter.c" in Path("xbox360/CMakeLists.txt").read_text(enc
 assert "stronghold_gamepad_win32_apply(" in Path("xbox360/main.c").read_text(encoding="utf-8")
 assert "test_gamepad_win32_adapter.c" in Path("tools/tests/run_hle_host_tests.sh").read_text(encoding="utf-8")
 print("PASS: XAM-to-Win32 input adapter is linked, invoked and host-tested")
+
+# Full HD content integration: package the exact owner-locked HD 1.11 corpus,
+# preserve source-relative resource paths, and enumerate every MAP without
+# claiming campaign-to-map associations or an attached RTS simulation.
+full_content_cmake = Path("xbox360/CMakeLists.txt").read_text(encoding="utf-8")
+full_content_main = Path("xbox360/main.c").read_text(encoding="utf-8")
+full_content_build = Path(".github/workflows/build-mission1.yml").read_text(encoding="utf-8")
+full_content_fast = Path(".github/workflows/fast-track.yml").read_text(encoding="utf-8")
+assert "map_catalog.c" in full_content_cmake
+assert "STRONGHOLD_FULL_CONTENT_BOOT=1" in full_content_cmake
+assert "STRONGHOLD_MISSION1_BOOT" not in full_content_cmake
+assert "stronghold_platform_visit_maps(collect_hd_map_path" in full_content_main
+assert "return false;" in full_content_main.split("static bool collect_hd_map_path", 1)[1].split("}", 1)[0]
+assert 'stronghold_map_catalog_find_filename(&runtime_hd_map_catalog, "mission1.map")' in full_content_main
+assert "HD_MAP_CATALOG=READY" in full_content_main
+assert "HD_CAMPAIGN_TEXT_SELECT" in full_content_main
+assert "map_binding=NOT_INFERRED" in full_content_main
+assert "STRONGHOLD_ACTION_MENU_LEFT" in full_content_main and "STRONGHOLD_ACTION_MENU_RIGHT" in full_content_main
+assert "step_campaign_mission(-1)" in full_content_main and "step_campaign_mission(1)" in full_content_main
+assert "select_campaign_kind(STRONGHOLD_CAMPAIGN_MILITARY)" in full_content_main
+assert "select_campaign_kind(STRONGHOLD_CAMPAIGN_ECONOMIC)" in full_content_main
+assert "verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD" in full_content_build
+assert "ARHIVE/Stronghold HD.part01.rar" in full_content_build
+assert "7z x" in full_content_build and "STRONGHOLD_HD_SOURCE_ROOT" in full_content_build
+assert "stage_hd_full_game_data.py" in full_content_build
+assert "verify_hd_game_data_manifest.py" in full_content_build
+assert "package_aurora.sh" in full_content_build
+assert "PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt" not in full_content_build
+assert "ARHIVE/Stronghold HD.part*.rar" not in full_content_build, (
+    "the private release must contain extracted GameData, not source RAR archives"
+)
+assert '"tools/release/stage_hd_full_game_data.py"' in full_content_fast
+assert '"tools/release/verify_hd_game_data_manifest.py"' in full_content_fast
+assert '"tools/tests/test_stage_hd_full_game_data.py"' in full_content_fast
+assert "test_map_catalog_fast" in full_content_fast
+print("PASS: full HD GameData staging, MAP inventory and campaign-text navigation are wired")
+
