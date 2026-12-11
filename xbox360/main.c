@@ -1866,10 +1866,17 @@ static void build_overlay(
     if (runtime_hd_map_catalog_ready) {
         const StrongholdMapCatalogEntry *const selected =
             stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
-        char map_line[160];
+        char display_filename[STRONGHOLD_MAP_CATALOG_NAME_BYTES * 2u];
+        const char *display_name = "(none)";
+        if (selected != NULL) {
+            display_name = stronghold_map_catalog_filename_utf8(
+                selected->filename, display_filename, sizeof(display_filename))
+                ? display_filename : "(invalid CP1251 name)";
+        }
+        char map_line[384];
         (void)snprintf(map_line, sizeof(map_line), "HD MAPS %u | %s",
             (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
-            selected != NULL ? selected->filename : "(none)");
+            display_name);
         append_overlay_text(buffer, buffer_size, "\\n");
         append_overlay_text(buffer, buffer_size, map_line);
         if (runtime_hd_map_browser_open)
