@@ -87,15 +87,13 @@ static void test_right_stick_routes_native_map_pan_without_moving_cursor(void)
 
     StrongholdGamepadSample sample = {.right_x = 20000, .right_y = -20000};
     StrongholdGamepadState state = {
-        .cursor_x_fp = 100 * 65536, .cursor_y_fp = 120 * 65536
+        .cursor_x_fp = 100 * 65536,
+        .cursor_y_fp = 120 * 65536,
+        .camera_axis_x_q1000 = 600,
+        .camera_axis_y_q1000 = -600
     };
     const int32_t cursor_x = state.cursor_x_fp;
     const int32_t cursor_y = state.cursor_y_fp;
-    stronghold_gamepad_update_tuned(
-        &state, &sample, 1280u, 720u, 65536, 65536,
-        100 * 65536, 100 * 65536, 8u, 12u, false, false, false);
-    assert(state.camera_axis_x_q1000 > 0 && state.camera_axis_y_q1000 < 0);
-
     StrongholdPadCommandOutput commands = {.context = STRONGHOLD_PAD_CONTEXT_IDLE};
     assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x27u] & 0x8000u) != 0u); /* VK_RIGHT */
@@ -106,9 +104,8 @@ static void test_right_stick_routes_native_map_pan_without_moving_cursor(void)
 
     sample.right_x = -20000;
     sample.right_y = 20000;
-    stronghold_gamepad_update_tuned(
-        &state, &sample, 1280u, 720u, 65536, 65536,
-        100 * 65536, 100 * 65536, 8u, 12u, false, false, false);
+    state.camera_axis_x_q1000 = -600;
+    state.camera_axis_y_q1000 = 600;
     assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x25u] & 0x8000u) != 0u); /* VK_LEFT */
     assert(((uint16_t)guest.user32_key_state[0x26u] & 0x8000u) != 0u); /* VK_UP */
@@ -119,9 +116,8 @@ static void test_right_stick_routes_native_map_pan_without_moving_cursor(void)
     sample.right_x = 20000;
     sample.right_y = 20000;
     sample.buttons = STRONGHOLD_PAD_DPAD_LEFT;
-    stronghold_gamepad_update_tuned(
-        &state, &sample, 1280u, 720u, 65536, 65536,
-        100 * 65536, 100 * 65536, 8u, 12u, false, false, false);
+    state.camera_axis_x_q1000 = 600;
+    state.camera_axis_y_q1000 = 600;
     commands.context = STRONGHOLD_PAD_CONTEXT_MENU;
     assert(stronghold_gamepad_win32_apply(&adapter, &guest, &sample, &state, &commands));
     assert(((uint16_t)guest.user32_key_state[0x25u] & 0x8000u) != 0u);

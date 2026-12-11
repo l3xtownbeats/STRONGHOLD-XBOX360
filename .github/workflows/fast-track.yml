@@ -478,7 +478,6 @@ jobs:
               -o build/test_gamepad_state
             ./build/test_gamepad_state
             gcc -std=c17 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Ixbox360 \
-              xbox360/gamepad_state.c xbox360/pad_commands.c \
               xbox360/gamepad_win32_adapter.c xbox360/user32_hle.c \
               xbox360/tests/test_gamepad_win32_adapter.c \
               -Wl,--gc-sections -o build/test_gamepad_win32_adapter
