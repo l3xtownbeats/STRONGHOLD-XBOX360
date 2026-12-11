@@ -3,6 +3,9 @@
 #include <stddef.h>
 #define LEFT_DEADZONE_RAW 2621u
 #define RIGHT_DEADZONE_RAW 3932u
+#define PAD_V_FINE 240u
+#define PAD_V_FAST 1800u
+#define PAD_SNAP_MULT 3u
 #define AXIS_Q 1000
 static uint32_t isqrt_u64(uint64_t value)
 {
@@ -112,47 +115,82 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     state->held = held;
     ++state->frame_number;
     update_buffer(state, rising);
+    /* Final SH360 layout: RS owns the virtual cursor; LS pans the camera.
+     * Cursor rate is 240 px/s through the 35% precision band, then ramps to
+     * 1800 px/s at full deflection. LB multiplies cursor velocity by 3 while
+     * held; its tap action is handled separately by pad_commands.c. */
     const int32_t lx = shape_component(sample->left_x, sample->left_y, true, LEFT_DEADZONE_RAW, false);
-    /* XInput thumb-Y is positive when pushed up; screen-space Y grows down. */
     const int32_t ly = -shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
-    const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, true);
-    const int32_t ry = consume_right_y_for_zoom ? 0 :
-        shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, true);
+    const int32_t rx_raw = sample->right_x;
+    const int32_t ry_raw = sample->right_y;
+    const uint64_t right_mag2 =
+        (uint64_t)((int64_t)rx_raw * rx_raw) +
+        (uint64_t)((int64_t)ry_raw * ry_raw);
+    const uint32_t right_magnitude = isqrt_u64(right_mag2);
+    const uint32_t cursor_deadzone = RIGHT_DEADZONE_RAW;
+    const uint32_t precision_limit = (32767u * 35u) / 100u;
+    int32_t cursor_velocity_fp = 0;
+    if (right_magnitude > cursor_deadzone) {
+        const int32_t fine_velocity_fp = (int32_t)(((int64_t)240 * 65536) / 60);
+        const int32_t configured_fast_fp = cursor_speed_fp;
+        const int32_t fast_limit_fp = (int32_t)(((int64_t)1800 * 65536) / 60);
+        const int32_t fast_velocity_fp =
+            configured_fast_fp > 0 && configured_fast_fp < fast_limit_fp
+                ? configured_fast_fp : fast_limit_fp;
+        if (right_magnitude <= precision_limit) {
+            cursor_velocity_fp = (int32_t)(
+                ((int64_t)fine_velocity_fp *
+                 (right_magnitude - cursor_deadzone)) /
+                (precision_limit - cursor_deadzone));
+        } else {
+            cursor_velocity_fp = fine_velocity_fp + (int32_t)(
+                ((int64_t)(fast_velocity_fp - fine_velocity_fp) *
+                 (right_magnitude - precision_limit)) /
+                (32767u - precision_limit));
+        }
+        if ((state->held & STRONGHOLD_PAD_LB) != 0u)
+            cursor_velocity_fp *= 3; /* PAD_SNAP_MULT / PRO fast hold */
+    }
+    const int32_t cursor_direction_x = right_magnitude > cursor_deadzone
+        ? (int32_t)(((int64_t)rx_raw * AXIS_Q) / right_magnitude) : 0;
+    const int32_t cursor_direction_y = right_magnitude > cursor_deadzone
+        ? -(int32_t)(((int64_t)ry_raw * AXIS_Q) / right_magnitude) : 0;
+
     const uint32_t max_view_x = viewport_width - 1u, max_view_y = viewport_height - 1u;
     const int32_t cursor_max_x = max_view_x > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_x << 16);
     const int32_t cursor_max_y = max_view_y > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_y << 16);
-    /* Move the virtual mouse first. When it reaches an edge and the same
-     * stick continues outward, scroll the world underneath the pointer. */
+    /* RS moves the virtual pointer; continuing outward at a screen edge
+     * scrolls the map. This retains familiar Stronghold PC edge-scroll. */
     state->cursor_x_fp = clamp_fp((int64_t)state->cursor_x_fp +
-        ((int64_t)lx * cursor_speed_fp) / AXIS_Q, cursor_max_x);
+        ((int64_t)cursor_direction_x * cursor_velocity_fp) / AXIS_Q, cursor_max_x);
     state->cursor_y_fp = clamp_fp((int64_t)state->cursor_y_fp +
-        ((int64_t)ly * cursor_speed_fp) / AXIS_Q, cursor_max_y);
+        ((int64_t)cursor_direction_y * cursor_velocity_fp) / AXIS_Q, cursor_max_y);
 
-    const uint32_t edge_left = lx < 0
+    const uint32_t edge_left = cursor_direction_x < 0
         ? edge_scroll_strength(state->cursor_x_fp, viewport_width, true) : 0u;
-    const uint32_t edge_right = lx > 0
+    const uint32_t edge_right = cursor_direction_x > 0
         ? edge_scroll_strength(state->cursor_x_fp, viewport_width, false) : 0u;
-    const uint32_t edge_top = ly < 0
+    const uint32_t edge_top = cursor_direction_y < 0
         ? edge_scroll_strength(state->cursor_y_fp, viewport_height, true) : 0u;
-    const uint32_t edge_bottom = ly > 0
+    const uint32_t edge_bottom = cursor_direction_y > 0
         ? edge_scroll_strength(state->cursor_y_fp, viewport_height, false) : 0u;
 
     const int64_t edge_dx = (int64_t)camera_speed_fp *
-        ((int64_t)edge_right * (lx > 0 ? lx : 0) -
-         (int64_t)edge_left * (lx < 0 ? -lx : 0)) /
+        ((int64_t)edge_right * (cursor_direction_x > 0 ? cursor_direction_x : 0) -
+         (int64_t)edge_left * (cursor_direction_x < 0 ? -cursor_direction_x : 0)) /
         ((int64_t)AXIS_Q * AXIS_Q);
     const int64_t edge_dy = (int64_t)camera_speed_fp *
-        ((int64_t)edge_bottom * (ly > 0 ? ly : 0) -
-         (int64_t)edge_top * (ly < 0 ? -ly : 0)) /
+        ((int64_t)edge_bottom * (cursor_direction_y > 0 ? cursor_direction_y : 0) -
+         (int64_t)edge_top * (cursor_direction_y < 0 ? -cursor_direction_y : 0)) /
         ((int64_t)AXIS_Q * AXIS_Q);
 
     state->camera_x_fp = clamp_fp((int64_t)state->camera_x_fp +
-        ((int64_t)rx * camera_speed_fp) / AXIS_Q + edge_dx,
+        ((int64_t)lx * camera_speed_fp) / AXIS_Q + edge_dx,
         camera_max_x_fp);
     state->camera_y_fp = clamp_fp((int64_t)state->camera_y_fp -
-        ((int64_t)ry * camera_speed_fp) / AXIS_Q + edge_dy,
+        ((int64_t)ly * camera_speed_fp) / AXIS_Q + edge_dy,
         camera_max_y_fp);
 }
 uint32_t stronghold_gamepad_take_pressed(StrongholdGamepadState *state, uint32_t button_mask)
