@@ -2,7 +2,8 @@
 
 The private-only JTAG release workflow locates the original PC 1.11 source root by its unique,
 SHA-256-pinned Stronghold.exe and stages the sibling resource tree into
-StrongholdHD/GameData byte-for-byte, excluding Windows executable/library modules. The original PE32 image is preserved as Stronghold.exe.bin and checked
+StrongholdHD/GameData byte-for-byte, excluding Windows executable/library modules.
+The original PE32 image is preserved as Stronghold.exe.bin and checked
 against its pinned size and SHA-256. It is not shipped as a second executable.
 
 ## Preserved source sets
