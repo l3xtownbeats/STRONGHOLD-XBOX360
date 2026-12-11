@@ -263,7 +263,12 @@ def write_manifest(
     return manifest
 
 
-def verify_video_manifest(data_root: Path, manifest_path: Path | None = None) -> dict[str, Any]:
+def verify_video_manifest(
+    data_root: Path,
+    manifest_path: Path | None = None,
+    *,
+    expected_count: int = EXPECTED_VIDEO_COUNT,
+) -> dict[str, Any]:
     root = data_root.resolve(strict=True)
     path = manifest_path or (root / MANIFEST_NAME)
     if path.is_symlink() or not path.is_file():
@@ -275,8 +280,8 @@ def verify_video_manifest(data_root: Path, manifest_path: Path | None = None) ->
     if runtime.get("runtime_promoted") is not False or runtime.get("playback_supported") is not False:
         raise ValueError("source-only HD VIDEO must not be marked runtime-playable")
     assets = manifest.get("assets")
-    if not isinstance(assets, list) or len(assets) != EXPECTED_VIDEO_COUNT:
-        raise ValueError(f"expected {EXPECTED_VIDEO_COUNT} staged WebM files")
+    if not isinstance(assets, list) or len(assets) != expected_count:
+        raise ValueError(f"expected {expected_count} staged WebM files")
     seen: set[str] = set()
     total_bytes = 0
     for item in assets:
