@@ -163,6 +163,25 @@ assert "0x005516B0:" in runtime_root_specs
 assert "0x005516A0:" in runtime_root_specs
 assert "0x00551690:" in runtime_root_specs
 assert "0x00551680:" in runtime_root_specs
+
+def spec_for_runtime_root(address):
+    marker = f"    {address}: {{"
+    start = runtime_root_specs.index(marker)
+    following = runtime_root_specs.find("\\n    0x", start + len(marker))
+    return runtime_root_specs[start:] if following < 0 else runtime_root_specs[start:following]
+
+for address in ("0x005516A0", "0x00551690"):
+    callback_spec = spec_for_runtime_root(address)
+    assert '"host_va": 0x00538259' in callback_spec
+    assert '"site_va": 0x005382D7' in callback_spec
+    assert '"pointer_load_site_va": 0x005382D1' in callback_spec
+    assert '"pointer_load_bytes": "e8316b0000"' in callback_spec
+    assert '"pointer_load_operand": "0x53ee07"' in callback_spec
+
+tls_spec = spec_for_runtime_root("0x00551680")
+assert '"host_va": 0x0053ED90' in tls_spec
+assert '"site_va": 0x0053EDB6' in tls_spec
+assert '"pointer_load_site_va": 0x0053EDB4' in tls_spec
 assert '"bytes": "b9e06eae00e9e6adf0ff"' in runtime_root_specs
 assert '"bytes": "b938a9a100e9f6adf0ff"' in runtime_root_specs
 assert '"bytes": "b9f09b8800e906aef0ff"' in runtime_root_specs
