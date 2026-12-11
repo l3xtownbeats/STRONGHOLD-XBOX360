@@ -120,8 +120,8 @@ static bool test_tgx_decoder(void)
 
     // Palette mode uses the selected 256-entry bank and one-byte indices.
     uint16_t palette[10 * 256] = { 0 };
-    palette[2 * 256 + 7] = 0x7C00;
-    palette[2 * 256 + 8] = 0x03E0;
+    palette[2 * 256 + 7] = 0xFC00;
+    palette[2 * 256 + 8] = 0x83E0;
     static const uint8_t paletted[] = { 0x01, 7, 8, 0x40, 7 };
     static const uint8_t palette_expected[] = {
         248, 0, 0, 255, 0, 248, 0, 255, 248, 0, 0, 255
@@ -266,8 +266,8 @@ static bool test_gm1_decoder(void)
     // TYPE_ANIMATION: the image header selects palette bank color % 10.
     static const uint8_t paletted_entry[] = { 0x01, 7, 8 };
     init_gm1_fixture(fixture, 2, (uint32_t)sizeof(paletted_entry));
-    set_u16_le(fixture + 88 + 2u * (2u * 256u + 7u), 0x7C00);
-    set_u16_le(fixture + 88 + 2u * (2u * 256u + 8u), 0x03E0);
+    set_u16_le(fixture + 88 + 2u * (2u * 256u + 7u), 0xFC00);
+    set_u16_le(fixture + 88 + 2u * (2u * 256u + 8u), 0x83E0);
     memcpy(fixture + GM1_TEST_DATA_OFFSET, paletted_entry, sizeof(paletted_entry));
     if (!stronghold_gm1_decode_image(fixture, sizeof(fixture), 0, &image))
         return false;

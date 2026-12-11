@@ -52,7 +52,9 @@ static bool next_pixel(
     rgba[0] = (uint8_t)(((pixel >> 10) & 0x1Fu) << 3);
     rgba[1] = (uint8_t)(((pixel >> 5) & 0x1Fu) << 3);
     rgba[2] = (uint8_t)((pixel & 0x1Fu) << 3);
-    rgba[3] = 0xFFu;
+    /* Palette entries carry their own ARGB1555 alpha bit. Unpaletted TGX
+     * literals are opaque because the reference decoder forces bit 15. */
+    rgba[3] = palette != NULL && (pixel & 0x8000u) == 0u ? 0u : 0xFFu;
     return true;
 }
 
