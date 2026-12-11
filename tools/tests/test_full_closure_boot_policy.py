@@ -139,7 +139,7 @@ root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
 # Parse the complete dict assignment so a misplaced root after its closing brace fails CI.
-compile(runtime_root_specs + "\\n", "<runtime_dispatch_root_specs>", "exec")
+compile(runtime_root_specs, "<runtime_dispatch_root_specs>", "exec")
 assert "0x0054E201:" in runtime_root_specs
 assert "0x0054E226:" in runtime_root_specs
 assert "0x00550E66:" in runtime_root_specs
