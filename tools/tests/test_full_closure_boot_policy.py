@@ -140,6 +140,8 @@ closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encodin
 assert "shared_epilog_vas +" in closure_lift
 assert "shared_block_vas +" in closure_lift
 assert "0x00534413, 0x00548EA2, 0x005485F8, 0x005485CA, 0x005427E2, 0x00542CF6," in closure_lift
+assert "0x00537BB1," in closure_lift
+assert closure_workflow.count('"0x00537BB1"') == 2
 assert "crt_cpp_init_vas +" in closure_lift
 assert "runtime_dispatch_seeds +" in closure_lift
 assert "runtime_dispatch_seeds = (" in closure_lift
