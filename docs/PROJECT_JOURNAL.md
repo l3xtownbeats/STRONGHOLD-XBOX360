@@ -223,3 +223,26 @@ P0 EH3/SEH crash and ABI; P1 TLS/FLS; P2 Win32/CRT API; P3 indirect calls; P4 or
 4. Закрыть indirect calls, Win32/CRT, DirectDraw/Xenos, campaign/gameplay/audio/save-load.
 5. Провести Xenia визуальную проверку и физический Freeboot/RGH/JTAG acceptance.
 6. Только после полного acceptance готовить релизный пакет; до личного подтверждения исходники и архивы остаются неприкосновенными.
+
+
+---
+
+## Запись 2026-12-11 — обязательная привязка FATX file backend к original PE runtime
+
+**Исходная ветка:** `main` @ `ce769f98ab805c36d55ff9ee6db2b8d2552bcadf`  
+**Рабочая ветка:** `fix/full-closure-bind-fatx-file-backend`
+
+### Найденный барьер
+Экспериментальный PE32 bootstrap создавал `StrongholdWin32HleContext`, но путь `run_experimental_full_closure_pe_boot()` не вызывал `stronghold_platform_bind_win32_hle_file_ops()`. При этом сам callback backend уже реализован в `xbox360/platform_file.c`: NtCreateFile/NtReadFile/NtWriteFile, path existence, directory creation, file enumeration и bounded stream/read logic. Без регистрации callbacks оригинальные Win32 file APIs не могли использовать реальный `game:/GameData` на Xbox 360; наличие файловых функций в HLE само по себе этого не решает.
+
+### Исправление
+- После успешного `stronghold_pe32_bootstrap_init()` и до `stronghold_pe32_bootstrap_load()` вызывается `stronghold_platform_bind_win32_hle_file_ops()`.
+- При ошибке привязки bootstrap закрывается и запуск прекращается fail-closed.
+- При успехе пишется диагностический marker `FULL_CLOSURE_WIN32_FILE_BACKEND=READY`.
+- Существующие file/path/find/delay callbacks используются без изменения проверенного `platform_file.c`.
+
+### Регрессия
+`tools/tests/test_full_closure_boot_policy.py` теперь проверяет порядок bootstrap → file backend bind → PE load, а также наличие success/failure markers. Это проверяет именно lifecycle wiring; дальнейшее чтение конкретных HD ресурсов из guest runtime всё равно требует Xenia/hardware evidence.
+
+### Граница подтверждения
+До CI это изменение не считается прошедшим сборку. Marker о привязке backend подтверждает лишь подключение callbacks, не полный файловый parity, звуковое воспроизведение или играбельность. Требуются последующий Xenia guest run и физическая Freeboot/RGH/JTAG проверка.
