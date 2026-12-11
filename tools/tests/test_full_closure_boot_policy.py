@@ -239,6 +239,12 @@ assert '"site_va": 0x0053EDB6' in c0_spec
 assert '"pointer_load_site_va": 0x0053EDB4' in c0_spec
 assert '"pointer_load_bytes": "ffd6"' in c0_spec
 assert '"bytes": "b9c0d8c700e9c6adf0ff"' in runtime_root_specs
+assert '"bytes": "b9e06eae00e9e6adf0ff"' in runtime_root_specs
+assert '"host_va": 0x0053ED90' in runtime_root_specs
+assert '"site_va": 0x0053EDB6' in runtime_root_specs
+assert '"pointer_load_site_va": 0x0053EDB4' in runtime_root_specs
+assert '"pointer_load_bytes": "ffd6"' in runtime_root_specs
+assert '"pointer_load_operand": "esi"' in runtime_root_specs
 assert '"site_va": 0x005516D5' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EDB4' in runtime_root_specs
 assert '"site_va": 0x0053EDB6' in runtime_root_specs
