@@ -68,8 +68,10 @@ assert "STOP_TIMEOUT" in close
 # A physical pad disappearing or XAM system UI taking focus must synthesize
 # releases for the host-injected Win32 keys and mouse buttons.
 assert "const bool controller_sample_available" in main
-assert "else if (guest_host_input_active" in main
-assert "stronghold_gamepad_win32_release(" in main
+assert "stronghold_gamepad_neutralize(&v6_gamepad)" in main
+assert "stronghold_pad_commands_neutralize(&v6_commands)" in main
+neutralize_branch = main.index("if (!controller_sample_available && guest_host_input_active")
+assert "stronghold_gamepad_win32_release(" in main[neutralize_branch:]
 adapter = Path("xbox360/gamepad_win32_adapter.c").read_text(encoding="utf-8")
 assert "stronghold_user32_hle_release_host_input(" in adapter
 assert "XAM_INPUT_NEUTRALIZED" in main
