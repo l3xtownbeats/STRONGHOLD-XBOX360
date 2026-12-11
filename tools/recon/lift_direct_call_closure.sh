@@ -683,17 +683,6 @@ runtime_dispatch_root_specs = {
             "mnemonic": "jmp",
             "target_va": 0x0045C4A0,
         },
-        "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
-            "bytes": "ffd0",
-            "mnemonic": "call",
-            "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
-            "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
-        },
     },
     # Run 48680318081: the next observed TLS callback returned EAX=0x005516C0.
     # The pinned PE confirms a 10-byte MOV-ECX/JMP adjustor thunk to 0x0045C4A0;
