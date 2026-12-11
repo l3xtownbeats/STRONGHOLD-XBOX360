@@ -121,6 +121,12 @@ def validate_manifest_rows(manifest: Any) -> list[dict[str, Any]]:
             f"({expected_selected}, 3475)"
         )
 
+    expected_extra_counts = {"tile_sea8": 1159, "tile_cliffs": 65, "tile_land3": 195}
+    expected_suffix_counts = {
+        name: spec["count"] for name, spec in GROUPS.items()
+    }
+    expected_suffix_counts.update(expected_extra_counts)
+
     grouped: dict[str, dict[int, dict[str, Any]]] = {
         name: {} for name in (*GROUPS.keys(), *EXTRA_AUDIT_GROUPS)
     }
@@ -133,13 +139,13 @@ def validate_manifest_rows(manifest: Any) -> list[dict[str, Any]]:
         if row.get("status") != "EXPORTED":
             raise ValueError(f"{group} manifest row {index} is not EXPORTED")
         suffix = row.get("suffix")
-        if not isinstance(suffix, int) or isinstance(suffix, bool) or suffix < 1:
-            raise ValueError(f"{group} manifest row {index} has an invalid suffix")
+        if type(suffix) is not int:
+            raise ValueError(f"{group} manifest row {index} has a non-integer suffix")
+        if suffix < 1 or suffix > expected_suffix_counts[group]:
+            raise ValueError(f"{group} manifest row {index} has an out of range suffix")
         if suffix in grouped[group]:
             raise ValueError(f"duplicate Sprite manifest key: {group}#{suffix}")
         grouped[group][suffix] = row
-
-    expected_extra_counts = {"tile_sea8": 1159, "tile_cliffs": 65, "tile_land3": 195}
     extra_present = any(grouped[name] for name in EXTRA_AUDIT_GROUPS)
     if extra_present:
         if sum(len(grouped[name]) for name in EXTRA_AUDIT_GROUPS) != sum(expected_extra_counts.values()):
