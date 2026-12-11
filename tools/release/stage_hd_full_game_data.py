@@ -78,8 +78,6 @@ def stage(source_root: Path, data_root: Path, dry_run: bool = False) -> dict:
             raise ValueError(f"case-insensitive destination collision: {target_rel}")
         seen.add(key)
         size = source.stat().st_size
-        if size <= 0:
-            raise ValueError(f"empty source file rejected: {relative}")
         digest = sha256_file(source)
         target = data_root.joinpath(*target_rel.parts)
         if target.exists():
