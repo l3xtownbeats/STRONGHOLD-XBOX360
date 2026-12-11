@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "release" / "stage_hd_gamedata.py"
+SPEC = importlib.util.spec_from_file_location("stage_hd_gamedata", SCRIPT)
+assert SPEC is not None and SPEC.loader is not None
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class StageHdGameDataTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.source = self.root / "App_Executables"
+        self.destination = self.root / "GameData"
+        for name in MODULE.REQUIRED_DIRS:
+            (self.source / name).mkdir(parents=True, exist_ok=True)
+        for name in MODULE.REQUIRED_FILES:
+            (self.source / name).write_bytes((name + "-fixture").encode())
+        self.pe = b"fixture-original-hd-pe32"
+        (self.source / "Stronghold.exe").write_bytes(self.pe)
+        (self.source / "gm" / "tile.gm1").write_bytes(b"gm1")
+        (self.source / "gfx" / "image.tgx").write_bytes(b"tgx")
+        (self.source / "gfx8" / "palette.dat").write_bytes(b"palette")
+        (self.source / "maps" / "mission.map").write_bytes(b"map")
+        (self.source / "help" / "help.hlp").write_bytes(b"help")
+        (self.source / "Mss32.dll").write_bytes(b"pc dll")
+        (self.source / "Setup.exe").write_bytes(b"pc installer")
+        self.old = (
+            MODULE.HD_EXE_BYTES,
+            MODULE.HD_EXE_SHA256,
+            MODULE.MINIMUM_COUNTS.copy(),
+        )
+        MODULE.HD_EXE_BYTES = len(self.pe)
+        MODULE.HD_EXE_SHA256 = hashlib.sha256(self.pe).hexdigest()
+        MODULE.MINIMUM_COUNTS = {"map": 1, "gm1": 1, "tgx": 1}
+
+    def tearDown(self):
+        MODULE.HD_EXE_BYTES, MODULE.HD_EXE_SHA256, MODULE.MINIMUM_COUNTS = self.old
+        self.tmp.cleanup()
+
+    def test_stages_all_core_assets_and_retains_pe32_as_data(self):
+        manifest = MODULE.stage_gamedata(self.source, self.destination)
+        self.assertTrue((self.destination / "Stronghold.exe.bin").is_file())
+        self.assertEqual((self.destination / "Stronghold.exe.bin").read_bytes(), self.pe)
+        self.assertFalse((self.destination / "Stronghold.exe").exists())
+        self.assertFalse((self.destination / "Mss32.dll").exists())
+        self.assertFalse((self.destination / "Setup.exe").exists())
+        self.assertTrue((self.destination / "maps" / "mission.map").is_file())
+        self.assertTrue((self.destination / "gm" / "tile.gm1").is_file())
+        self.assertEqual(manifest["staged_extension_counts"]["map"], 1)
+        self.assertEqual(manifest["staged_extension_counts"]["gm1"], 1)
+        self.assertEqual(manifest["staged_extension_counts"]["tgx"], 1)
+        result = MODULE.verify_gamedata_manifest(self.destination)
+        self.assertEqual(result["files"], 8)
+        self.assertEqual(result["maps"], 1)
+
+    def test_verifier_rejects_tampered_original_resource(self):
+        MODULE.stage_gamedata(self.source, self.destination)
+        (self.destination / "maps" / "mission.map").write_bytes(b"tampered")
+        with self.assertRaisesRegex(ValueError, "size mismatch|SHA-256 mismatch"):
+            MODULE.verify_gamedata_manifest(self.destination)
+
+    def test_staging_rejects_incomplete_original_map_corpus(self):
+        (self.source / "maps" / "mission.map").unlink()
+        with self.assertRaisesRegex(ValueError, r"expected at least 1 .map"):
+            MODULE.stage_gamedata(self.source, self.destination)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
