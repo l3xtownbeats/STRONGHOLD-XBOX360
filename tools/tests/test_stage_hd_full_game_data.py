@@ -133,6 +133,25 @@ class FullHdGameDataStageTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                     VERIFIER.verify(destination, manifest)
 
+    def test_preserves_legitimate_empty_source_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "source"
+            destination = root / "GameData"
+            exe = b"fixture-hd-exe"
+            make_source(source, exe)
+            (source / "fx" / "empty.raw").write_bytes(b"")
+            with patch.object(STAGER, "HD_EXE_BYTES", len(exe)), \\
+                 patch.object(STAGER, "HD_EXE_SHA256", digest(exe)):
+                result = STAGER.stage(source, destination)
+            empty = destination / "fx" / "empty.raw"
+            self.assertTrue(empty.is_file())
+            self.assertEqual(empty.read_bytes(), b"")
+            manifest = write_manifest(destination, result, exe)
+            with patch.object(VERIFIER, "HD_EXE_BYTES", len(exe)), \\
+                 patch.object(VERIFIER, "HD_EXE_SHA256", digest(exe)):
+                self.assertEqual(VERIFIER.verify(destination, manifest)["files"], result["files"])
+
     def test_dry_run_does_not_write_game_data(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
