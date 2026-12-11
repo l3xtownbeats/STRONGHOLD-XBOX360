@@ -888,7 +888,31 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
-    # Xenia full-closure run 48723753702 reached 0x00551640 after the 28
+    0x00551650: {
+        "instructions": [
+            (0x00551650, "b9d8b3da00", "mov"),
+            (0x00551655, "e946aef0ff", "jmp"),
+        ],
+        "bytes": "b9d8b3da00e946aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551650,
+            "site_va": 0x00551655,
+            "bytes": "e946aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },    # Xenia full-closure run 48723753702 reached 0x00551640 after the 28
     # prior roots; its fault disassembly independently shows this exact 10-byte
     # PE32 function start and shared JMP target. CFG must confirm entry_kind=start.
     0x00551640: {
@@ -916,31 +940,7 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
-    0x00551650: {
-        "instructions": [
-            (0x00551650, "b9d8b3da00", "mov"),
-            (0x00551655, "e946aef0ff", "jmp"),
-        ],
-        "bytes": "b9d8b3da00e946aef0ff",
-        "tailcall_evidence": {
-            "host_va": 0x00551650,
-            "site_va": 0x00551655,
-            "bytes": "e946aef0ff",
-            "mnemonic": "jmp",
-            "target_va": 0x0045C4A0,
-        },
-        "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
-            "bytes": "ffd0",
-            "mnemonic": "call",
-            "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
-            "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
-        },
-    },
+
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
