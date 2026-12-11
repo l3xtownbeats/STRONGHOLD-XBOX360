@@ -472,6 +472,7 @@ typedef struct {
     char directory_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
     size_t virtual_map_cursor;
     bool virtual_map_directory;
+    bool virtual_map_files_complete;
     union {
         uint64_t alignment;
         uint8_t bytes[STRONGHOLD_DIRECTORY_BUFFER_BYTES];
@@ -675,10 +676,10 @@ static bool platform_next_find_data(
     if (state == NULL || data == NULL || last_error == NULL)
         return false;
 
-    /* A sharded source directory has no physical files at its root. Its
-     * logical file listing comes from the size-aware path map; opening each
-     * shard as a separate directory would leak implementation-only names. */
-    if (state->virtual_map_directory) {
+    /* After the physical directory stream is exhausted, append logical
+     * file entries from the shard map. Existing child directories (fx/music)
+     * are returned from the native stream; generated gNNNN folders are hidden. */
+    if (state->virtual_map_directory && state->virtual_map_files_complete) {
         for (;;) {
             char logical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
             uint32_t file_size = 0u;
@@ -741,6 +742,13 @@ static bool platform_next_find_data(
                 return false;
             }
             memcpy(visible_name, physical_name, strlen(physical_name) + 1u);
+            if (state->virtual_map_directory &&
+                (entry->attributes & FILE_ATTRIBUTE_DIRECTORY) != 0u &&
+                stronghold_fatx_path_map_is_shard_directory(
+                    &platform_fatx_path_map, state->directory_relative,
+                    physical_name)) {
+                continue; /* Do not expose generated shard directories. */
+            }
             if (state->directory_relative[0] != '\0' &&
                 platform_ensure_fatx_path_map()) {
                 char physical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
@@ -780,8 +788,14 @@ static bool platform_next_find_data(
                 return true;
             }
         }
-        if (!platform_query_find_buffer(state, last_error))
+        if (!platform_query_find_buffer(state, last_error)) {
+            if (state->virtual_map_directory && *last_error == 18u) {
+                state->virtual_map_files_complete = true;
+                state->virtual_map_cursor = 0u;
+                continue;
+            }
             return false;
+        }
     }
 }
 
@@ -834,13 +848,13 @@ bool stronghold_platform_find_first_file(
         stronghold_fatx_path_map_directory_is_sharded(
             &platform_fatx_path_map, state->directory_relative);
     state->virtual_map_cursor = 0u;
+    state->virtual_map_files_complete = false;
     memcpy(state->pattern, pattern, strlen(pattern) + 1u);
     state->guest_backend_handle = STRONGHOLD_PLATFORM_FIND_HANDLE_BASE +
         (uint32_t)(slot * 4u);
     state->first_query = true;
     state->active = true;
-    if ((!state->virtual_map_directory &&
-         !platform_query_find_buffer(state, last_error)) ||
+    if (!platform_query_find_buffer(state, last_error) ||
         !platform_next_find_data(state, data, last_error)) {
         (void)NtClose(directory_handle);
         memset(state, 0, sizeof(*state));
