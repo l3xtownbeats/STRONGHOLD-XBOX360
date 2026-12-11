@@ -133,7 +133,26 @@ jobs:
           test "$(find ARHIVE -maxdepth 1 -type f -name 'Stronghold HD.part*.rar' | wc -l)" -eq 23
           7z t -bd -bb0 -y "ARHIVE/Stronghold HD.part01.rar"
           7z x -bd -bb0 -y -o"$HD_ROOT" "ARHIVE/Stronghold HD.part01.rar"
-          test -z "$(find "$HD_ROOT" -type l -print -quit)"
+          python3 - "$HD_ROOT" <<'PY'
+          import os, sys
+          from pathlib import Path, PurePosixPath, PureWindowsPath
+          root = Path(sys.argv[1]).resolve()
+          links = 0
+          for entry in root.rglob("*"):
+              if not entry.is_symlink():
+                  continue
+              raw = os.readlink(entry)
+              posix = PurePosixPath(raw.replace("\\\\", "/"))
+              if posix.is_absolute() or PureWindowsPath(raw).is_absolute() or any(part == ".." for part in posix.parts):
+                  raise SystemExit(f"unsafe external symlink rejected: {entry.relative_to(root)}")
+              target = (entry.parent / raw).resolve()
+              try:
+                  target.relative_to(root)
+              except ValueError:
+                  raise SystemExit(f"symlink escapes extraction root: {entry.relative_to(root)}")
+              links += 1
+          print(f"HD_SYMLINK_AUDIT_PASS internal_links={links}")
+          PY
 
           mapfile -d '' -t EXE_FILES < <(find "$HD_ROOT" -type f -iname "Stronghold.exe" -print0)
           mapfile -d '' -t LAND8_FILES < <(find "$HD_ROOT" -type f -iname "tile_land8.gm1" -print0)
@@ -141,6 +160,7 @@ jobs:
           mapfile -d '' -t MAP_FILES < <(find "$HD_ROOT" -type f -iname "*.map" -print0 | sort -z)
           mapfile -d '' -t GM1_FILES < <(find "$HD_ROOT" -type f -iname "*.gm1" -print0)
           mapfile -d '' -t TGX_FILES < <(find "$HD_ROOT" -type f -iname "*.tgx" -print0)
+          echo "HD_EXTRACT_COUNTS exe=${#EXE_FILES[@]} tile_land8=${#LAND8_FILES[@]} mission0=${#MISSION0_FILES[@]} maps=${#MAP_FILES[@]} gm1=${#GM1_FILES[@]} tgx=${#TGX_FILES[@]}"
 
           test "${#EXE_FILES[@]}" -eq 1
           test "${#LAND8_FILES[@]}" -eq 1

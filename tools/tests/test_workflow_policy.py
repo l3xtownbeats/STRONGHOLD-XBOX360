@@ -192,6 +192,7 @@ for forbidden in ("Stronghold HD VIDEO.part", "Assets DE.part", "resources.asset
     assert forbidden not in hd_validation, f"HD-only validation must not import {forbidden}"
 assert "7z t -bd" in hd_validation and "7z x -bd" in hd_validation
 assert "7zip-rar" in hd_validation and "7zip" in hd_validation
+assert "HD_SYMLINK_AUDIT_PASS" in hd_validation and "HD_EXTRACT_COUNTS" in hd_validation
 assert "tools/research/verify_archive_lock.py" in hd_validation
 assert "tools/research/audit_hd_source_media.py" in hd_validation and "--rar-tested" in hd_validation
 assert "tools/research/map_corpus_probe.c" in hd_validation
