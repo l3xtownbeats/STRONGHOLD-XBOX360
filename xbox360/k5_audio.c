@@ -19,8 +19,9 @@
 enum {
     K5_SAMPLE_RATE = 48000,
     K5_CHANNELS = 2,
-    K5_TONE_SECONDS = 2,
-    K5_PLAYBACK_EXTRA_MS = 350
+    /* Queue four seconds, inspect halfway through while real audio remains queued. */
+    K5_TONE_SECONDS = 4,
+    K5_SAMPLE_AFTER_MS = 2000
 };
 
 static float k5_tone[(size_t)K5_SAMPLE_RATE * K5_TONE_SECONDS * K5_CHANNELS];
@@ -86,7 +87,9 @@ int main(void)
         goto cleanup;
     }
 
-    SDL_Delay((K5_TONE_SECONDS * 1000u) + K5_PLAYBACK_EXTRA_MS);
+    /* Do not wait past the queued tone: that would deliberately create a
+     * post-playback empty stream and misclassify expected silence as underrun. */
+    SDL_Delay(K5_SAMPLE_AFTER_MS);
     xsdk_audio_stats(&stats);
     const int queued_bytes = SDL_GetAudioStreamAvailable(stream);
 
@@ -96,8 +99,10 @@ int main(void)
         (unsigned)stats.fewest_queued, (unsigned)stats.longest_wait_us,
         queued_bytes);
 
-    /* A silent frame is a feeder underrun. Don't accept it as a clean test. */
-    passed = stats.played > 0u && stats.silent == 0u;
+    /* Require actual kernel playback, no silent feeder frames, and audio
+     * still queued at the sampling point. The latter proves we sampled during
+     * active playback rather than after the tone naturally completed. */
+    passed = stats.played > 0u && stats.silent == 0u && queued_bytes > 0;
     if (!passed) {
         xsdk_log_write("K5_AUDIO_PROBE_FAIL reason=%s",
             stats.played == 0u ? "no_kernel_frames_played" : "audio_feeder_underrun");
