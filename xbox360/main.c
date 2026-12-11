@@ -3768,6 +3768,8 @@ int main(void)
 #endif
     StrongholdGamepadState v6_gamepad = {0};
     StrongholdGamepadConfig v6_gamepad_config;
+    StrongholdGamepadWin32AdapterState v6_win32_adapter;
+    stronghold_gamepad_win32_adapter_init(&v6_win32_adapter);
     stronghold_gamepad_config_defaults(&v6_gamepad_config);
     if (!stronghold_gamepad_config_load_profile(&v6_gamepad_config))
         xsdk_log_write("GAMEPAD_PROFILE=DEFAULTS");
@@ -3948,7 +3950,8 @@ int main(void)
                 StrongholdWin32HleContext *const guest =
                     &runtime_full_closure_bootstrap.runtime.context;
                 if (stronghold_gamepad_win32_apply(
-                        guest, &v6_sample, &v6_gamepad, &v6_output))
+                        &v6_win32_adapter, guest,
+                        &v6_sample, &v6_gamepad, &v6_output))
                     guest_host_input_active = true;
             }
 #endif
@@ -4162,6 +4165,7 @@ int main(void)
         else if (guest_host_input_active &&
                  runtime_full_closure_bootstrap_ready) {
             stronghold_gamepad_win32_release(
+                &v6_win32_adapter,
                 &runtime_full_closure_bootstrap.runtime.context);
             guest_host_input_active = false;
             xsdk_log_write(
