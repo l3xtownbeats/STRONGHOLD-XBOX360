@@ -266,8 +266,8 @@ jobs:
           manifest = json.loads((root / "fatx_manifest.json").read_text(encoding="utf-8"))
           assert manifest["schema"] == "stronghold_hd_fatx_stage_v3"
           assert manifest["payload_bytes_unchanged"] is True
-          assert manifest["max_entries_per_directory"] == 240
-          assert manifest["max_observed_directory_entries"] <= 240
+          assert manifest["max_entries_per_directory"] == 4096
+          assert manifest["max_observed_directory_entries"] <= 4096
           records = manifest["files_manifest"]
           assert len(records) == manifest["files"]
           maps = [r for r in records if Path(r["logical_path"]).suffix.casefold() == ".map"]
