@@ -4130,7 +4130,6 @@ int main(void)
 #endif
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
-#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
             if (runtime_full_closure_bootstrap_ready &&
                 __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u &&
                 __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) == 0u) {
