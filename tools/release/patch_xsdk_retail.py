@@ -11,7 +11,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-EXPECTED_XSDK_REV = "7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c"
+SUPPORTED_XSDK_REVISIONS = frozenset({
+    # Original pin used before the VMX-safe allocator change.
+    "7ae10f3d8425e2d5088ecf0523ffcb49f3ec565c",
+    # Direct child of the original pin: newlib blocks and mapped chunks are 16-byte aligned.
+    "9e6de98f6b5d737bce0fecd2864edae94bdd2637",
+})
 FORBIDDEN_CALL = re.compile(
     r"\b(?:fopen|freopen|fclose|fscanf|fread|fwrite|opendir|readdir|socket|sendto|inet_pton|DbgPrint)\s*\("
 )
@@ -357,8 +362,8 @@ def main() -> int:
         ["git", "-C", str(root), "rev-parse", "HEAD"],
         check=False, capture_output=True, text=True,
     )
-    if revision.returncode != 0 or revision.stdout.strip() != EXPECTED_XSDK_REV:
-        print("XSDK_NT_LOG_PATCH_FAIL: refusing to patch an unpinned XSDK checkout", file=sys.stderr)
+    if revision.returncode != 0 or revision.stdout.strip() not in SUPPORTED_XSDK_REVISIONS:
+        print("XSDK_NT_LOG_PATCH_FAIL: refusing to patch an unsupported XSDK checkout", file=sys.stderr)
         return 1
     try:
         original = source.read_text(encoding="utf-8")
