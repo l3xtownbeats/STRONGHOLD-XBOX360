@@ -532,8 +532,8 @@ jobs:
           from pathlib import Path
           import pefile
 
-          target = 0x00551650
-          expected_hex = "b9d8b3da00e946aef0ff"
+          target = 0x00551640
+          expected_hex = "b9d0f64101e956aef0ff"
           exe = Path("${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")
           expected_pe_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           actual_pe_sha = hashlib.sha256(exe.read_bytes()).hexdigest()
@@ -625,7 +625,7 @@ jobs:
               "incoming_branch_count": len(incoming),
               "incoming_branches": list(incoming.values()),
           }
-          Path("build/closure/runtime-fault-target-00551650-cfg-audit.json").write_text(
+          Path("build/closure/runtime-fault-target-00551640-cfg-audit.json").write_text(
               json.dumps(result, indent=2) + "\n", encoding="utf-8"
           )
           print("RUNTIME_FAULT_CFG_AUDIT=" + json.dumps(result, sort_keys=True))
@@ -770,16 +770,16 @@ jobs:
               "0x00551784", "0x00458150", "0x00551770", "0x00551760", "0x004548A0", "0x00551750",
               "0x00551740", "0x00408750", "0x004083A0", "0x00551730", "0x00551720", "0x00551710", "0x00551700", "0x005516F0",
               "0x005516E0", "0x005516D0", "0x005516C0", "0x005516B0", "0x005516A0", "0x00551690", "0x00551680", "0x00551670",
-              "0x00551660", "0x00551650",
+              "0x00551660", "0x00551650", "0x00551640",
           ]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
-          if (runtime_dispatch.get("seed_count") != 28 or
+          if (runtime_dispatch.get("seed_count") != 29 or
                   runtime_dispatch_vas != expected_runtime_dispatch_vas or
                   any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
               raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: all observed delay-load, TLS, CRT callback, adjustor-thunk, branch-veneer and JMP-target functions must be zero-TODO lifted")
-          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=28 zero_todo=28")
+          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=29 zero_todo=29")
           cpp_table = d.get("crt_cpp_init_table_manifest", {})
           cpp_vas = cpp_table.get("seed_vas", [])
           cpp_kinds = cpp_table.get("entry_kinds", {})
@@ -1373,7 +1373,7 @@ jobs:
             build/closure/parallel-dispatch-function-seeds.json
             build/closure/eh-metadata-audit.json
             build/closure/catalog/manifest.json
-            build/closure/runtime-fault-target-00551650-cfg-audit.json
+            build/closure/runtime-fault-target-00551640-cfg-audit.json
             build/closure/closure-xex-link.log
             build/closure/closure-xex-inspection.json
             build/closure/closure-xex-inspection.log
