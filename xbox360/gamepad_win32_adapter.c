@@ -5,6 +5,7 @@
 
 enum {
     VK_CONTROL = 0x11,
+    VK_SHIFT = 0x10,
     VK_ESCAPE = 0x1B,
     VK_LEFT = 0x25,
     VK_UP = 0x26,
@@ -61,6 +62,11 @@ bool stronghold_gamepad_win32_apply(
      * keyboard contract uses Escape for back/cancel and P for pause. */
     set_key(guest, VK_ESCAPE, (buttons & STRONGHOLD_PAD_B) != 0u);
     set_key(guest, VK_P, (buttons & STRONGHOLD_PAD_START) != 0u);
+    /* LT + A exactly reproduces Shift + left-click/drag from Stronghold PC:
+     * add/remove one unit or append a rectangular selection. */
+    set_key(guest, VK_SHIFT,
+        sample->left_trigger >= 30u &&
+        (buttons & STRONGHOLD_PAD_A) != 0u);
 
     /* Stronghold HD assigns groups with Ctrl+number and recalls them with
      * the number alone. Emit a one-frame key chord only on a resolved group
@@ -127,6 +133,7 @@ bool stronghold_gamepad_win32_release(StrongholdWin32HleContext *guest)
     set_key(guest, VK_ESCAPE, false);
     set_key(guest, VK_P, false);
     set_key(guest, VK_CONTROL, false);
+    set_key(guest, VK_SHIFT, false);
     set_key(guest, VK_LEFT, false);
     set_key(guest, VK_UP, false);
     set_key(guest, VK_RIGHT, false);
