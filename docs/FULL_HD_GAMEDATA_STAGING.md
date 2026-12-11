@@ -1,45 +1,35 @@
-# Complete original Stronghold HD GameData staging
+# Audited Stronghold HD repository subset and HD VIDEO staging
 
-The private-only JTAG release workflow stages the original Stronghold HD 1.11 installation root
-tree into StrongholdHD/GameData byte-for-byte, excluding Windows executable/library
-modules. The original PE32 image is preserved as Stronghold.exe.bin and checked
-against its pinned size and SHA-256. It is not shipped as a second executable.
+This document describes the **pinned public repository archive subset**, not the complete Stronghold HD installation. The 23-volume `ARHIVE/Stronghold HD.part*.rar` set is CRC-tested and extracted into an ephemeral CI workspace. Its original HD PE32 identity is pinned separately; Windows executable/library modules are excluded from GameData and the original PE32 is preserved only as `Stronghold.exe.bin` for provenance.
 
-## Preserved source sets
+## Verified repository HD subset
 
-- Core the extracted Stronghold HD root: campaign/mission data, every source MAP, GM1, TGX,
-  interface/font assets, help, stronghold.mlb, and sh.tex.
-- HD audio/video media: 1,933 WAV, 41 RAW, 95 BIK from the CRC-tested 23-volume
-  Stronghold HD archive. These are copied byte-for-byte with individual SHA-256
-  manifests. Four PE-referenced RAW names are absent from the supplied HD archive;
-  the staging manifest records this. RAW playback is not claimed.
-- HD VIDEO: all 174 original WebM files from the separate CRC-tested 21-volume
-  HD VIDEO archive are preserved under GameData/video-source/, with individual
-  SHA-256 checks and ffprobe stream metadata.
+The latest successful audit of the current subset reports:
 
-HD_CORE_ASSET_MANIFEST.json records every byte-identical core file and counts
-MAP/GM1/TGX resources. HD_MAP_CATALOG.json indexes all 104 MAPs by path, display
-name, source size and SHA-256; numbered mission maps are marked separately from
-scenario/user maps. HD_MEDIA_SHA256.json records the WAV/RAW/BIK sources.
-HD_VIDEO_SOURCE_SHA256.json records the WebM sources and explicitly marks them
-SOURCE_ONLY_NOT_RUNTIME_PLAYBACK.
+- 2,908 byte-identical non-executable assets, 811,371,397 bytes.
+- **104 MAP, 180 GM1 and 527 TGX**.
+- Original `Stronghold.exe`: 2,787,616 bytes, SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`.
+
+The separate owner-supplied Library archive `Stronghold HD.rar` is a larger source set and inventories **179 MAP, 180 GM1 and 534 TGX**. It is not part of the public 23-volume archive staging job. Therefore this repository staging set is short by **75 MAP and 7 TGX** relative to that Library inventory. Do not describe this repository subset as complete HD GameData, and do not package it as the complete game. The full Library source must be made available through an authorized private source path and independently reconciled by SHA-256 before the full-corpus gate can pass.
+
+## Staged HD owner media
+
+- **1,933 WAV, 41 RAW and 95 BIK** (2,069 files; 617,783,410 bytes) from the 23-volume repository HD archive.
+- Every staged file is hash-manifested.
+- The audit records four PE-referenced RAW names absent from this supplied archive: `demopiece 22k.raw`, `german_easter1.raw`, `stainedglass3.raw` and `strhld2_22k.raw`. Do not synthesize or silently substitute them; resolve them against the full HD source and PE references.
+
+## Additional HD VIDEO source set
+
+All **174 WebM** files from the separate 21-volume `Stronghold HD VIDEO` archive are CRC-tested and extracted for source audit. The set totals 520,665,295 bytes; ffprobe finds audio streams in 132 clips and no audio stream in 42 clips. The WebM originals are kept under `GameData/video-source/` so the runtime cannot mistake them for already-supported Bink files.
+
+These assets are **source-only**. WebM/VP8/Vorbis/Opus playback is not implemented or promoted in the Xbox XEX. BIK and RAW playback are also unverified; file staging does not prove an audio/video runtime.
 
 ## Runtime status
 
-Staging all original source files is not the same as connecting every subsystem
-to the game loop. The current XEX does not yet decode WebM/VP8/Vorbis/Opus; the
-BIK and RAW playback paths also remain unverified. The original HD maps and
-campaign assets are present in GameData, but a complete campaign/mission runtime,
-AI, economy, construction, units, save flow, and original guest bootstrap still
-require implementation and validation.
+Staging and hashing source files does not connect every subsystem to the game loop. The current XEX does not yet demonstrate a complete original campaign/mission runtime, AI, economy, construction, units, save flow, original guest bootstrap, or full audio/video playback. Host tests, archive extraction and XEX compilation must not be reported as proof of playable gameplay.
 
-The workflow keeps the HD VIDEO originals in a separate video-source/ directory
-so the engine cannot mistake them for already-supported Bink media. No Stronghold
-2001 or Definitive Edition assets are used as replacements.
+## Source and distribution policy
 
-## Distribution policy
+The public workflow checks the 73 pinned owner-authorized archive volumes and README, extracts the source set only into ephemeral runner storage, and removes the extracted payloads before the job ends. No proprietary source archives or staged GameData are uploaded as public Actions artifacts.
 
-The source RAR volumes and extracted copyrighted payloads are never committed
-or uploaded by a public Actions run. The JTAG GameData ZIP workflow remains
-private-repository-only. CI staging tests use synthetic fixtures and do not
-publish game assets.
+The JTAG GameData release remains private-source-only. Stronghold 2001 and Definitive Edition data are not replacements for original HD assets. A supplemental donor resource may be considered only after format/semantic checks, conversion if required, and byte/pixel-level comparison against the appropriate HD source; original HD data remains the baseline.
