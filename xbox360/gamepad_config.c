@@ -128,12 +128,13 @@ bool stronghold_gamepad_config_apply(
         physical == NULL || logical == NULL)
         return false;
 
+    const uint16_t physical_buttons = physical->buttons;
     *logical = *physical;
     logical->buttons = 0u;
     for (size_t action = 0u; action < STRONGHOLD_GAMEPAD_BINDING_COUNT; ++action) {
         const uint16_t source_mask =
             physical_button_masks[config->binding[action]];
-        if ((physical->buttons & source_mask) != 0u)
+        if ((physical_buttons & source_mask) != 0u)
             logical->buttons |= physical_button_masks[action];
     }
 
