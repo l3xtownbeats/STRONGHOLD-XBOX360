@@ -178,16 +178,16 @@ void stronghold_rts_input_update(StrongholdRtsInputState *s,
     const int64_t camera_scale = (int64_t)camera_speed * dt_ms * boost / 1000000000;
     const int64_t focus_scale = (int64_t)focus_speed * dt_ms / 1000000;
 
-    /* Right stick owns camera movement in every RTS mode. */
-    o->camera_dx_fp = clamp_i64((int64_t)rx * camera_scale);
-    o->camera_dy_fp = clamp_i64(-(int64_t)ry * camera_scale);
+    /* Final SH360 layout: LS pans the camera in every RTS mode. */
+    o->camera_dx_fp = clamp_i64((int64_t)lx * camera_scale);
+    o->camera_dy_fp = clamp_i64(-(int64_t)ly * camera_scale);
     s->camera_x_fp = clamp_i64((int64_t)s->camera_x_fp + o->camera_dx_fp);
     s->camera_y_fp = clamp_i64((int64_t)s->camera_y_fp + o->camera_dy_fp);
 
-    /* Left stick owns the cursor/focus while a contextual mode is active. */
+    /* RS owns the virtual placement cursor while a contextual mode is active. */
     if (s->mode != STRONGHOLD_RTS_IDLE) {
-        o->focus_dx_fp = clamp_i64((int64_t)lx * focus_scale);
-        o->focus_dy_fp = clamp_i64((int64_t)ly * focus_scale);
+        o->focus_dx_fp = clamp_i64((int64_t)rx * focus_scale);
+        o->focus_dy_fp = clamp_i64((int64_t)ry * focus_scale);
         s->focus_x_fp = snap_grid(clamp_i64((int64_t)s->focus_x_fp + o->focus_dx_fp));
         s->focus_y_fp = snap_grid(clamp_i64((int64_t)s->focus_y_fp + o->focus_dy_fp));
         o->focus_active = true;
