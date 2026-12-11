@@ -57,6 +57,8 @@ typedef struct {
     bool camera_boost, consume_right_y_for_zoom, patrol_mode, attack_mode;
 } StrongholdPadCommandOutput;
 void stronghold_pad_commands_init(StrongholdPadCommands *commands, StrongholdPadContext initial_context);
+/* Drop incomplete button/trigger gestures after disconnect or XAM system UI; preserve user context. */
+void stronghold_pad_commands_neutralize(StrongholdPadCommands *commands);
 /* Call once per fixed simulation frame, before gameplay action dispatch. */
 void stronghold_pad_commands_update(StrongholdPadCommands *commands,
     StrongholdGamepadState *pad, uint32_t frame_number,
