@@ -1,13 +1,15 @@
-# Complete original Stronghold HD GameData staging
+# Stronghold HD GameData staging — repository archive subset
 
-The private-only JTAG release workflow stages the original Stronghold HD 1.11 installation root
-tree into StrongholdHD/GameData byte-for-byte, excluding Windows executable/library
-modules. The original PE32 image is preserved as Stronghold.exe.bin and checked
-against its pinned size and SHA-256. It is not shipped as a second executable.
+The private-only JTAG release workflow stages the pinned 23-volume repository archive
+root into StrongholdHD/GameData byte-for-byte, excluding Windows executable/library
+modules. This repository archive is a verified subset, not the complete HD source set: it
+contains 104 MAP files, while the separately audited Library copy contains 179 MAP files.
+Therefore this staging pass must not be described as complete campaign GameData. The original
+PE32 image is preserved as Stronghold.exe.bin and checked against its pinned size and SHA-256.
 
 ## Preserved source sets
 
-- Core extracted Stronghold HD installation root: campaign/mission data, every source MAP, GM1, TGX,
+- Core extracted Stronghold HD installation root: campaign/mission data and every MAP/GM1/TGX file present in this repository archive subset (104 MAP, 180 GM1, 527 TGX); the separate 179-map Library source remains to be integrated,
   interface/font assets, help, stronghold.mlb, and sh.tex.
 - HD audio/video media: 1,933 WAV, 41 RAW, 95 BIK from the CRC-tested 23-volume
   Stronghold HD archive. These are copied byte-for-byte with individual SHA-256
@@ -26,8 +28,8 @@ SOURCE_ONLY_NOT_RUNTIME_PLAYBACK.
 
 Staging all original source files is not the same as connecting every subsystem
 to the game loop. The current XEX does not yet decode WebM/VP8/Vorbis/Opus; the
-BIK and RAW playback paths also remain unverified. The original HD maps and
-campaign assets are present in GameData, but a complete campaign/mission runtime,
+BIK and RAW playback paths also remain unverified. The 104 repository-archive maps and
+campaign assets are present in GameData; 75 maps from the separately audited 179-map Library source are not yet integrated. A complete campaign/mission runtime,
 AI, economy, construction, units, save flow, and original guest bootstrap still
 require implementation and validation.
 
