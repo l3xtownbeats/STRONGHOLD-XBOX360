@@ -1560,6 +1560,26 @@ static uint32_t runtime_full_closure_guest_worker(void *user)
             return (uint32_t)STATUS_UNSUCCESSFUL;
         }
 
+        /* WinMM periodic callbacks are serialized onto this guest worker.
+         * The runtime clones the current x86 context for each registered
+         * callback, preserving the main guest CPU's EIP/ESP. */
+        size_t timer_callbacks_dispatched = 0u;
+        if (!stronghold_win32_hle_runtime_pump_timers(
+                &bootstrap->runtime, &timer_callbacks_dispatched)) {
+            __atomic_store_n(
+                &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+            log_full_closure_guest_context(bootstrap, "TIMER_PUMP_FAULT");
+            xsdk_log_write(
+                "FULL_CLOSURE_WINMM=FAULT dispatches=%u eip=0x%08X",
+                (unsigned)dispatches, (unsigned)bootstrap->cpu.eip);
+            return (uint32_t)STATUS_UNSUCCESSFUL;
+        }
+        if (timer_callbacks_dispatched != 0u) {
+            xsdk_log_write(
+                "FULL_CLOSURE_WINMM=DISPATCHED callbacks=%u dispatches=%u",
+                (unsigned)timer_callbacks_dispatched, (unsigned)dispatches);
+        }
+
         if ((dispatches & UINT32_C(0x3FFF)) == 0u) {
             __atomic_store_n(
                 &runtime_full_closure_last_heartbeat,
