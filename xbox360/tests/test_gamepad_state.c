@@ -44,24 +44,31 @@ int main(void)
     state.cursor_y_fp = center_y;
     sample = (StrongholdGamepadSample){0};
     sample.right_x = 32767;
-    sample.right_y = 32767;
     const int32_t camera_before_x = state.camera_x_fp;
     const int32_t camera_before_y = state.camera_y_fp;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u,
         CURSOR_FAST_FP, CAMERA_SPEED_FP, CAMERA_LIMIT_FP, CAMERA_LIMIT_FP);
     assert(state.camera_x_fp - camera_before_x == 4 * 65536);
-    assert(state.camera_y_fp - camera_before_y == -4 * 65536);
+    assert(state.camera_y_fp == camera_before_y);
+    assert(state.cursor_x_fp == center_x && state.cursor_y_fp == center_y);
+
+    sample = (StrongholdGamepadSample){0};
+    sample.right_y = 32767;
+    const int32_t camera_y_before = state.camera_y_fp;
+    stronghold_gamepad_update(&state, &sample, 1280u, 720u,
+        CURSOR_FAST_FP, CAMERA_SPEED_FP, CAMERA_LIMIT_FP, CAMERA_LIMIT_FP);
+    assert(state.camera_y_fp - camera_y_before == -4 * 65536);
     assert(state.cursor_x_fp == center_x && state.cursor_y_fp == center_y);
 
     /* LS up moves the pointer up; the legacy RS-Y zoom mask has no effect. */
     sample = (StrongholdGamepadSample){0};
     sample.left_y = 32767;
     const int32_t y_before = state.cursor_y_fp;
-    const int32_t camera_y_before = state.camera_y_fp;
+    const int32_t camera_y_after_pan = state.camera_y_fp;
     stronghold_gamepad_update_masked(&state, &sample, 1280u, 720u,
         CURSOR_FAST_FP, CAMERA_SPEED_FP, CAMERA_LIMIT_FP, CAMERA_LIMIT_FP, true);
     assert(state.cursor_y_fp < y_before);
-    assert(state.camera_y_fp == camera_y_before);
+    assert(state.camera_y_fp == camera_y_after_pan);
 
     /* Stronghold-style edge-scroll is driven by LS when the pointer hits an edge. */
     state = (StrongholdGamepadState){0};
