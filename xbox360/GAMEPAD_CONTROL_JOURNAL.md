@@ -209,3 +209,10 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - The follow-up CI initially stopped at two stale policy assertions still expecting 26 roots; the closure did not yet rerun after the new root was added. Those assertions are now updated to 27 and the exact 0x00551660 entry bytes are checked.
 - The camera adapter test is now included in Fast Track and links the real USER32 host-input functions, testing arrow transitions, cursor independence, and D-pad precedence in UI context.
 - No stable WinMain/gameplay, Xenia mission completion, or physical FreeBoot acceptance is claimed by this journal entry.
+
+
+### Full Closure follow-up — observed callback root 0x00551650
+
+- Xenia run `48866709341` advanced past the prior `0x00551660` fault and then failed closed on runtime dispatch target `0x00551650` (`0xE0000003`). The guest trace records execution through the already lifted shared helper `0x0045C4A0` immediately before the fault.
+- The original HD PE32 disassembly gives exact bytes `B9 D8 B3 DA 00 E9 46 AE F0 FF`; the independently rebuilt CFG reports one exact `entry_kind=start` row at `0x00551650`, size 10, end `0x0055165A`. Its JMP target is `0x0045C4A0`. It is added as runtime-observed seed 28 with byte/CFG and self-tail-JMP checks. No unobserved adjacent function is admitted.
+- This is a new bounded Full Closure step, not a successful Xenia guest boot. WinMain/game loop, FLS/TLS completion, mission gameplay and physical FreeBoot acceptance remain unproven.
