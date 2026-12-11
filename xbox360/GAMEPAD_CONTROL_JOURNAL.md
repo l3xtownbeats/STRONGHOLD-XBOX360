@@ -223,3 +223,10 @@ Latest journal source revision: `d3d399996ceefc18449dfca56903c9a4b6f258ef`
 - Xenia run `48869628903` advanced past runtime-observed roots `0x00551660` and `0x00551650`, then failed closed on `0x00551640` (`0xE0000003`). The trace shows the 0x00551650 adjustor/helper chain completed before the next target was rejected.
 - The original HD PE32 disassembly gives exact bytes `B9 D0 F6 41 01 E9 56 AE F0 FF`; the CFG probe reports one exact `entry_kind=start` row at `0x00551640`, size 10, end `0x0055164A`. Its unconditional JMP targets the already lifted `0x0045C4A0`. It is added as runtime-observed seed 29; no adjacent padding or guessed code is included.
 - Guest boot/worker startup works and CRT FLS/TLS diagnostics are present, but stable WinMain/game loop, gameplay and physical FreeBoot acceptance remain unproven.
+
+
+### Full Closure follow-up — observed callback root 0x00551630
+
+- Xenia run `48871560226` advanced through the registered `0x00551640` adjustor thunk and the shared helper `0x0045C4A0`, then failed closed on the next callback `0x00551630`.
+- Exact PE32 bytes: `B9 B8 0C 8D 00 E9 66 AE F0 FF`; CFG independently reports one exact `entry_kind=start` row, size 10, end `0x0055163A`, with no static incoming branch found in that catalog scan. The function itself unconditionally JMPs to `0x0045C4A0`; it is added as runtime-observed root 30 only.
+- PE guest and TLS/FLS services remain active, but WinMain/game loop, gameplay and physical FreeBoot acceptance are still open.
