@@ -187,7 +187,7 @@ assert '"site_va": 0x00551625' in runtime_root_specs
 assert '"bytes": "b9189d8c00e986c8eeff"' in runtime_root_specs
 assert '"site_va": 0x00551615' in runtime_root_specs
 assert '"bytes": "8b410885c0740750e807650f0059c3"' in runtime_root_specs
-assert '"site_va": 0x0043DEA8' in runtime_root_specs
+assert '(0x0043DEA8, "e807650f00", "call")' in runtime_root_specs
 assert '"site_va": 0x00551645' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EDB4' in runtime_root_specs
 assert '"site_va": 0x0053EDB6' in runtime_root_specs
