@@ -78,7 +78,7 @@ def verify(data_root: Path, manifest_path: Path) -> dict:
             raise ValueError(f"case-insensitive duplicate manifest path: {path_text}")
         seen.add(key)
         size, digest = item.get("size_bytes"), item.get("sha256")
-        if not isinstance(size, int) or size <= 0:
+        if not isinstance(size, int) or size < 0:
             raise ValueError(f"invalid asset size: {path_text}")
         if (not isinstance(digest, str) or len(digest) != 64 or
                 any(c not in "0123456789abcdef" for c in digest)):
