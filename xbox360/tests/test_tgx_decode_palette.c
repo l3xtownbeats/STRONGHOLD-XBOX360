@@ -37,9 +37,9 @@ int main(void)
         0x00u, 3u,
         0x41u, 255u,
         0x60u, 7u,
+        0x60u, 11u,
         0x80u,
-        0x60u, 9u,
-        0x60u, 11u
+        0x60u, 9u
     };
     static const uint8_t expected[OUTPUT_BYTES] = {
         248u, 0u, 0u, 255u,
