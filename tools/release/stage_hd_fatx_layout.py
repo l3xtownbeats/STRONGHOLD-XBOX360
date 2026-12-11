@@ -37,7 +37,8 @@ def cp1251_hex(text: str) -> str:
         raise ValueError(f"logical path is not representable by the guest CP1251 ANSI adapter: {text!r}") from exc
 
 
-def build_plan(root: Path, max_component: int = 37, max_path: int = 200,\n               max_entries_per_directory: int = FATX_MAX_DIRECTORY_ENTRIES) -> list[dict]:
+def build_plan(root: Path, max_component: int = 37, max_path: int = 200,
+               max_entries_per_directory: int = FATX_MAX_DIRECTORY_ENTRIES) -> list[dict]:
     if not root.is_dir():
         raise ValueError(f"source root is not a directory: {root}")
     if not 1 <= max_entries_per_directory <= FATX_MAX_DIRECTORY_ENTRIES:
@@ -193,13 +194,15 @@ def stage_tree(root: Path, out: Path, records: list[dict], max_component: int, m
     # fields are ASCII; this matches the original PE's ANSI CreateFileA path API.
     table = out / "fatx_paths.tsv"
     with table.open("wb") as stream:
-        stream.write(b"# Stronghold HD FATX path map v2; logical fields are CP1251\n")
-        stream.write(b"# logical_path<TAB>physical_path\n")
+        stream.write(b"# Stronghold HD FATX path map v3; logical fields are CP1251\n")
+        stream.write(b"# logical_path<TAB>physical_path<TAB>size_bytes\n")
         for record in records:
             if record["renamed"]:
                 stream.write(bytes.fromhex(record["logical_cp1251_hex"]))
                 stream.write(b"\t")
                 stream.write(record["physical_path"].encode("ascii"))
+                stream.write(b"\t")
+                stream.write(str(record["size_bytes"]).encode("ascii"))
                 stream.write(b"\n")
 
     renamed = [record for record in records if record["renamed"]]
