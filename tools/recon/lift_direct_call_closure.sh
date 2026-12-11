@@ -32,6 +32,7 @@ runtime_dispatch_seeds = (
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
     0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690,
+    0x0054A643, 0x005404DB,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -777,6 +778,65 @@ runtime_dispatch_root_specs = {
             "target_va": 0x0045C4A0,
         },
     },
+    # Xenia run 48709968529 observed the original PE32 CRT callback-vector walk.
+    # Its locked .rdata array at 0x0055274C contains NULL, 0x0054A643, 0x005404DB.
+    # The common iterator loads [ESI] at 0x00538121 and calls EAX at 0x00538127.
+    0x0054A643: {
+        "instructions": [
+            (0x0054A643, "a1b4f96300", "mov"),
+            (0x0054A648, "83f8ff", "cmp"),
+            (0x0054A64B, "56", "push"),
+            (0x0054A64C, "8b357c205500", "mov"),
+            (0x0054A652, "7408", "je"),
+            (0x0054A654, "83f8fe", "cmp"),
+            (0x0054A657, "7403", "je"),
+            (0x0054A659, "50", "push"),
+            (0x0054A65A, "ffd6", "call"),
+            (0x0054A65C, "a1b0f96300", "mov"),
+            (0x0054A661, "83f8ff", "cmp"),
+            (0x0054A664, "7408", "je"),
+            (0x0054A666, "83f8fe", "cmp"),
+            (0x0054A669, "7403", "je"),
+            (0x0054A66B, "50", "push"),
+            (0x0054A66C, "ffd6", "call"),
+            (0x0054A66E, "5e", "pop"),
+            (0x0054A66F, "c3", "ret"),
+        ],
+        "bytes": "a1b4f9630083f8ff568b357c205500740883f8fe740350ffd6a1b0f9630083f8ff740883f8fe740350ffd65ec3",
+        "indirect_call_evidence": {
+            "host_va": 0x0053811C,
+            "site_va": 0x00538127,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x00538121,
+            "pointer_load_bytes": "8b06",
+            "pointer_load_mnemonic": "mov",
+        },
+    },
+    0x005404DB: {
+        "instructions": [
+            (0x005404DB, "e84b77ffff", "call"),
+            (0x005404E0, "803df415640100", "cmp"),
+            (0x005404E7, "7405", "je"),
+            (0x005404E9, "e809910000", "call"),
+            (0x005404EE, "ff35e0216401", "push"),
+            (0x005404F4, "e8bb3effff", "call"),
+            (0x005404F9, "59", "pop"),
+            (0x005404FA, "c3", "ret"),
+        ],
+        "bytes": "e84b77ffff803df4156401007405e809910000ff35e0216401e8bb3effff59c3",
+        "indirect_call_evidence": {
+            "host_va": 0x0053811C,
+            "site_va": 0x00538127,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x00538121,
+            "pointer_load_bytes": "8b06",
+            "pointer_load_mnemonic": "mov",
+        },
+    },
 }
 
 # The complete CRT on-exit array was observed in Xenia run 48691445078.
@@ -958,6 +1018,68 @@ runtime_dispatch_seed_manifest_onexit = {
     ],
     "unclassified_callbacks": runtime_dispatch_unclassified_callbacks,
     "unclassified_jmp_targets": runtime_dispatch_unclassified_jmp_targets,
+}
+
+# Byte-lock the separate static callback vector passed to the same CRT iterator.
+static_callback_table_va = 0x0055274C
+static_callback_table_end_va = 0x00552758
+static_callback_table_expected_bytes = bytes.fromhex("0000000043a65400db045400")
+static_callback_table_bytes = init_pe.get_data(
+    static_callback_table_va - init_image_base,
+    static_callback_table_end_va - static_callback_table_va,
+)
+static_callback_values = tuple(
+    int.from_bytes(static_callback_table_bytes[offset:offset + 4], "little")
+    for offset in range(0, len(static_callback_table_bytes), 4)
+) if len(static_callback_table_bytes) == 12 else ()
+static_callback_begin_setup = init_pe.get_data(0x005382E0 - init_image_base, 5)
+static_callback_end_setup = init_pe.get_data(0x005382DB - init_image_base, 5)
+static_callback_dispatch_call = init_pe.get_data(0x005382E5 - init_image_base, 5)
+static_callback_dispatch_target = (
+    0x005382E5 + 5 +
+    int.from_bytes(static_callback_dispatch_call[1:], "little", signed=True)
+    if len(static_callback_dispatch_call) == 5 else 0
+)
+if (
+    static_callback_table_bytes != static_callback_table_expected_bytes or
+    static_callback_values != (0x00000000, 0x0054A643, 0x005404DB) or
+    static_callback_begin_setup != bytes.fromhex("b84c275500") or
+    static_callback_end_setup != bytes.fromhex("6858275500") or
+    static_callback_dispatch_call != bytes.fromhex("e832feffff") or
+    static_callback_dispatch_target != 0x0053811C
+):
+    raise SystemExit("CRT_STATIC_CALLBACK_TABLE_FAIL: PE32 callback vector/bounds/dispatcher bytes mismatch")
+static_callback_table_entries = [
+    {
+        "index": index,
+        "slot_va": f"0x{static_callback_table_va + index * 4:08X}",
+        "target_va": f"0x{target:08X}",
+    }
+    for index, target in enumerate(static_callback_values)
+]
+runtime_dispatch_seed_manifest_static_callback_table = {
+    "table_va": f"0x{static_callback_table_va:08X}",
+    "end_exclusive_va": f"0x{static_callback_table_end_va:08X}",
+    "entry_count": len(static_callback_table_entries),
+    "entries": static_callback_table_entries,
+    "table_bytes": static_callback_table_bytes.hex(),
+    "table_bytes_sha256": hashlib.sha256(static_callback_table_bytes).hexdigest(),
+    "auto_lifted_callback_vas": [
+        f"0x{va:08X}" for va in static_callback_values if va != 0
+    ],
+    "dispatcher": {
+        "begin_setup_va": "0x005382E0",
+        "begin_setup_bytes": static_callback_begin_setup.hex(),
+        "end_setup_va": "0x005382DB",
+        "end_setup_bytes": static_callback_end_setup.hex(),
+        "call_site_va": "0x005382E5",
+        "call_bytes": static_callback_dispatch_call.hex(),
+        "dispatcher_target_va": f"0x{static_callback_dispatch_target:08X}",
+        "pointer_load_site_va": "0x00538121",
+        "pointer_load_bytes": "8b06",
+        "callback_call_site_va": "0x00538127",
+        "callback_call_bytes": "ffd0",
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -1415,6 +1537,7 @@ report = {
         "seed_vas": [f"0x{x:08X}" for x in runtime_dispatch_seeds],
         "entry_kinds": runtime_dispatch_entry_kinds,
         "onexit_table": runtime_dispatch_seed_manifest_onexit,
+        "static_callback_table": runtime_dispatch_seed_manifest_static_callback_table,
         "runtime_evidence": [
             {
                 "workflow_run_id": 48312993803,
