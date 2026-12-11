@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Verify byte-preserving staging of the original Stronghold HD Stronghold HD source root tree."""
+"""Verify byte-preserving staging of the pinned public Stronghold HD archive subset.
+
+The default 104/180/527 MAP/GM1/TGX counts identify the current 23-volume
+repository subset; they are not a full-HD-corpus completeness claim.
+"""
 from __future__ import annotations
 
 import argparse
@@ -34,6 +38,8 @@ def audit_gamedata(
     *,
     exe_bytes: int = HD_EXE_BYTES,
     exe_sha256: str = HD_EXE_SHA256,
+    # Current public 23-volume archive subset. The separate Library corpus is
+    # larger (179 MAP / 180 GM1 / 534 TGX) and is intentionally not implied here.
     expected_map_count: int = 104,
     expected_gm1_count: int = 180,
     expected_tgx_count: int = 527,
