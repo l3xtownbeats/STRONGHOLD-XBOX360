@@ -38,7 +38,7 @@ typedef enum {
     STRONGHOLD_MAP_WORLD_STORAGE_TOO_SMALL,
     STRONGHOLD_MAP_WORLD_SECTION_DECODE_FAILED
 } StrongholdMapWorldStatus;
-/* Typed raw values: numeric section IDs are retained until game semantics are proven. */
+/* Tile-layer values remain raw; section 1073 has a separately verified schema. */
 typedef struct {
     uint32_t serialized_index;
     uint16_t section_1001, section_1002;
