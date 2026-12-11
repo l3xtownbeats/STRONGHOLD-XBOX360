@@ -7,7 +7,7 @@ against its pinned size and SHA-256. It is not shipped as a second executable.
 
 ## Preserved source sets
 
-- Core the extracted Stronghold HD root: campaign/mission data, every source MAP, GM1, TGX,
+- Core extracted Stronghold HD installation root: campaign/mission data, every source MAP, GM1, TGX,
   interface/font assets, help, stronghold.mlb, and sh.tex.
 - HD audio/video media: 1,933 WAV, 41 RAW, 95 BIK from the CRC-tested 23-volume
   Stronghold HD archive. These are copied byte-for-byte with individual SHA-256
