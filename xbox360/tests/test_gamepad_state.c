@@ -54,6 +54,8 @@ int main(void)
 
     sample = (StrongholdGamepadSample){0};
     sample.right_y = 32767;
+    /* Keep room above the zero clamp so the expected upward pan is observable. */
+    state.camera_y_fp = 10 * 65536;
     const int32_t camera_y_before = state.camera_y_fp;
     stronghold_gamepad_update(&state, &sample, 1280u, 720u,
         CURSOR_FAST_FP, CAMERA_SPEED_FP, CAMERA_LIMIT_FP, CAMERA_LIMIT_FP);
