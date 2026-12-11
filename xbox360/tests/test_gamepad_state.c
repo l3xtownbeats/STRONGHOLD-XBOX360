@@ -79,6 +79,23 @@ int main(void)
     assert(state.cursor_y_fp == 719 * 65536);
     assert(state.camera_y_fp > 50 * 65536);
 
-    puts("PASS: mouse-style cursor, 1/16 edge-scroll, direct RS camera, 8%/12% deadzones and 2-frame input buffer");
+    /* Profile tuning remains independent per stick and inversion is explicit. */
+    state = (StrongholdGamepadState){0};
+    state.cursor_y_fp = 360 * 65536;
+    sample = (StrongholdGamepadSample){0};
+    sample.left_y = 32767;
+    stronghold_gamepad_update_tuned(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536,
+        20u, 20u, true, true, false);
+    assert(state.cursor_y_fp > 360 * 65536);
+    assert(state.camera_y_fp == 0);
+    sample = (StrongholdGamepadSample){0};
+    sample.right_y = 32767;
+    stronghold_gamepad_update_tuned(&state, &sample, 1280u, 720u,
+        65536, 65536, 10 * 65536, 10 * 65536,
+        20u, 20u, false, true, false);
+    assert(state.camera_y_fp > 0);
+
+    puts("PASS: mouse-style cursor, edge-scroll, independent camera, profile deadzones and inversion");
     return 0;
 }
