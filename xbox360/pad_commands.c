@@ -15,6 +15,21 @@ void stronghold_pad_commands_init(StrongholdPadCommands *c, StrongholdPadContext
     memset(c, 0, sizeof(*c)); c->context = initial; c->return_context = initial;
     c->selected_group = 1u; c->zoom_level = 1u;
 }
+void stronghold_pad_commands_neutralize(StrongholdPadCommands *c)
+{
+    if (c == NULL) return;
+    c->last_b_frame = 0u;
+    c->lt_down_frame = 0u;
+    c->group_press_frame = 0u;
+    c->zoom_accumulator_q1000 = 0;
+    c->pending_group_direction = 0u;
+    c->group_hold_fired = false;
+    c->b_pending = false;
+    c->lt_was_down = false;
+    c->lt_fine_used = false;
+    c->lt_suppressed_until_release = false;
+}
+
 static uint8_t group_from_direction(uint32_t direction)
 {
     if (direction == STRONGHOLD_PAD_DPAD_UP) return 1u;
