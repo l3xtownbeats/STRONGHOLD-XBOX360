@@ -682,7 +682,7 @@ jobs:
         run: |
           set -euo pipefail
           SDL_SOURCE="$RUNNER_TEMP/SDL-xenon"
-          SDL_BUILD="$RUNNER_TEMP/SDL-xenon-build"
+          SDL_BUILD="$SDL_SOURCE/build-xsdk"
           SDL_PREFIX="$RUNNER_TEMP/SDL-xenon-install"
           git init "$SDL_SOURCE"
           git -C "$SDL_SOURCE" remote add origin https://github.com/xenosworks/SDL-xenon.git

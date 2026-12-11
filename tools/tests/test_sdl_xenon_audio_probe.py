@@ -11,6 +11,7 @@ mss = Path("xbox360/win32_hle.c").read_text(encoding="utf-8")
 SDL_XENON_REV = "adb87a744ae056f1849718770cf198fa6c4899f9"
 assert f"SDL_XENON_REV: {SDL_XENON_REV}" in workflow
 assert "https://github.com/xenosworks/SDL-xenon.git" in workflow
+assert 'SDL_BUILD="$SDL_SOURCE/build-xsdk"' in workflow
 assert 'git -C "$SDL_SOURCE" fetch --depth 1 origin "$SDL_XENON_REV"' in workflow
 assert 'test "$(git -C "$SDL_SOURCE" rev-parse HEAD)" = "$SDL_XENON_REV"' in workflow
 assert """grep -Fq '#define SDL_HINT_AUDIO_XSDK_HARDWARE_THREAD "SDL_AUDIO_XSDK_HARDWARE_THREAD"'""" in workflow
