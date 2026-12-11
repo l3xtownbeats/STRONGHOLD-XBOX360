@@ -25,7 +25,7 @@ static bool cp1251_filename_byte_valid(uint8_t value)
 {
     return (value >= 0x20u && value <= 0x7Eu) ||
         value == 0xA8u || value == 0xB8u ||
-        (value >= 0xC0u && value <= 0xFFu);
+        (value >= 0xC0u);
 }
 
 static int cp1251_case_compare(const char *left, const char *right)
