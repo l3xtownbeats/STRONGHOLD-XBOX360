@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1012,6 +1012,66 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "0x53ee07",
         },
     },
+    # Run 48853846018: first guest dispatch entered this cleanup thunk.
+    # C++ initializer 0x00550BB0 constructs object 0x008C9D18 and registers
+    # callback 0x00551610 through CRT on-exit helper 0x005343A2.
+    0x00551610: {
+        "instructions": [
+            (0x00551610, "b9189d8c00", "mov"),
+            (0x00551615, "e986c8eeff", "jmp"),
+        ],
+        "bytes": "b9189d8c00e986c8eeff",
+        "runtime_dispatch_evidence": {
+            "host_va": 0x005394D4,
+            "pre_dispatch_eip": 0x005394D4,
+            "post_dispatch_eip": 0x00551610,
+            "observed_target": 0x00551610,
+            "dispatch_step": 1,
+        },
+        "callback_registration_evidence": {
+            "host_va": 0x00550BB0,
+            "registration_site_va": 0x00550BBA,
+            "registration_bytes": "6810165500",
+            "registration_mnemonic": "push",
+            "registrar_site_va": 0x00550BBF,
+            "registrar_bytes": "e8de37feff",
+            "registrar_mnemonic": "call",
+            "registrar_target_va": 0x005343A2,
+            "callback_va": 0x00551610,
+        },
+        "tailcall_evidence": {
+            "host_va": 0x00551610,
+            "site_va": 0x00551615,
+            "bytes": "e986c8eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043DEA0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Direct JMP target of the 0x00551610 cleanup thunk; the CALL-only
+    # closure does not follow JMP edges, so retain this CFG start explicitly.
+    0x0043DEA0: {
+        "instructions": [
+            (0x0043DEA0, "8b4108", "mov"),
+            (0x0043DEA3, "85c0", "test"),
+            (0x0043DEA5, "7407", "je"),
+            (0x0043DEA7, "50", "push"),
+            (0x0043DEA8, "e807650f00", "call"),
+            (0x0043DEAD, "59", "pop"),
+            (0x0043DEAE, "c3", "ret"),
+        ],
+        "bytes": "8b410885c0740750e807650f0059c3",
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -1140,6 +1200,46 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
             f"RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS "
             f"resolver=0x{callback_host_va:08X} source=0x{pointer_load_site_va:08X} "
             f"call=0x{callback_site_va:08X} target=0x{runtime_dispatch_root_va:08X}"
+        )
+    callback_registration = expected.get("callback_registration_evidence")
+    if callback_registration:
+        registration_host_va = int(callback_registration["host_va"])
+        registration_site_va = int(callback_registration["registration_site_va"])
+        registrar_site_va = int(callback_registration["registrar_site_va"])
+        registration_bytes = bytes.fromhex(callback_registration["registration_bytes"])
+        registrar_bytes = bytes.fromhex(callback_registration["registrar_bytes"])
+        registration_host = by_va.get(registration_host_va)
+        registration_instructions = {
+            int(ins["address"]): ins
+            for block in (registration_host or {}).get("blocks", [])
+            for ins in block.get("instructions", [])
+        }
+        registration_instruction = registration_instructions.get(registration_site_va)
+        registrar_instruction = registration_instructions.get(registrar_site_va)
+        registrar_target = (
+            registrar_site_va + len(registrar_bytes) +
+            int.from_bytes(registrar_bytes[1:], "little", signed=True)
+        )
+        callback_value = int(callback_registration["callback_va"])
+        registered_value = int.from_bytes(registration_bytes[1:], "little")
+        if (registration_host is None or registration_host.get("entry_kind") != "start" or
+                registration_host_va not in crt_cpp_init_vas or
+                registration_instruction is None or registrar_instruction is None or
+                init_pe.get_data(registration_site_va - init_image_base, len(registration_bytes)) != registration_bytes or
+                init_pe.get_data(registrar_site_va - init_image_base, len(registrar_bytes)) != registrar_bytes or
+                registration_instruction.get("bytes", "").lower() != callback_registration["registration_bytes"] or
+                registration_instruction.get("mnemonic", "").lower() != callback_registration["registration_mnemonic"] or
+                registrar_instruction.get("bytes", "").lower() != callback_registration["registrar_bytes"] or
+                registrar_instruction.get("mnemonic", "").lower() != callback_registration["registrar_mnemonic"] or
+                registered_value != callback_value or
+                registrar_target != int(callback_registration["registrar_target_va"])):
+            raise SystemExit(
+                f"RUNTIME_DISPATCH_SEED_FAIL: CRT callback registration evidence mismatch at 0x{registration_host_va:08X}"
+            )
+        print(
+            f"RUNTIME_DISPATCH_CRT_REGISTRATION_AUDIT_PASS "
+            f"initializer=0x{registration_host_va:08X} callback=0x{callback_value:08X} "
+            f"registrar=0x{registrar_target:08X}"
         )
     print(
         f"RUNTIME_DISPATCH_SEED_PE_AUDIT_PASS "
@@ -1746,6 +1846,47 @@ report = {
                 "branch_bytes": "e97632f0ff",
                 "derived_target_va": "0x004548A0",
                 "classification": "PE32 this-adjustor thunk 0x00551620 sets ECX=0x008D150C and tail-jumps to the already zero-TODO-lifted function 0x004548A0"
+            },
+            {
+                "workflow_run_id": 48853846018,
+                "source_commit": "8eddd83f34c2a8465527b56eecc7239b5db318a1",
+                "caller_guest_va": "0x005382D7",
+                "resolver_guest_va": "0x0053EE07",
+                "resolver_call_site_va": "0x005382D1",
+                "resolver_call_bytes": "e8316b0000",
+                "callback_call_bytes": "ffd0",
+                "dispatch_fault_target": "0x00551610",
+                "exception_code": "0xE0000003",
+                "classification": "Xenia full-closure startup reached callback 0x00551610 registered by HD C++ initializer 0x00550BB0 through CRT on-exit helper 0x005343A2"
+            },
+            {
+                "workflow_run_id": 48853846018,
+                "source_commit": "8eddd83f34c2a8465527b56eecc7239b5db318a1",
+                "initializer_va": "0x00550BB0",
+                "initializer_table": "0x0055231C-0x00552728",
+                "callback_push_site_va": "0x00550BBA",
+                "callback_push_bytes": "6810165500",
+                "registrar_call_site_va": "0x00550BBF",
+                "registrar_call_bytes": "e8de37feff",
+                "registrar_target_va": "0x005343A2",
+                "registered_callback_va": "0x00551610",
+                "classification": "Original Stronghold HD initializer creates object 0x008C9D18 and registers its cleanup thunk via the CRT on-exit helper"
+            },
+            {
+                "workflow_run_id": 48853846018,
+                "source_commit": "8eddd83f34c2a8465527b56eecc7239b5db318a1",
+                "branch_site_va": "0x00551615",
+                "branch_bytes": "e986c8eeff",
+                "derived_target_va": "0x0043DEA0",
+                "classification": "PE32 cleanup thunk 0x00551610 moves ECX=0x008C9D18 and tail-jumps to cleanup routine 0x0043DEA0"
+            },
+            {
+                "workflow_run_id": 48853846018,
+                "source_commit": "8eddd83f34c2a8465527b56eecc7239b5db318a1",
+                "caller_guest_va": "0x005394D4",
+                "dispatch_fault_target": "0x00551610",
+                "exception_code": "0xE0000003",
+                "classification": "The first Full Closure PE32 guest dispatch from entry 0x005394D4 transferred to callback thunk 0x00551610"
             }
         ]
     },
