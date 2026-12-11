@@ -99,8 +99,42 @@ int main(void)
     assert(state.cursor_x_fp == saved_cursor_x && state.cursor_y_fp == saved_cursor_y);
     assert(state.camera_x_fp == saved_camera_x && state.camera_y_fp == saved_camera_y);
     assert(state.frame_number == 123u);
+    assert(state.waiting_for_neutral_sample);
     stronghold_gamepad_neutralize(NULL);
 
-    puts("PASS: mouse-style cursor, 1/16 edge-scroll, direct RS camera, 8%/12% deadzones and disconnect neutralization");
+    /* A button/stick held through disconnect must not turn into a fresh event
+     * when XAM input returns. One fully neutral sample rearms the controller. */
+    state = (StrongholdGamepadState){0};
+    state.cursor_x_fp = 640 * 65536;
+    state.cursor_y_fp = 360 * 65536;
+    state.camera_x_fp = 10 * 65536;
+    state.camera_y_fp = 20 * 65536;
+    stronghold_gamepad_neutralize(&state);
+    sample = (StrongholdGamepadSample){
+        .buttons = STRONGHOLD_PAD_A | STRONGHOLD_PAD_B,
+        .left_x = 20000,
+        .right_y = -22000,
+        .right_trigger = 255u
+    };
+    stronghold_gamepad_update_masked(&state, &sample, 1280u, 720u,
+        4 * 65536, 4 * 65536, 100 * 65536, 100 * 65536, false);
+    assert(state.waiting_for_neutral_sample);
+    assert(state.held == 0u && state.pressed == 0u && state.released == 0u);
+    assert(state.buffered_pressed == 0u);
+    assert(state.cursor_x_fp == 640 * 65536 && state.cursor_y_fp == 360 * 65536);
+    assert(state.camera_x_fp == 10 * 65536 && state.camera_y_fp == 20 * 65536);
+
+    sample = (StrongholdGamepadSample){0};
+    stronghold_gamepad_update_masked(&state, &sample, 1280u, 720u,
+        4 * 65536, 4 * 65536, 100 * 65536, 100 * 65536, false);
+    assert(!state.waiting_for_neutral_sample);
+    assert(state.held == 0u && state.pressed == 0u && state.buffered_pressed == 0u);
+    sample.buttons = STRONGHOLD_PAD_A;
+    stronghold_gamepad_update_masked(&state, &sample, 1280u, 720u,
+        4 * 65536, 4 * 65536, 100 * 65536, 100 * 65536, false);
+    assert((stronghold_gamepad_take_pressed(&state, STRONGHOLD_PAD_A) &
+        STRONGHOLD_PAD_A) != 0u);
+
+    puts("PASS: cursor/edge-scroll, direct RS camera, deadzones and safe disconnect/reconnect neutralization");
     return 0;
 }
