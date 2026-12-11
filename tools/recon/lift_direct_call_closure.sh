@@ -31,8 +31,9 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660,
 )
+# Xenia full-closure run 48720867100 reached the next exact PE32 callback target 0x00551660 after the 0x00551670 thunk. Admit it only as a catalog-validated function start; no synthetic implementation is introduced.
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
 seh_handler_seeds = (0x0053F3E0, 0x00540FA4, 0x00549C68)
