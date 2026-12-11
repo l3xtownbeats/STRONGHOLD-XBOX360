@@ -38,9 +38,24 @@ Branch: integration/ultimate-gamepad-control
 - test_control_groups.c: all ten group slots.
 - test_gamepad_win32_adapter.c: group 10 → key 0, LT + A → Shift selection.
 
-### Verification boundary / remaining work
+### Verification — Fast Track #6097
 
-- CI has not yet been run against the completed branch at this journal entry; wait for PR Fast Track results before calling host regressions green.
+- Run: https://github.com/l3xtownbeats/STRONGHOLD-XBOX360/actions/runs/48862012828
+- Head commit: `94979a0f58ef7ff9eec509efc26de2386f798130`.
+- Result: **SUCCESS**.
+- Passed: fast regression preflight, complete host test suite, host static analysis, R101, pinned XSDK compiler/libraries/toolchain preparation, native `StrongholdHD.xex` XEX2 build, XEX2 retail inspection, Xenia 14-second process-survival smoke, and experimental startup-slice Xenon compile.
+- XEX2 inspection: `StrongholdHD.xex`, Title ID `0x53545250`, 2 libraries, 3 sections, 905,216 bytes.
+- Experimental startup-slice XEX: 946,176 bytes; SHA-256 `8e45b8ccf2dc78c55da1d9b48f38154d0c364f4560a3ffae8385b1e7f51ab737`.
+- Xenia smoke is deliberately a process-survival check: the process was alive at 14 seconds and then intentionally terminated by the 15-second timeout (exit 137). It does not prove guest WinMain, a valid original-game frame, or playable gameplay. The scan reports 33 Xenia-skipped PPC instructions, so behavior through affected functions remains unreliable.
+- Fast Track uploads no public game artifact in this PR run; this is CI evidence, not a new game release.
+
+### Additional corrections found by the regression suite
+
+- Updated `test_unit_selection.c` storage sizing after the group count increased to ten.
+- Widened `StrongholdControlGroups.assigned_mask` from 8 to 16 bits. The former mask silently truncated group slots 9 and 10; host tests now verify all ten slots.
+- Removed duplicate test-only adapter state declarations; every adapter test now owns and initializes exactly one state object.
+
+### Verification boundary / remaining work
 - The config profile is loaded in the main loop, and save API is implemented. A visible in-game Controls editor that calls rebind/save is not yet attached to the original game's menu renderer.
 - Double-click A now synthesizes WM_LBUTTONDBLCLK for same-type visible selection and is covered by the adapter host regression.
 - Y creates a typed STOP action but has no verified guest-side click/key callback to the original Stop button yet.
