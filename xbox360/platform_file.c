@@ -1003,9 +1003,9 @@ bool stronghold_platform_stream_close(StrongholdPlatformStream *stream)
     return NT_SUCCESS(status);
 }
 
-/* FILE_DIRECTORY_INFORMATION.file_name is a UTF-16LE byte sequence;
- * file_name_length is a byte count, not a character count. Convert only
- * printable ASCII names because the current XDK path adapter is ANSI-based. */
+/* FILE_DIRECTORY_INFORMATION.file_name is UTF-16LE. Keep GM1 paths
+ * printable ASCII; MAP paths use the same CP1251 subset as the Win32 ANSI
+ * file adapter so original Russian map names remain addressable. */
 static bool utf16_ascii_name(
     const char *source, size_t source_bytes,
     char *destination, size_t destination_bytes)
@@ -1098,9 +1098,9 @@ bool stronghold_platform_visit_maps(
 
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
                 name_bytes < 240u) {
-                char filename[120];
-                if (utf16_ascii_name((const char *)entry->file_name, name_bytes,
-                                     filename, sizeof(filename)) &&
+                char filename[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+                if (platform_utf16_to_cp1251(
+                        (const uint8_t *)entry->file_name, name_bytes, filename) &&
                     is_map_name(filename)) {
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
                     const int written = snprintf(
