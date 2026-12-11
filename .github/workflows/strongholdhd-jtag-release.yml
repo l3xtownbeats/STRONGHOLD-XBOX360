@@ -277,7 +277,7 @@ jobs:
           assert len(table_lines) == 2 + manifest["renamed"]
           assert table_path.stat().st_size == manifest["mapping_file_bytes"]
           assert manifest["mapping_file_bytes"] <= 64 * 1024
-          assert all(len(line.split(b"\\t")) == 3 for line in table_lines[2:])
+          assert all(len(line.split(b"\t")) == 3 for line in table_lines[2:])
           total = 0
           for item in records:
               physical = item["physical_path"]
