@@ -26,6 +26,8 @@ Branch: integration/ultimate-gamepad-control
 - Removed D-pad long-press group assignment; tap recall is immediate and LT + tap assigns.
 - Added context-aware LB/RB routing and explicit context setter.
 - Added LT + A → Shift + LMB mapping to original USER32 guest input.
+- Added a per-controller click recognizer: a second A press within 30 input frames and 8 screen pixels emits the original WM_LBUTTONDBLCLK; Shift-click never enters the double-click path.
+- Added USER32 double-click injection and adapter regressions; release/reset clears the click recognizer.
 - Fast Track now includes config sources/tests and recompiles the controller profile test.
 
 ### Tests changed/added
@@ -40,7 +42,7 @@ Branch: integration/ultimate-gamepad-control
 
 - CI has not yet been run against the completed branch at this journal entry; wait for PR Fast Track results before calling host regressions green.
 - The config profile is loaded in the main loop, and save API is implemented. A visible in-game Controls editor that calls rebind/save is not yet attached to the original game's menu renderer.
-- The adapter currently emits ordinary LMB DOWN/UP; synthesizing true WM_LBUTTONDBLCLK for selecting all visible units of a type remains open.
+- Double-click A now synthesizes WM_LBUTTONDBLCLK for same-type visible selection and is covered by the adapter host regression.
 - Y creates a typed STOP action but has no verified guest-side click/key callback to the original Stop button yet.
 - Back → map overview and live BUILD/SQUAD panel-context detection still need original-game host callbacks.
 - PE guest startup/WinMain/game loop remain unclosed, so no complete gameplay, Xenia mission or physical FreeBoot/RGH acceptance is claimed.
