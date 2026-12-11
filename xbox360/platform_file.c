@@ -7,6 +7,7 @@
 #include "xsdk/kernel.h"
 #include "win32_hle.h"
 #include "title_data_path.h"
+#include "fatx_path_map.h"
 
 enum {
     STRONGHOLD_DIRECTORY_BUFFER_BYTES = 4096,
@@ -30,12 +31,94 @@ static bool make_nt_path(const char *source, char destination[STRONGHOLD_PLATFOR
         source, destination, STRONGHOLD_PLATFORM_PATH_BYTES);
 }
 
+static StrongholdFatxPathMap platform_fatx_path_map;
+static bool platform_fatx_path_map_attempted;
+static bool platform_fatx_path_map_loading;
+static bool platform_fatx_path_map_loaded;
+
+static bool platform_ascii_equal_prefix(const char *value, const char *prefix)
+{
+    while (*prefix != '\\0') {
+        unsigned char a = (unsigned char)*value++;
+        unsigned char b = (unsigned char)*prefix++;
+        if (a >= 'A' && a <= 'Z')
+            a = (unsigned char)(a + ('a' - 'A'));
+        if (b >= 'A' && b <= 'Z')
+            b = (unsigned char)(b + ('a' - 'A'));
+        if (a != b)
+            return false;
+    }
+    return true;
+}
+
+static bool platform_game_data_relative_path(
+    const char *normalized, char *relative, size_t relative_capacity)
+{
+    static const char prefix[] = "game:\\\\GameData\\\\";
+    size_t length;
+    if (normalized == NULL || relative == NULL ||
+        !platform_ascii_equal_prefix(normalized, prefix))
+        return false;
+    normalized += sizeof(prefix) - 1u;
+    length = strlen(normalized);
+    if (length == 0u || length >= relative_capacity)
+        return false;
+    for (size_t i = 0u; i < length; ++i)
+        relative[i] = normalized[i] == '\\\\' ? '/' : normalized[i];
+    relative[length] = '\\0';
+    return true;
+}
+
+static bool platform_ensure_fatx_path_map(void)
+{
+    if (platform_fatx_path_map_loaded)
+        return true;
+    if (platform_fatx_path_map_attempted)
+        return false;
+    platform_fatx_path_map_attempted = true;
+    platform_fatx_path_map_loading = true;
+
+    size_t table_bytes = 0u;
+    uint8_t *const table = stronghold_platform_read_file(
+        "game:/GameData/fatx_paths.tsv", 64u * 1024u, &table_bytes);
+    platform_fatx_path_map_loading = false;
+    if (table == NULL)
+        return false;
+
+    stronghold_fatx_path_map_init(&platform_fatx_path_map);
+    platform_fatx_path_map_loaded = stronghold_fatx_path_map_load_buffer(
+        &platform_fatx_path_map, table, table_bytes);
+    free(table);
+    return platform_fatx_path_map_loaded;
+}
+
 static NTSTATUS open_nt_path(
     const char *path, uint32_t access, uint32_t options, HANDLE *handle)
 {
     char normalized[STRONGHOLD_PLATFORM_PATH_BYTES];
+    char relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+    char physical[STRONGHOLD_FATX_PATH_CAPACITY];
+    char mapped_path[STRONGHOLD_PLATFORM_PATH_BYTES];
     if (handle == NULL || !make_nt_path(path, normalized))
         return (NTSTATUS)UINT32_C(0xC000000D);
+
+    /* Load once before guest file access. Suppression prevents recursion while
+     * the mapping table itself is opened through the same Nt* adapter. */
+    if (!platform_fatx_path_map_loading &&
+        platform_game_data_relative_path(normalized, relative, sizeof(relative)) &&
+        platform_ensure_fatx_path_map()) {
+        const int mapped = stronghold_fatx_path_resolve(
+            &platform_fatx_path_map, relative, physical, sizeof(physical));
+        if (mapped < 0)
+            return (NTSTATUS)UINT32_C(0xC0000106);
+        if (mapped == 1) {
+            const int written = snprintf(
+                mapped_path, sizeof(mapped_path), "game:\\\\GameData\\\\%s", physical);
+            if (written < 0 || (size_t)written >= sizeof(mapped_path))
+                return (NTSTATUS)UINT32_C(0xC0000106);
+            memcpy(normalized, mapped_path, (size_t)written + 1u);
+        }
+    }
 
     const size_t length = strlen(normalized);
     const ANSI_STRING name = {
