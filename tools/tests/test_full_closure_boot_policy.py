@@ -167,7 +167,7 @@ assert "0x00551680:" in runtime_root_specs
 def spec_for_runtime_root(address):
     marker = f"    {address}: {{"
     start = runtime_root_specs.index(marker)
-    following = runtime_root_specs.find("\\n    0x", start + len(marker))
+    following = runtime_root_specs.find("\n    0x", start + len(marker))
     return runtime_root_specs[start:] if following < 0 else runtime_root_specs[start:following]
 
 for address in ("0x005516A0", "0x00551690"):
