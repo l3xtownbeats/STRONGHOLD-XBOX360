@@ -18,6 +18,12 @@ for workflow_path in XSDK_WORKFLOWS:
     assert "#define MMAP_LEAD (MALLOC_ALIGNMENT - 2 * SIZE_SZ)" in workflow_text
 
 
+install_guide = Path("tools/release/README_INSTALL.md").read_text(encoding="utf-8")
+assert "Stronghold HD 1.11" in install_guide
+assert "Stronghold.exe.bin" in install_guide
+assert "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" in install_guide
+assert "Stronghold (2001)" not in install_guide
+
 workflow = Path(".github/workflows/build-xbox360.yml").read_text(encoding="utf-8")
 required = (
     "cancel-in-progress: false",
