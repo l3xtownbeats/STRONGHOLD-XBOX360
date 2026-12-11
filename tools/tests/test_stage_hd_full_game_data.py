@@ -141,14 +141,14 @@ class FullHdGameDataStageTests(unittest.TestCase):
             exe = b"fixture-hd-exe"
             make_source(source, exe)
             (source / "fx" / "empty.raw").write_bytes(b"")
-            with patch.object(STAGER, "HD_EXE_BYTES", len(exe)), \\
+            with patch.object(STAGER, "HD_EXE_BYTES", len(exe)), \
                  patch.object(STAGER, "HD_EXE_SHA256", digest(exe)):
                 result = STAGER.stage(source, destination)
             empty = destination / "fx" / "empty.raw"
             self.assertTrue(empty.is_file())
             self.assertEqual(empty.read_bytes(), b"")
             manifest = write_manifest(destination, result, exe)
-            with patch.object(VERIFIER, "HD_EXE_BYTES", len(exe)), \\
+            with patch.object(VERIFIER, "HD_EXE_BYTES", len(exe)), \
                  patch.object(VERIFIER, "HD_EXE_SHA256", digest(exe)):
                 self.assertEqual(VERIFIER.verify(destination, manifest)["files"], result["files"])
 
