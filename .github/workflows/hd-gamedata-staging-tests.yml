@@ -31,8 +31,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout source
+      - name: Checkout only asset staging code and tests
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/workflows/hd-gamedata-staging-tests.yml
+            tools/release/stage_hd_video_source.py
+            tools/release/verify_hd_gamedata_inventory.py
+            tools/tests/test_hd_video_source_stage.py
+            tools/tests/test_hd_gamedata_inventory.py
+          sparse-checkout-cone-mode: false
 
       - name: Python version
         run: python3 --version
