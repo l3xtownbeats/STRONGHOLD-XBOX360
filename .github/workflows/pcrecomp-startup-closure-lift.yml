@@ -133,7 +133,8 @@ env:
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
 
 concurrency:
-  group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}
+  # Isolate each commit so a stale runner for an older SHA cannot block fresh evidence.
+  group: stronghold-hd111-direct-call-closure-lift-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -247,30 +248,19 @@ jobs:
           python3 tools/tests/test_stronghold_hd_shared_epilog_aliases.py --exe "${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe"
           python3 tools/tests/test_full_closure_boot_policy.py
           python3 tools/tests/test_full_closure_tls_diagnostics.py
-      - name: Restore exact historical CFG catalog cache (same PE hash/revision)
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build/closure/catalog-cache
-          cache_zip="$RUNNER_TEMP/stronghold-hd-cfg-cache.zip"
-          if curl --fail --location --retry 3 --retry-all-errors \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/15969636206/zip" \
-            -o "$cache_zip"; then
-            unzip -q "$cache_zip" -d build/closure/catalog-cache
-            echo "CFG_CATALOG_CACHE_DOWNLOAD=PASS"
-          else
-            echo "CFG_CATALOG_CACHE_DOWNLOAD=MISS"
-          fi
+      - name: Restore exact PE32 CFG catalog cache
+        id: cfg-catalog-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/closure/catalog-cache
+          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-${{ hashFiles('tools/stronghold_hd_recomp_prepare.py', 'tools/recon/stronghold_hd_eh3_seed_functions.json', 'tools/recon/stronghold_hd_crt_seed_functions.json', 'tools/recon/stronghold_hd_shared_epilog_aliases.json', 'tools/recon/stronghold_hd_shared_block_aliases.json', 'tools/requirements-pcrecomp.txt') }}-v2
       - name: Prepare exact PE32 CFG catalog
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check -r tools/requirements-pcrecomp.txt
+          echo "PCRECOMP_PIP_INSTALL=BEGIN"
+          timeout --signal=TERM --kill-after=30s 10m python -m pip install --disable-pip-version-check --retries 2 --timeout 20 -r tools/requirements-pcrecomp.txt
+          echo "PCRECOMP_PIP_INSTALL=PASS"
           python tools/patch_pcrecomp_lifter_for_xenon.py
           python tools/tests/test_eh3_store_instruction_eip.py
           python tools/tests/test_xenon_cpuid_sse.py
@@ -283,23 +273,44 @@ jobs:
           from pathlib import Path
           cache = Path("build/closure/catalog-cache")
           out = Path("build/closure/catalog")
-          files = [cache / "functions.json", cache / "manifest.json", cache / "funcs.txt"]
-          if not all(p.is_file() and p.stat().st_size > 0 for p in files):
+          files = ("functions.json", "manifest.json", "funcs.txt")
+          cache_manifest_path = cache / "cache-manifest.json"
+          if not cache_manifest_path.is_file() or any(
+                  not (cache / name).is_file() or (cache / name).stat().st_size == 0
+                  for name in files):
               raise SystemExit(2)
+          cache_manifest = json.loads(cache_manifest_path.read_text(encoding="utf-8"))
           manifest = json.loads((cache / "manifest.json").read_text(encoding="utf-8"))
           expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           expected_revision = "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26"
-          catalog_sha = hashlib.sha256((cache / "functions.json").read_bytes()).hexdigest()
-          if manifest.get("input", {}).get("sha256") != expected_sha:
+          input_names = (
+              "tools/stronghold_hd_recomp_prepare.py",
+              "tools/recon/stronghold_hd_eh3_seed_functions.json",
+              "tools/recon/stronghold_hd_crt_seed_functions.json",
+              "tools/recon/stronghold_hd_shared_epilog_aliases.json",
+              "tools/recon/stronghold_hd_shared_block_aliases.json",
+              "tools/requirements-pcrecomp.txt",
+          )
+          input_hashes = {
+              name: hashlib.sha256(Path(name).read_bytes()).hexdigest()
+              for name in input_names
+          }
+          catalog_hashes = {
+              name: hashlib.sha256((cache / name).read_bytes()).hexdigest()
+              for name in files
+          }
+          if cache_manifest.get("pe_sha256") != expected_sha or manifest.get("input", {}).get("sha256") != expected_sha:
               raise SystemExit("CFG_CACHE_REJECT: PE SHA-256 mismatch")
-          if manifest.get("pcrecomp", {}).get("revision") != expected_revision:
+          if cache_manifest.get("pcrecomp_revision") != expected_revision or manifest.get("pcrecomp", {}).get("revision") != expected_revision:
               raise SystemExit("CFG_CACHE_REJECT: PCRecomp revision mismatch")
-          if catalog_sha != "f22ef55f1ddf18ea89ae1af27a86e0c74f7a2827b4886e71b07743e1f92d5afa":
-              raise SystemExit("CFG_CACHE_REJECT: catalog SHA-256 mismatch")
-          for name in ("functions.json", "manifest.json", "funcs.txt"):
+          if cache_manifest.get("input_files") != input_hashes:
+              raise SystemExit("CFG_CACHE_REJECT: generator/seed input digest mismatch")
+          if cache_manifest.get("catalog_files") != catalog_hashes:
+              raise SystemExit("CFG_CACHE_REJECT: cached catalog content digest mismatch")
+          for name in files:
               shutil.copyfile(cache / name, out / name)
           print("CFG_CATALOG_CACHE_VALIDATED=PASS")
-          print("CFG_CATALOG_FUNCTIONS=", manifest.get("recovery", {}).get("functions"))
+          print("CFG_CATALOG_CACHE_FUNCTIONS=", manifest.get("recovery", {}).get("functions"))
           print("CFG_CATALOG_CACHE_HIT=PASS")
           PY
           ) || true
@@ -444,6 +455,191 @@ jobs:
               --seed-aliases "build/closure/eh3-alias-seeds.json"
           fi
 
+      - name: Validate and stage exact PE32 CFG catalog cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import shutil
+          from pathlib import Path
+
+          catalog = Path("build/closure/catalog")
+          cache = Path("build/closure/catalog-cache")
+          names = ("functions.json", "manifest.json", "funcs.txt")
+          if any(not (catalog / name).is_file() or (catalog / name).stat().st_size == 0 for name in names):
+              raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: generated catalog files missing")
+          manifest = json.loads((catalog / "manifest.json").read_text(encoding="utf-8"))
+          expected_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          expected_revision = "904ac3129d0c9d05efbeec19a1dce6abbe7f5d26"
+          if manifest.get("input", {}).get("sha256") != expected_sha:
+              raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: source PE SHA mismatch")
+          if manifest.get("pcrecomp", {}).get("revision") != expected_revision:
+              raise SystemExit("CFG_CATALOG_CACHE_STAGE_FAIL: PCRecomp revision mismatch")
+          input_names = (
+              "tools/stronghold_hd_recomp_prepare.py",
+              "tools/recon/stronghold_hd_eh3_seed_functions.json",
+              "tools/recon/stronghold_hd_crt_seed_functions.json",
+              "tools/recon/stronghold_hd_shared_epilog_aliases.json",
+              "tools/recon/stronghold_hd_shared_block_aliases.json",
+              "tools/requirements-pcrecomp.txt",
+          )
+          input_hashes = {
+              name: hashlib.sha256(Path(name).read_bytes()).hexdigest()
+              for name in input_names
+          }
+          cache.mkdir(parents=True, exist_ok=True)
+          for name in names:
+              shutil.copyfile(catalog / name, cache / name)
+          catalog_hashes = {
+              name: hashlib.sha256((cache / name).read_bytes()).hexdigest()
+              for name in names
+          }
+          cache_manifest = {
+              "pe_sha256": expected_sha,
+              "pcrecomp_revision": expected_revision,
+              "input_files": input_hashes,
+              "catalog_files": catalog_hashes,
+          }
+          (cache / "cache-manifest.json").write_text(
+              json.dumps(cache_manifest, indent=2) + "\n", encoding="utf-8"
+          )
+          catalog_sha = catalog_hashes["functions.json"]
+          print("CFG_CATALOG_CACHE_STAGE_PASS pe_sha256=" + expected_sha)
+          print("CFG_CATALOG_CACHE_STAGE_PASS pcrecomp=" + expected_revision)
+          print("CFG_CATALOG_CACHE_STAGE_PASS functions_sha256=" + catalog_sha)
+          print("CFG_CATALOG_CACHE_STAGE_PASS generator_inputs=" + hashlib.sha256(
+              json.dumps(input_hashes, sort_keys=True).encode("utf-8")
+          ).hexdigest())
+          PY
+
+      - name: Save exact PE32 CFG catalog cache
+        if: ${{ success() && steps.cfg-catalog-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: build/closure/catalog-cache
+          key: ${{ runner.os }}-stronghold-hd-cfg-90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0-904ac3129d0c9d05efbeec19a1dce6abbe7f5d26-${{ hashFiles('tools/stronghold_hd_recomp_prepare.py', 'tools/recon/stronghold_hd_eh3_seed_functions.json', 'tools/recon/stronghold_hd_crt_seed_functions.json', 'tools/recon/stronghold_hd_shared_epilog_aliases.json', 'tools/recon/stronghold_hd_shared_block_aliases.json', 'tools/requirements-pcrecomp.txt') }}-v2
+
+      - name: Audit latest Xenia runtime-dispatch fault against exact PE32 CFG
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import re
+          from pathlib import Path
+          import pefile
+
+          target = 0x00551630
+          expected_hex = "b9b80c8d00e966aef0ff"
+          exe = Path("${{ runner.temp }}/stronghold-hd-pe32/Stronghold.exe")
+          expected_pe_sha = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          actual_pe_sha = hashlib.sha256(exe.read_bytes()).hexdigest()
+          if actual_pe_sha != expected_pe_sha:
+              raise SystemExit("RUNTIME_FAULT_CFG_AUDIT_FAIL: original PE32 hash mismatch")
+
+          pe = pefile.PE(str(exe), fast_load=True)
+          offset = pe.get_offset_from_rva(target - int(pe.OPTIONAL_HEADER.ImageBase))
+          actual_hex = pe.__data__[offset:offset + 10].hex()
+          catalog = json.loads(Path("build/closure/catalog/functions.json").read_text(encoding="utf-8"))
+          rows = catalog.get("functions", [])
+          exact = [row for row in rows if int(row.get("address", -1)) == target]
+          containing = [
+              row for row in rows
+              if int(row.get("address", -1)) <= target <
+                 int(row.get("end", int(row.get("address", -1)) + int(row.get("size", 0))))
+          ]
+
+          incoming = {}
+          for row in rows:
+              caller = int(row.get("address", 0))
+              for block in row.get("blocks", []):
+                  for ins in block.get("instructions", []):
+                      mnemonic = str(ins.get("mnemonic", "")).lower()
+                      operand = str(ins.get("op_str", ins.get("operand", ""))).strip()
+                      match = re.fullmatch(r"(?:short\s+)?0x([0-9a-fA-F]+)", operand)
+                      if match and int(match.group(1), 16) == target and (
+                              mnemonic.startswith("j") or mnemonic == "call"
+                      ):
+                          site = int(ins.get("address", caller))
+                          key = (caller, site, mnemonic, operand)
+                          incoming[key] = {
+                              "caller_va": f"0x{caller:08X}",
+                              "site_va": f"0x{site:08X}",
+                              "mnemonic": mnemonic,
+                              "operand": operand,
+                              "entry_kind": row.get("entry_kind", "unknown"),
+                          }
+                  for successor in block.get("successors", []):
+                      successor_va = int(successor, 0) if isinstance(successor, str) else int(successor)
+                      if successor_va == target:
+                          key = (caller, 0, "CFG_SUCCESSOR", f"0x{target:08X}")
+                          incoming[key] = {
+                              "caller_va": f"0x{caller:08X}",
+                              "site_va": None,
+                              "mnemonic": "CFG_SUCCESSOR",
+                              "operand": f"0x{target:08X}",
+                              "entry_kind": row.get("entry_kind", "unknown"),
+                          }
+
+          result = {
+              "target_va": f"0x{target:08X}",
+              "expected_pe32_bytes": expected_hex,
+              "actual_pe32_bytes": actual_hex,
+              "pe32_bytes_match": actual_hex == expected_hex,
+              "pe32_sha256": actual_pe_sha,
+              "exact_cfg_row_count": len(exact),
+              "containing_cfg_row_count": len(containing),
+              "exact_cfg_rows": [
+                  {
+                      "address": f"0x{int(row['address']):08X}",
+                      "entry_kind": row.get("entry_kind"),
+                      "size": row.get("size"),
+                      "end": f"0x{int(row.get('end', 0)):08X}",
+                      "num_blocks": row.get("num_blocks"),
+                      "num_instructions": row.get("num_instructions"),
+                      "instructions": [
+                          {
+                              "address": f"0x{int(ins.get('address', 0)):08X}",
+                              "bytes": ins.get("bytes"),
+                              "mnemonic": ins.get("mnemonic"),
+                              "op_str": ins.get("op_str"),
+                          }
+                          for block in row.get("blocks", [])
+                          for ins in block.get("instructions", [])
+                      ],
+                  }
+                  for row in exact
+              ],
+              "containing_cfg_rows": [
+                  {
+                      "address": f"0x{int(row['address']):08X}",
+                      "entry_kind": row.get("entry_kind"),
+                      "size": row.get("size"),
+                      "end": f"0x{int(row.get('end', 0)):08X}",
+                  }
+                  for row in containing
+              ],
+              "incoming_branch_count": len(incoming),
+              "incoming_branches": list(incoming.values()),
+          }
+          Path("build/closure/runtime-fault-target-00551630-cfg-audit.json").write_text(
+              json.dumps(result, indent=2) + "\n", encoding="utf-8"
+          )
+          print("RUNTIME_FAULT_CFG_AUDIT=" + json.dumps(result, sort_keys=True))
+          print(
+              "RUNTIME_FAULT_CFG_AUDIT_SUMMARY",
+              f"exact_rows={len(exact)}",
+              f"containing_rows={len(containing)}",
+              f"incoming_branches={len(incoming)}",
+              f"entry_kind={(exact[0].get('entry_kind') if len(exact) == 1 else 'ambiguous')}",
+              f"size={(exact[0].get('size') if len(exact) == 1 else 'ambiguous')}",
+              f"bytes_match={actual_hex == expected_hex}",
+          )
+          PY
+
       - name: Verify PE32 shared branch-block aliases against CFG and original bytes
         shell: bash
         run: |
@@ -573,16 +769,17 @@ jobs:
               "0x0054E201", "0x0054E226", "0x00550E66", "0x004D3FA0",
               "0x00551784", "0x00458150", "0x00551770", "0x00551760", "0x004548A0", "0x00551750",
               "0x00551740", "0x00408750", "0x004083A0", "0x00551730", "0x00551720", "0x00551710", "0x00551700", "0x005516F0",
-              "0x005516E0", "0x005516D0",
+              "0x005516E0", "0x005516D0", "0x005516C0", "0x005516B0", "0x005516A0", "0x00551690", "0x00551680", "0x00551670",
+              "0x00551660", "0x00551650", "0x00551640", "0x00551630",
           ]
           runtime_dispatch_vas = runtime_dispatch.get("seed_vas", [])
           runtime_dispatch_kinds = runtime_dispatch.get("entry_kinds", {})
-          if (runtime_dispatch.get("seed_count") != 20 or
+          if (runtime_dispatch.get("seed_count") != 30 or
                   runtime_dispatch_vas != expected_runtime_dispatch_vas or
                   any(runtime_dispatch_kinds.get(va) != "start" for va in expected_runtime_dispatch_vas) or
                   not set(expected_runtime_dispatch_vas).issubset(safe_vas)):
               raise SystemExit("RUNTIME_DISPATCH_CLOSURE_GATE_FAIL: all observed delay-load, TLS, CRT callback, adjustor-thunk, branch-veneer and JMP-target functions must be zero-TODO lifted")
-          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=20 zero_todo=20")
+          print("RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=30 zero_todo=30")
           cpp_table = d.get("crt_cpp_init_table_manifest", {})
           cpp_vas = cpp_table.get("seed_vas", [])
           cpp_kinds = cpp_table.get("entry_kinds", {})
@@ -1176,6 +1373,7 @@ jobs:
             build/closure/parallel-dispatch-function-seeds.json
             build/closure/eh-metadata-audit.json
             build/closure/catalog/manifest.json
+            build/closure/runtime-fault-target-00551630-cfg-audit.json
             build/closure/closure-xex-link.log
             build/closure/closure-xex-inspection.json
             build/closure/closure-xex-inspection.log
