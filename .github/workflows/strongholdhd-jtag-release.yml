@@ -205,6 +205,39 @@ jobs:
           test "$bytes" -gt 1000000
           echo "GAMEDATA_STAGE_PASS files=$files bytes=$bytes original_hd_media=1933_WAV+41_RAW+95_BIK"
 
+      - name: Require the complete original HD resource corpus before final release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(
+              Path("stage/StrongholdHD/GameData/HD_GAMEDATA_MANIFEST.json").read_text(encoding="utf-8")
+          )
+          counts = manifest.get("source_extension_counts", {})
+          expected = {"map": 179, "gm1": 180, "tgx": 534}
+          actual = {key: counts.get(key, 0) for key in expected}
+          if actual != expected:
+              raise SystemExit(
+                  "JTAG_RELEASE_BLOCKED_INCOMPLETE_HD_CORPUS: "
+                  f"expected={expected} actual={actual}; "
+                  "the repository 23-volume archive is a partial source subset. "
+                  "Stage the separately verified full HD Library corpus before release."
+              )
+          staged = manifest.get("staged_extension_counts", {})
+          for key, count in expected.items():
+              if staged.get(key, 0) != count:
+                  raise SystemExit(
+                      "JTAG_RELEASE_BLOCKED_STAGED_RESOURCE_MISMATCH: "
+                      f"{key} source={count} staged={staged.get(key, 0)}"
+                  )
+          print(
+              "JTAG_FULL_HD_CORPUS_GATE_PASS "
+              f"maps={actual['map']} gm1={actual['gm1']} tgx={actual['tgx']}"
+          )
+          PY
+
       - name: Generate release manifest and enforce one-XEX boundary
         shell: bash
         run: |
