@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -863,6 +863,174 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
+    0x00551660: {
+        "instructions": [
+            (0x00551660, "b918cf2901", "mov"),
+            (0x00551665, "e936aef0ff", "jmp"),
+        ],
+        "bytes": "b918cf2901e936aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551660,
+            "site_va": 0x00551665,
+            "bytes": "e936aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+    0x00551650: {
+        "instructions": [
+            (0x00551650, "b9d8b3da00", "mov"),
+            (0x00551655, "e946aef0ff", "jmp"),
+        ],
+        "bytes": "b9d8b3da00e946aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551650,
+            "site_va": 0x00551655,
+            "bytes": "e946aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },    # Xenia full-closure run 48723753702 reached 0x00551640 after the 28
+    # prior roots; its fault disassembly independently shows this exact 10-byte
+    # PE32 function start and shared JMP target. CFG must confirm entry_kind=start.
+    0x00551640: {
+        "instructions": [
+            (0x00551640, "b9d0f64101", "mov"),
+            (0x00551645, "e956aef0ff", "jmp"),
+        ],
+        "bytes": "b9d0f64101e956aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551640,
+            "site_va": 0x00551645,
+            "bytes": "e956aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia full-closure run 48727768024 reached this exact next callback thunk
+    # after the 29 previously verified roots. The pinned PE disassembly and CFG
+    # catalog confirm a 10-byte function start whose unconditional JMP targets
+    # the shared implementation at 0x0045C4A0.
+    0x00551630: {
+        "instructions": [
+            (0x00551630, "b9b80c8d00", "mov"),
+            (0x00551635, "e966aef0ff", "jmp"),
+        ],
+        "bytes": "b9b80c8d00e966aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551630,
+            "site_va": 0x00551635,
+            "bytes": "e966aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia full-closure run 48728845770 reached this exact callback thunk
+    # after the 30 previously verified roots. The pinned PE disassembly and CFG
+    # catalog confirm a 10-byte function start; its JMP targets 0x004548A0,
+    # which is already present as an independently seeded function root.
+    0x00551620: {
+        "instructions": [
+            (0x00551620, "b90c158d00", "mov"),
+            (0x00551625, "e97632f0ff", "jmp"),
+        ],
+        "bytes": "b90c158d00e97632f0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551620,
+            "site_va": 0x00551625,
+            "bytes": "e97632f0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x004548A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia full-closure run 48729831813 reached this next callback thunk
+    # after the 31 verified roots. The pinned PE disassembly confirms its exact
+    # ten-byte function entry and JMP target 0x0043DEA0; that target is audited
+    # separately by the CFG/catalog gate before it can be added as a root.
+    0x00551610: {
+        "instructions": [
+            (0x00551610, "b9189d8c00", "mov"),
+            (0x00551615, "e986c8eeff", "jmp"),
+        ],
+        "bytes": "b9189d8c00e986c8eeff",
+        "tailcall_evidence": {
+            "host_va": 0x00551610,
+            "site_va": 0x00551615,
+            "bytes": "e986c8eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043DEA0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
