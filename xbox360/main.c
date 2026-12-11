@@ -109,6 +109,7 @@ static StrongholdMapGm1Catalog runtime_gm1_catalog;
 static StrongholdMapCatalog runtime_hd_map_catalog;
 static bool runtime_hd_map_catalog_ready;
 static uint32_t runtime_selected_map_index;
+static bool runtime_hd_map_browser_open;
 static StrongholdMapGm1SceneStore runtime_map_gm1_scene;
 static StrongholdLocaleRuntime runtime_ru_locale;
 static StrongholdMissionTextRuntime runtime_ru_missions;
@@ -1903,6 +1904,10 @@ static void build_overlay(
     } else {
         append_overlay_text(buffer, buffer_size, "HD MAP CATALOG: unavailable");
     }
+    if (runtime_hd_map_browser_open) {
+        append_overlay_text(buffer, buffer_size,
+            "\nMAP CATALOG: D-PAD LEFT/RIGHT PREV/NEXT, UP/DOWN FIRST/LAST, B CLOSE");
+    }
 #if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_hint_line);
@@ -3145,6 +3150,61 @@ static void release_image(StrongholdImage *image)
     }
 }
 
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
+static bool switch_hd_map_catalog_preview(
+    uint32_t next_index,
+    StrongholdImage *image,
+    StrongholdMapGpuMesh *gpu,
+    bool *gpu_ready,
+    uint32_t screen_width,
+    uint32_t screen_height)
+{
+    if (image == NULL || gpu == NULL || gpu_ready == NULL ||
+        !runtime_hd_map_catalog_ready)
+        return false;
+    const StrongholdMapCatalogEntry *const entry =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, next_index);
+    if (entry == NULL)
+        return false;
+    if (next_index == runtime_selected_map_index)
+        return true;
+
+    /* Load and validate the candidate before releasing the currently visible map. */
+    StrongholdImage replacement = {0};
+    if (!load_map_preview(entry->path, &replacement, NULL, NULL)) {
+        release_image(&replacement);
+        xsdk_log_write("HD_MAP_SELECT=LOAD_FAILED path=%s", entry->path);
+        return false;
+    }
+    const NTSTATUS fence_status = xsdk_gpu_wait(
+        xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+    if (!NT_SUCCESS(fence_status)) {
+        release_image(&replacement);
+        xsdk_log_write(
+            "HD_MAP_SELECT=FENCE_FAILED path=%s status=0x%08X",
+            entry->path, (unsigned)fence_status);
+        return false;
+    }
+
+    if (*gpu_ready) {
+        stronghold_map_gpu_destroy(gpu);
+        *gpu_ready = false;
+    }
+    release_image(image);
+    *image = replacement;
+    *gpu_ready = init_map_preview_mesh(
+        gpu, image, screen_width, screen_height);
+    runtime_selected_map_index = next_index;
+    xsdk_log_write(
+        "HD_MAP_SELECT=READY index=%u/%u file=%s preview_mesh=%u",
+        (unsigned)(next_index + 1u),
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+        entry->filename, (unsigned)*gpu_ready);
+    return true;
+}
+#endif
+
+
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 static bool runtime_full_closure_poll_guest_frame(
     TgxRenderer *renderer,
@@ -3983,15 +4043,51 @@ int main(void)
                 &v6_commands, &v6_gamepad, v6_input_frame, 0u,
                 &v6_sample, &v6_output);
 
+            runtime_hd_map_browser_open =
+                v6_output.context == STRONGHOLD_PAD_CONTEXT_MAP;
+#if defined(STRONGHOLD_FULL_CONTENT_BOOT) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
+            if (runtime_hd_map_browser_open && runtime_hd_map_catalog_ready) {
+                const uint32_t map_count =
+                    stronghold_map_catalog_count(&runtime_hd_map_catalog);
+                uint32_t next_map_index = runtime_selected_map_index;
+                if (map_count != 0u) {
+                    if ((v6_output.actions & STRONGHOLD_ACTION_MENU_LEFT) != 0u) {
+                        next_map_index = runtime_selected_map_index == 0u
+                            ? map_count - 1u : runtime_selected_map_index - 1u;
+                    } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_RIGHT) != 0u) {
+                        next_map_index = (runtime_selected_map_index + 1u) % map_count;
+                    } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_UP) != 0u) {
+                        next_map_index = 0u;
+                    } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_DOWN) != 0u) {
+                        next_map_index = map_count - 1u;
+                    }
+                    if (next_map_index != runtime_selected_map_index &&
+                        switch_hd_map_catalog_preview(
+                            next_map_index, &map_preview_image,
+                            &map_preview_gpu, &map_preview_gpu_ready,
+                            width, height)) {
+                        camera_state.x = 0;
+                        camera_state.y = 0;
+                    }
+                }
+            }
+#endif
+
+#if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
             if (runtime_full_closure_bootstrap_ready &&
                 __atomic_load_n(&runtime_full_closure_faulted, __ATOMIC_ACQUIRE) == 0u &&
                 __atomic_load_n(&runtime_full_closure_process_exited, __ATOMIC_ACQUIRE) == 0u) {
                 StrongholdWin32HleContext *const guest =
                     &runtime_full_closure_bootstrap.runtime.context;
-                if (stronghold_gamepad_win32_apply(
-                        guest, &v6_sample, &v6_gamepad, &v6_output))
+                if (v6_output.context == STRONGHOLD_PAD_CONTEXT_MAP) {
+                    if (guest_host_input_active)
+                        (void)stronghold_gamepad_win32_release(guest);
+                    guest_host_input_active = false;
+                } else if (stronghold_gamepad_win32_apply(
+                        guest, &v6_sample, &v6_gamepad, &v6_output)) {
                     guest_host_input_active = true;
+                }
             }
 #endif
 
