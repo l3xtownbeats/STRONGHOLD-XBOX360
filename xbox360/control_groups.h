@@ -15,7 +15,7 @@ typedef struct {
     size_t unit_capacity;
     size_t storage_count;
     uint16_t counts[STRONGHOLD_CONTROL_GROUP_COUNT];
-    uint8_t assigned_mask;
+    uint16_t assigned_mask;
 } StrongholdControlGroups;
 
 bool stronghold_control_groups_init(
