@@ -22,6 +22,11 @@ if [[ -f "$input_dir/GameData/HD_MEDIA_SHA256.json" ]]; then
     "$input_dir/GameData" "$input_dir/GameData/HD_MEDIA_SHA256.json"
 fi
 
+if [[ -f "$input_dir/GameData/HD_GAME_DATA_SHA256.json" ]]; then
+  python3 "$repo_root/tools/release/verify_hd_game_data_manifest.py" \
+    "$input_dir/GameData" "$input_dir/GameData/HD_GAME_DATA_SHA256.json"
+fi
+
 # The Aurora folder is a release boundary: exactly one executable is allowed.
 # Count regular files and symlinks so a disguised executable cannot bypass the gate.
 mapfile -d '' executable_files < <(
