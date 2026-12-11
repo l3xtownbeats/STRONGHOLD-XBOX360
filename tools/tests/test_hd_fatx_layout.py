@@ -83,10 +83,13 @@ class HdFatxLayoutTests(unittest.TestCase):
             self.assertEqual(report["max_entries_per_directory"], 4096)
             self.assertEqual(report["max_observed_directory_entries"], 513)
             self.assertEqual(report["directory_shards"], {})
-            self.assertEqual(report["mapping_file_bytes"], len(
+            expected_empty_map = (
                 b"# Stronghold HD FATX path map v3; logical fields are CP1251\\n"
                 b"# logical_path<TAB>physical_path<TAB>size_bytes\\n"
-            ))
+            )
+            mapping_table = (out / "fatx_paths.tsv").read_bytes()
+            self.assertEqual(mapping_table, expected_empty_map)
+            self.assertEqual(report["mapping_file_bytes"], len(mapping_table))
             for row in plan:
                 staged = out / "data" / row["physical_path"]
                 self.assertEqual(staged.read_bytes(), payloads[Path(row["logical_path"]).name])
