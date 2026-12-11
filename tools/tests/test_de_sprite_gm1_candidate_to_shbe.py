@@ -95,7 +95,9 @@ def test_full_six_group_audit_selects_only_three_provenance_groups():
         "tile_land3": 195,
     }
     for group, count in extra.items():
-        for suffix in range(1, count + 1):
+        # Extra DE groups retain native sparse Sprite suffix IDs; they are
+        # audited for identity/count but are not promoted into dense GM1 ranges.
+        for suffix in range(1000, 1000 + count):
             rows.append({
                 "group": group,
                 "suffix": suffix,
@@ -147,6 +149,7 @@ def test_deterministic_layout_rollover_and_no_overlap():
     assert len(pages_a) == 2
     assert len(placements_a) == 150
     assert {row["suffix"] for row in placements_a} == set(range(1, 151))
+    assert all(row["width"] == 64 and row["height"] == 100 for row in placements_a)
 
     boxes = []
     for row in placements_a:

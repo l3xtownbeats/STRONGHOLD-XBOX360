@@ -23,6 +23,12 @@ on:
       - "xbox360/tgx_decode.c"
       - "xbox360/tgx_decode.h"
       - ".github/workflows/de-full-resource-audit.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/bake/de_sprite_gm1_candidate_to_shbe.py"
+      - "tools/tests/test_de_sprite_gm1_candidate_to_shbe.py"
+      - ".github/workflows/de-full-resource-audit.yml"
   workflow_dispatch:
 permissions:
   contents: read

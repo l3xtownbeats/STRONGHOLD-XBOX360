@@ -121,6 +121,8 @@ def validate_manifest_rows(manifest: Any) -> list[dict[str, Any]]:
             f"({expected_selected}, 3475)"
         )
 
+    expected_extra_counts = {"tile_sea8": 1159, "tile_cliffs": 65, "tile_land3": 195}
+
     grouped: dict[str, dict[int, dict[str, Any]]] = {
         name: {} for name in (*GROUPS.keys(), *EXTRA_AUDIT_GROUPS)
     }
@@ -133,13 +135,18 @@ def validate_manifest_rows(manifest: Any) -> list[dict[str, Any]]:
         if row.get("status") != "EXPORTED":
             raise ValueError(f"{group} manifest row {index} is not EXPORTED")
         suffix = row.get("suffix")
-        if not isinstance(suffix, int) or isinstance(suffix, bool) or suffix < 1:
-            raise ValueError(f"{group} manifest row {index} has an invalid suffix")
+        if type(suffix) is not int:
+            raise ValueError(f"{group} manifest row {index} has a non-integer suffix")
+        # The three promoted core groups have dense 1..N suffixes. The
+        # extra DE audit groups preserve native Sprite suffix IDs, which are
+        # sparse/non-isomorphic to HD GM1 counts and must not be range-clamped.
+        if suffix < 1 or (
+            group in GROUPS and suffix > GROUPS[group]["count"]
+        ):
+            raise ValueError(f"{group} manifest row {index} has an out of range suffix")
         if suffix in grouped[group]:
             raise ValueError(f"duplicate Sprite manifest key: {group}#{suffix}")
         grouped[group][suffix] = row
-
-    expected_extra_counts = {"tile_sea8": 1159, "tile_cliffs": 65, "tile_land3": 195}
     extra_present = any(grouped[name] for name in EXTRA_AUDIT_GROUPS)
     if extra_present:
         if sum(len(grouped[name]) for name in EXTRA_AUDIT_GROUPS) != sum(expected_extra_counts.values()):
@@ -184,11 +191,24 @@ def encode_shbe(rgba: bytes, width: int, height: int) -> bytes:
 
 
 def build_pages(items: list[tuple[np.ndarray, dict[str, Any]]]) -> tuple[list[bytes], list[dict[str, Any]]]:
-    """Deterministic 15-column shelf pack, sorted by descending Sprite height."""
+    """Deterministic 15-column shelf pack, sorted by descending decoded image height."""
+    normalized: list[tuple[np.ndarray, dict[str, Any], int, int]] = []
+    for rgba, metadata in items:
+        if not isinstance(rgba, np.ndarray) or rgba.ndim != 3 or rgba.shape[2] != 4:
+            raise ValueError("Sprite page input must be an HxWx4 RGBA image")
+        height, width = (int(rgba.shape[0]), int(rgba.shape[1]))
+        if width <= 0 or height <= 0:
+            raise ValueError("Sprite page input has empty dimensions")
+        if "width" in metadata and metadata["width"] != width:
+            raise ValueError("Sprite metadata width differs from decoded RGBA image")
+        if "height" in metadata and metadata["height"] != height:
+            raise ValueError("Sprite metadata height differs from decoded RGBA image")
+        normalized.append((rgba, metadata, height, width))
+
     ordered = sorted(
-        items,
+        normalized,
         key=lambda item: (
-            -int(item[1]["height"]),
+            -item[2],
             GROUP_ORDER[item[1]["group"]],
             int(item[1]["suffix"]),
         ),
@@ -228,7 +248,7 @@ def build_pages(items: list[tuple[np.ndarray, dict[str, Any]]]) -> tuple[list[by
         row_items = []
 
     page_number = 0
-    for rgba, metadata in ordered:
+    for rgba, metadata, image_height, image_width in ordered:
         padded = extrude_gutter(rgba)
         padded_height, padded_width = padded.shape[:2]
         if padded_width > PAGE_SIZE:
@@ -250,13 +270,13 @@ def build_pages(items: list[tuple[np.ndarray, dict[str, Any]]]) -> tuple[list[by
             "page_index": page_number,
             "x": slot_x + GUTTER,
             "y": slot_y + GUTTER,
-            "width": metadata["width"],
-            "height": metadata["height"],
+            "width": image_width,
+            "height": image_height,
             "gutter": GUTTER,
             "u0": (slot_x + GUTTER + 0.5) / PAGE_SIZE,
             "v0": (slot_y + GUTTER + 0.5) / PAGE_SIZE,
-            "u1": (slot_x + GUTTER + metadata["width"] - 0.5) / PAGE_SIZE,
-            "v1": (slot_y + GUTTER + metadata["height"] - 0.5) / PAGE_SIZE,
+            "u1": (slot_x + GUTTER + image_width - 0.5) / PAGE_SIZE,
+            "v1": (slot_y + GUTTER + image_height - 0.5) / PAGE_SIZE,
         })
         row_items.append((rgba, metadata))
         x += padded_width
