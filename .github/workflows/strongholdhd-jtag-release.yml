@@ -156,9 +156,10 @@ jobs:
           mapfile -t guest_pe < <(find hd-extract -type f -iname 'Stronghold.exe' -print)
           test "${#guest_pe[@]}" -eq 1
           guest_exe="${guest_pe[0]}"
-          hd_root="${guest_exe%/*}"
-          hd_data="${hd_root}/data"
-          test -d "$hd_data"
+          mapfile -t tex_tables < <(find hd-extract -type f -iname 'sh.tex' -print)
+          test "${#tex_tables[@]}" -eq 1
+          hd_data="${tex_tables[0]%/*}"
+          printf 'HD_RESOURCE_ROOT=%s\\n' "$hd_data"
           # Preserve the exact owner-authorized PE32 image as data for the
           # experimental recompiler bootstrap. The release still contains
           # exactly one executable module: StrongholdHD.xex.
