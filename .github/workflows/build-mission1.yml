@@ -231,7 +231,7 @@ jobs:
           Системная Flash-память Xbox 360 не используется и не изменяется. GOD/STFS не нужен:
           используется обычная Aurora-папка XEX.
           EOF
-          tools/release/package_aurora.sh \
+          bash tools/release/package_aurora.sh \
             "$PACKAGE" "dist/Stronghold360_Aurora_XEX2.zip"
           sha256sum build-xbox360/StrongholdHD.xex \
             "$PACKAGE/GameData/HD_GAME_DATA_SHA256.json" \
