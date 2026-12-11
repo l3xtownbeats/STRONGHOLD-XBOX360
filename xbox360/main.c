@@ -1906,7 +1906,7 @@ static void build_overlay(
 #if defined(STRONGHOLD_FULL_CONTENT_BOOT)
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_hint_line);
-    append_overlay_text(buffer, buffer_size, "\nМИССИЯ 1 BOOT: MAP WORLD + NATIVE LOOP");
+    append_overlay_text(buffer, buffer_size, "\nHD CONTENT BOOT: ORIGINAL MAP CATALOG + NATIVE LOOP");
 #endif
 }
 
