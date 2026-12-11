@@ -103,6 +103,12 @@ This is a hybrid **PCRecomp + bounded x86 guest runtime + native Xenon** archite
 
 Automatic recompilation is not automatic compatibility. Indirect calls, SEH, Win32 semantics, DirectDraw behavior, audio/video, campaign logic and controller callbacks each require independent validation.
 
+## CONTROLLER DIRECTION — V9
+
+The implementation target is the mouse-memory V9 scheme documented in [GAMEPAD_CONTROL_V9.md](xbox360/GAMEPAD_CONTROL_V9.md), with implementation history in [GAMEPAD_CONTROL_JOURNAL.md](xbox360/GAMEPAD_CONTROL_JOURNAL.md).
+
+The controller frame loop now applies saved digital remaps, per-stick tuning, precision mode, independent cursor/camera movement, Shift-additive selection, native mouse clicks, double-click events, and ten saved groups. The visible in-game Controls editor and several original-game action callbacks remain open; the original PE guest still has not reached a stable WinMain/game loop. This is not a claim of full controller-only gameplay acceptance.
+
 ## CONTROLLER DIRECTION
 
 | Input | Intended action |
