@@ -35,9 +35,7 @@ class HdGameDataInventoryTests(unittest.TestCase):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(path.read_bytes())
             (data / "Stronghold.exe.bin").write_bytes(b"fixture-pe")
-            with patch("verify_hd_gamedata_inventory.HD_EXE_BYTES", len(b"fixture-pe")), patch(
-                "verify_hd_gamedata_inventory.HD_EXE_SHA256", sha256_file(exe)
-            ):
+            with patch.object(MODULE, "HD_EXE_BYTES", len(b"fixture-pe")), patch.object(MODULE, "HD_EXE_SHA256", sha256_file(exe)):
                 report = audit_gamedata(source, data)
             self.assertEqual((report["maps"], report["gm1"], report["tgx"]), (1, 1, 1))
             self.assertEqual(report["excluded_pc_binary_count"], 2)  # .exe + .dll
@@ -65,9 +63,7 @@ class HdGameDataInventoryTests(unittest.TestCase):
             (data / "Stronghold.exe.bin").write_bytes(b"fixture-pe")
             target = data / "maps" / "a.map"
             target.write_bytes(b"corrupt")
-            with patch("verify_hd_gamedata_inventory.HD_EXE_BYTES", len(b"fixture-pe")), patch(
-                "verify_hd_gamedata_inventory.HD_EXE_SHA256", sha256_file(exe)
-            ):
+            with patch.object(MODULE, "HD_EXE_BYTES", len(b"fixture-pe")), patch.object(MODULE, "HD_EXE_SHA256", sha256_file(exe)):
                 with self.assertRaisesRegex(ValueError, "not a byte-identical"):
                     audit_gamedata(source, data)
 
