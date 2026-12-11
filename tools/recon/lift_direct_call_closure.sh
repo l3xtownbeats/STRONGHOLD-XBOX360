@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -751,7 +751,6 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
-}
     # Run 48713356410: Xenia resolved the next TLS callback after 0x005516B0.
     # The exact HD 1.11 PE bytes are MOV ECX,0x00A1A938; JMP 0x0045C4A0.
     # TlsGetValue at 0x0053EDB4 loads this pointer; CALL EAX is at 0x0053EDB6.
@@ -780,6 +779,63 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
+
+    # Xenia run 48714572188: the next TLS callback after 0x005516A0.
+    # Original HD 1.11 PE bytes: MOV ECX,0x00889BF0; JMP 0x0045C4A0.
+    # CFG confirms an independent 10-byte function start at 0x00551690.
+    0x00551690: {
+        "instructions": [
+            (0x00551690, "b9f09b8800", "mov"),
+            (0x00551695, "e906aef0ff", "jmp"),
+        ],
+        "bytes": "b9f09b8800e906aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551690,
+            "site_va": 0x00551695,
+            "bytes": "e906aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+    # The same Xenia run then reached 0x00551680; CFG proves an independent 10-byte function start.
+    # Exact HD 1.11 bytes: MOV ECX,0x00E0CF90; JMP 0x0045C4A0; incoming direct branches=0.
+    0x00551680: {
+        "instructions": [
+            (0x00551680, "b990cfe000", "mov"),
+            (0x00551685, "e916aef0ff", "jmp"),
+        ],
+        "bytes": "b990cfe000e916aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551680,
+            "site_va": 0x00551685,
+            "bytes": "e916aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+}
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
 for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
