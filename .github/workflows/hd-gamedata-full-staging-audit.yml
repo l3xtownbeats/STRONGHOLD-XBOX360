@@ -1,4 +1,4 @@
-name: Stronghold HD full GameData source staging audit
+name: Stronghold HD repository archive staging audit (104-map subset)
 
 on:
   pull_request:
@@ -39,7 +39,7 @@ concurrency:
 
 jobs:
   full-source-audit:
-    name: "Extract, hash and stage all original HD resources (ephemeral only)"
+    name: "Extract, hash and stage pinned repository HD subset (ephemeral only)"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -167,11 +167,12 @@ jobs:
           assert video["runtime"]["runtime_promoted"] is False
           assert video["runtime"]["playback_supported"] is False
           print(
-              "FULL_HD_GAMEDATA_SOURCE_AUDIT_PASS "
+              "HD_REPOSITORY_ARCHIVE_SUBSET_AUDIT_PASS "
               f"core_files={core['byte_identical_staged_asset_count']} "
               f"maps={core['maps']} gm1={core['gm1']} tgx={core['tgx']} "
               "wav=1933 raw=41 bik=95 webm_source=174"
           )
+          print("SOURCE_COMPLETENESS=PARTIAL_REPOSITORY_ARCHIVE_SUBSET maps=104 required=179 missing=75")
           print("SOURCE_PAYLOADS_STAYED_EPHEMERAL=PASS")
           PY
           rm -rf "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-extract" \
