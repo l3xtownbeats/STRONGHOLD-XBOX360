@@ -118,6 +118,16 @@ assert "all twenty-two verified shared-block entries must be zero-TODO lifted" i
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=27 zero_todo=27" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
+runtime_fault_audit = "- name: Audit latest Xenia runtime-dispatch fault against exact PE32 CFG"
+assert runtime_fault_audit in closure_workflow
+assert 'target = 0x00551650' in closure_workflow
+assert 'expected_hex = "b9d8b3da00e946aef0ff"' in closure_workflow
+assert "incoming_branch_count" in closure_workflow
+assert "num_instructions" in closure_workflow
+assert "runtime-fault-target-00551650-cfg-audit.json" in closure_workflow
+assert closure_workflow.index(runtime_fault_audit) < closure_workflow.index(
+    "Verify PE32 shared branch-block aliases against CFG and original bytes"
+)
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
 assert "shared_epilog_vas +" in closure_lift
