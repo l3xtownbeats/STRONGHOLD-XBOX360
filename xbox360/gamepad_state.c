@@ -112,40 +112,76 @@ void stronghold_gamepad_update_masked(StrongholdGamepadState *state,
     state->held = held;
     ++state->frame_number;
     update_buffer(state, rising);
-    const int32_t lx = shape_component(sample->left_x, sample->left_y, true, LEFT_DEADZONE_RAW, false);
-    /* XInput thumb-Y is positive when pushed up; screen-space Y grows down. */
-    const int32_t ly = -shape_component(sample->left_x, sample->left_y, false, LEFT_DEADZONE_RAW, false);
-    const int32_t rx = shape_component(sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, true);
-    const int32_t ry = consume_right_y_for_zoom ? 0 :
-        shape_component(sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, true);
+    /* LS is the RTS pointer. Keep a slow precision plateau through 35%
+     * travel, then ramp to the configured flick speed at full deflection. */
+    const int32_t lx_raw = sample->left_x;
+    const int32_t ly_raw = sample->left_y;
+    const uint64_t left_mag2 =
+        (uint64_t)((int64_t)lx_raw * lx_raw) +
+        (uint64_t)((int64_t)ly_raw * ly_raw);
+    const uint32_t left_magnitude = isqrt_u64(left_mag2);
+    const uint32_t cursor_deadzone = LEFT_DEADZONE_RAW;
+    const uint32_t precision_limit = (32767u * 35u) / 100u;
+    int32_t cursor_velocity_fp = 0;
+    if (left_magnitude > cursor_deadzone) {
+        const int32_t fine_velocity_fp =
+            (int32_t)(((int64_t)PAD_V_FINE * 65536) / 60);
+        const int32_t fast_limit_fp =
+            (int32_t)(((int64_t)PAD_V_FAST * 65536) / 60);
+        const int32_t fast_velocity_fp =
+            cursor_speed_fp > 0 && cursor_speed_fp < fast_limit_fp
+                ? cursor_speed_fp : fast_limit_fp;
+        if (left_magnitude <= precision_limit) {
+            cursor_velocity_fp = fine_velocity_fp;
+        } else {
+            cursor_velocity_fp = fine_velocity_fp + (int32_t)(
+                ((int64_t)(fast_velocity_fp - fine_velocity_fp) *
+                 (left_magnitude - precision_limit)) /
+                (32767u - precision_limit));
+        }
+        if ((state->held & STRONGHOLD_PAD_LB) != 0u)
+            cursor_velocity_fp *= PAD_SNAP_MULT;
+    }
+
+    /* XInput positive Y means stick-up; invert to screen coordinates. */
+    const int32_t cursor_direction_x = left_magnitude > cursor_deadzone
+        ? (int32_t)(((int64_t)lx_raw * AXIS_Q) / left_magnitude) : 0;
+    const int32_t cursor_direction_y = left_magnitude > cursor_deadzone
+        ? -(int32_t)(((int64_t)ly_raw * AXIS_Q) / left_magnitude) : 0;
+    const int32_t rx = shape_component(
+        sample->right_x, sample->right_y, true, RIGHT_DEADZONE_RAW, true);
+    const int32_t ry = shape_component(
+        sample->right_x, sample->right_y, false, RIGHT_DEADZONE_RAW, true);
+    (void)consume_right_y_for_zoom; /* RS-Y always owns camera pan. */
+
     const uint32_t max_view_x = viewport_width - 1u, max_view_y = viewport_height - 1u;
     const int32_t cursor_max_x = max_view_x > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_x << 16);
     const int32_t cursor_max_y = max_view_y > (uint32_t)(INT32_MAX >> 16)
         ? INT32_MAX : (int32_t)(max_view_y << 16);
-    /* Move the virtual mouse first. When it reaches an edge and the same
-     * stick continues outward, scroll the world underneath the pointer. */
+    /* Move the virtual mouse first. Continuing outward at a screen edge
+     * scrolls the Stronghold map, matching the original mouse behaviour. */
     state->cursor_x_fp = clamp_fp((int64_t)state->cursor_x_fp +
-        ((int64_t)lx * cursor_speed_fp) / AXIS_Q, cursor_max_x);
+        ((int64_t)cursor_direction_x * cursor_velocity_fp) / AXIS_Q, cursor_max_x);
     state->cursor_y_fp = clamp_fp((int64_t)state->cursor_y_fp +
-        ((int64_t)ly * cursor_speed_fp) / AXIS_Q, cursor_max_y);
+        ((int64_t)cursor_direction_y * cursor_velocity_fp) / AXIS_Q, cursor_max_y);
 
-    const uint32_t edge_left = lx < 0
+    const uint32_t edge_left = cursor_direction_x < 0
         ? edge_scroll_strength(state->cursor_x_fp, viewport_width, true) : 0u;
-    const uint32_t edge_right = lx > 0
+    const uint32_t edge_right = cursor_direction_x > 0
         ? edge_scroll_strength(state->cursor_x_fp, viewport_width, false) : 0u;
-    const uint32_t edge_top = ly < 0
+    const uint32_t edge_top = cursor_direction_y < 0
         ? edge_scroll_strength(state->cursor_y_fp, viewport_height, true) : 0u;
-    const uint32_t edge_bottom = ly > 0
+    const uint32_t edge_bottom = cursor_direction_y > 0
         ? edge_scroll_strength(state->cursor_y_fp, viewport_height, false) : 0u;
 
     const int64_t edge_dx = (int64_t)camera_speed_fp *
-        ((int64_t)edge_right * (lx > 0 ? lx : 0) -
-         (int64_t)edge_left * (lx < 0 ? -lx : 0)) /
+        ((int64_t)edge_right * (cursor_direction_x > 0 ? cursor_direction_x : 0) -
+         (int64_t)edge_left * (cursor_direction_x < 0 ? -cursor_direction_x : 0)) /
         ((int64_t)AXIS_Q * AXIS_Q);
     const int64_t edge_dy = (int64_t)camera_speed_fp *
-        ((int64_t)edge_bottom * (ly > 0 ? ly : 0) -
-         (int64_t)edge_top * (ly < 0 ? -ly : 0)) /
+        ((int64_t)edge_bottom * (cursor_direction_y > 0 ? cursor_direction_y : 0) -
+         (int64_t)edge_top * (cursor_direction_y < 0 ? -cursor_direction_y : 0)) /
         ((int64_t)AXIS_Q * AXIS_Q);
 
     state->camera_x_fp = clamp_fp((int64_t)state->camera_x_fp +
