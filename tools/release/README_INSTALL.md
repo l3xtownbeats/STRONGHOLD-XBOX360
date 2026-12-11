@@ -7,7 +7,7 @@ This package is the native XEX2 delivery format (F-1) for Xbox 360 FreeBoot/RGH/
 Requirements:
 - Xbox 360 with FreeBoot/RGH/JTAG.
 - Aurora, XeXMenu, or DashLaunch for the corresponding launch path.
-- A legally owned copy of Stronghold (2001) and its original installed game data.
+- A legally owned **Stronghold HD 1.11** PC installation and its original installed game data. Do not use the Stronghold 2001 executable or data as a substitute.
 - Enough HDD space for the XEX package and the user's own game data directory.
 
 The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID is checked against that one source during CI.
@@ -18,9 +18,10 @@ The project TitleID SSOT is `0x53545250`. The built XEX's execution-info TitleID
 
 1. Download the ZIP from this repository's GitHub Release page only. Do not use third-party mirrors.
 2. Extract `StrongholdHD` into `Hdd1:\\Games\\StrongholdHD\\`.
-3. From your own legal Stronghold installation, copy the contents of its `App_Executables` directory into `Hdd1:\\Games\\StrongholdHD\\GameData\\`.
+3. From your own legal **Stronghold HD 1.11** installation, copy the contents of its `App_Executables` directory into `Hdd1:\\Games\\StrongholdHD\\GameData\\`. Rename the copied `Stronghold.exe` to `Stronghold.exe.bin` without modifying its bytes. The original guest bootstrap reads this exact path.
 4. The resulting directory must contain:
    - `StrongholdHD.xex`
+   - `GameData\\Stronghold.exe.bin` (2,787,616 bytes; SHA-256 `90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0`)
    - `GameData\\stronghold.mlb`
    - `GameData\\sh.tex`
    - `GameData\\gm\\`, `GameData\\gfx\\`, `GameData\\gfx8\\`, `GameData\\fx\\`, `GameData\\maps\\`, `GameData\\help\\`, and, for the complete original file set, `GameData\\binks\\`.
