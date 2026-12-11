@@ -40,15 +40,15 @@ static void test_cp1251_cyrillic_map_names(void)
 {
     /* CP1251 bytes match the existing Xbox ANSI path adapter. */
     static const char russian_path[] =
-        "game:/GameData/maps/\\xD1\\xF2\\xE5\\xED\\xE0 \\xEA "
-        "\\xF1\\xF2\\xE5\\xED\\xE5.map";
+        "game:/GameData/maps/\xD1\xF2\xE5\xED\xE0 \xEA "
+        "\xF1\xF2\xE5\xED\xE5.map";
     static const char russian_upper_path[] =
-        "game:/GameData/maps/\\xD1\\xD2\\xC5\\xCD\\xC0 \\xCA "
-        "\\xD1\\xD2\\xC5\\xCD\\xC5.MAP";
+        "game:/GameData/maps/\xD1\xD2\xC5\xCD\xC0 \xCA "
+        "\xD1\xD2\xC5\xCD\xC5.MAP";
     static const char wartburg_path[] =
-        "game:/GameData/maps/\\xC2\\xE0\\xF0\\xF2\\xE1\\xF3\\xF0\\xE3.map";
+        "game:/GameData/maps/\xC2\xE0\xF0\xF2\xE1\xF3\xF0\xE3.map";
     static const char unsupported_path[] =
-        "game:/GameData/maps/\\x98.map";
+        "game:/GameData/maps/\x98.map";
 
     StrongholdMapCatalog catalog;
     stronghold_map_catalog_init(&catalog);
@@ -77,7 +77,7 @@ static void test_cp1251_cyrillic_map_names(void)
     assert(!stronghold_map_catalog_filename_utf8(
         russian_path + sizeof("game:/GameData/maps/") - 1u,
         too_small, sizeof(too_small)));
-    assert(too_small[0] == '\\0');
+    assert(too_small[0] == '\0');
 }
 
 static void test_capacity_and_finalization_contract(void)
