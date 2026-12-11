@@ -39,14 +39,16 @@ def require_member(root: Path, name: str, directory: bool) -> Path:
     return path
 
 def stage(source_root: Path, data_root: Path, dry_run: bool = False) -> dict:
+    if source_root.is_symlink():
+        raise ValueError("source-root must not be a symlink")
     source_root = source_root.resolve(strict=True)
-    if not source_root.is_dir() or source_root.is_symlink():
+    if not source_root.is_dir():
         raise ValueError("source-root must be a real directory")
+    if data_root.exists() and data_root.is_symlink():
+        raise ValueError("data-root must not be a symlink")
     data_root = data_root.resolve()
     if source_root == data_root or source_root in data_root.parents or data_root in source_root.parents:
         raise ValueError("source-root and data-root must be disjoint")
-    if data_root.exists() and data_root.is_symlink():
-        raise ValueError("data-root must not be a symlink")
     source_exe = require_member(source_root, "Stronghold.exe", False)
     if source_exe.stat().st_size != HD_EXE_BYTES or sha256_file(source_exe) != HD_EXE_SHA256:
         raise ValueError("Stronghold.exe does not match pinned original HD 1.11 PE32")
