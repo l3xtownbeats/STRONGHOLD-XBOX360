@@ -23,8 +23,10 @@ def safe_relative(value: str) -> PurePosixPath:
     return rel
 
 def verify(data_root: Path, manifest_path: Path) -> dict:
+    if data_root.is_symlink():
+        raise ValueError("GameData root must not be a symlink")
     root = data_root.resolve(strict=True)
-    if root.is_symlink() or not root.is_dir():
+    if not root.is_dir():
         raise ValueError("GameData root must be a real directory")
     if manifest_path.is_symlink() or not manifest_path.is_file():
         raise ValueError("full GameData manifest missing or symlinked")
