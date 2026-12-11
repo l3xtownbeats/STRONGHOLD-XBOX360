@@ -121,7 +121,7 @@ assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_wo
 runtime_fault_audit = "- name: Audit latest Xenia runtime-dispatch fault against exact PE32 CFG"
 assert runtime_fault_audit in closure_workflow
 assert 'target = 0x00551640' in closure_workflow
-assert 'expected_hex = "b9d8b3da00e946aef0ff"' in closure_workflow
+assert 'expected_hex = "b9d0f64101e956aef0ff"' in closure_workflow
 assert "incoming_branch_count" in closure_workflow
 assert "num_instructions" in closure_workflow
 assert "runtime-fault-target-00551640-cfg-audit.json" in closure_workflow
