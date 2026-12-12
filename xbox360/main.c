@@ -37,6 +37,7 @@
 #include "map_gpu.h"
 #include "map_preview_mesh.h"
 #include "map_directory.h"
+#include "map_catalog.h"
 #include "map_world.h"
 #include "map_gm1_crosswalk.h"
 #include "map_gm1_draw_list.h"
@@ -105,6 +106,12 @@ typedef struct {
 
 static StrongholdTextureBudget runtime_texture_budget;
 static StrongholdMapGm1Catalog runtime_gm1_catalog;
+#if !defined(STRONGHOLD_K2_DEMO_ONLY)
+static StrongholdMapCatalog runtime_hd_map_catalog;
+static bool runtime_hd_map_catalog_ready;
+static uint32_t runtime_selected_map_index;
+static bool runtime_hd_map_browser_open;
+#endif
 static StrongholdMapGm1SceneStore runtime_map_gm1_scene;
 static StrongholdLocaleRuntime runtime_ru_locale;
 static StrongholdMissionTextRuntime runtime_ru_missions;
@@ -1855,6 +1862,27 @@ static void build_overlay(
     append_overlay_text(buffer, buffer_size, runtime_ru_menu_line);
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_line);
+#if !defined(STRONGHOLD_K2_DEMO_ONLY)
+    if (runtime_hd_map_catalog_ready) {
+        const StrongholdMapCatalogEntry *const selected =
+            stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+        char display_filename[STRONGHOLD_MAP_CATALOG_NAME_BYTES * 2u];
+        const char *display_name = "(none)";
+        if (selected != NULL) {
+            display_name = stronghold_map_catalog_filename_utf8(
+                selected->filename, display_filename, sizeof(display_filename))
+                ? display_filename : "(invalid CP1251 name)";
+        }
+        char map_line[384];
+        (void)snprintf(map_line, sizeof(map_line), "HD MAPS %u | %s",
+            (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+            display_name);
+        append_overlay_text(buffer, buffer_size, "\\n");
+        append_overlay_text(buffer, buffer_size, map_line);
+        if (runtime_hd_map_browser_open)
+            append_overlay_text(buffer, buffer_size, "\\nMAP BROWSER: D-PAD LEFT/RIGHT SELECT | B CLOSE");
+    }
+#endif
 #if defined(STRONGHOLD_MISSION1_BOOT)
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_hint_line);
@@ -2475,51 +2503,88 @@ static bool load_map_preview(
     return uploaded;
 }
 
-#if !defined(STRONGHOLD_MISSION1_BOOT)
-static bool try_map_preview_path(const char *path, void *context)
-{
-    StrongholdMapPreviewLoadContext *load =
-        (StrongholdMapPreviewLoadContext *)context;
-    if (load == NULL || load->image == NULL)
-        return false;
-    return load_map_preview(
-        path, load->image, load->world, load->world_storage);
-}
-#endif
+#if !defined(STRONGHOLD_K2_DEMO_ONLY)
+typedef struct {
+    StrongholdMapCatalog *catalog;
+    bool failed;
+} StrongholdMapCatalogCollectContext;
 
+static bool collect_hd_map_path(const char *path, void *opaque)
+{
+    StrongholdMapCatalogCollectContext *const context =
+        (StrongholdMapCatalogCollectContext *)opaque;
+    if (context == NULL || context->catalog == NULL || path == NULL)
+        return false;
+    if (!stronghold_map_catalog_add(context->catalog, path))
+        context->failed = true;
+    /* Return false for each entry so the directory visitor continues scanning. */
+    return false;
+}
+
+static bool ensure_hd_map_catalog(void)
+{
+    if (runtime_hd_map_catalog_ready)
+        return true;
+
+    stronghold_map_catalog_init(&runtime_hd_map_catalog);
+    StrongholdMapCatalogCollectContext context = {
+        .catalog = &runtime_hd_map_catalog,
+        .failed = false
+    };
+    (void)stronghold_platform_visit_maps(collect_hd_map_path, &context);
+    if (context.failed ||
+        !stronghold_map_catalog_finalize(&runtime_hd_map_catalog)) {
+        xsdk_log_write(
+            "HD_MAP_CATALOG=UNAVAILABLE collected=%u failed=%u",
+            (unsigned)runtime_hd_map_catalog.count, (unsigned)context.failed);
+        return false;
+    }
+
+    runtime_selected_map_index =
+        stronghold_map_catalog_find_filename(&runtime_hd_map_catalog, "mission1.map");
+    if (runtime_selected_map_index == UINT32_MAX)
+        runtime_selected_map_index = 0u;
+    runtime_hd_map_catalog_ready = true;
+    const StrongholdMapCatalogEntry *const selected =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+    xsdk_log_write(
+        "HD_MAP_CATALOG=READY maps=%u initial=%s",
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+        selected != NULL ? selected->filename : "(none)");
+    return selected != NULL;
+}
 
 static bool load_first_map_preview(
     StrongholdImage *image,
     StrongholdMapWorld *world,
     uint8_t **world_storage)
 {
-    if (image == NULL)
+    if (image == NULL || !ensure_hd_map_catalog())
         return false;
-#if defined(STRONGHOLD_MISSION1_BOOT)
-    StrongholdMapPreviewLoadContext load = {
-        .image = image,
-        .world = world,
-        .world_storage = world_storage
-    };
-    if (load_map_preview(
-            "game:/GameData/maps/mission1.map",
-            load.image, load.world, load.world_storage)) {
-        xsdk_log_write(
-            "MISSION1_MAP_BOOT=READY path=game:/GameData/maps/mission1.map");
-        return true;
-    }
+    const StrongholdMapCatalogEntry *const selected =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, runtime_selected_map_index);
+    if (selected == NULL)
+        return false;
+    const bool loaded = load_map_preview(
+        selected->path, image, world, world_storage);
     xsdk_log_write(
-        "MISSION1_MAP_BOOT=FAIL path=game:/GameData/maps/mission1.map");
-    return false;
-#else
-    StrongholdMapPreviewLoadContext load = {
-        .image = image,
-        .world = world,
-        .world_storage = world_storage
-    };
-    return stronghold_platform_visit_maps(try_map_preview_path, &load);
-#endif
+        "HD_MAP_BOOT=%s path=%s inventory=%u",
+        loaded ? "READY" : "FAIL", selected->path,
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog));
+    return loaded;
 }
+#else
+static bool load_first_map_preview(
+    StrongholdImage *image,
+    StrongholdMapWorld *world,
+    uint8_t **world_storage)
+{
+    (void)image;
+    (void)world;
+    (void)world_storage;
+    return false;
+}
+#endif
 
 static uint64_t runtime_time_us(void)
 {
@@ -3070,6 +3135,69 @@ static void release_image(StrongholdImage *image)
         image->loaded = false;
     }
 }
+
+
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
+static bool switch_hd_map_catalog_preview(
+    uint32_t next_index,
+    StrongholdImage *image,
+    StrongholdMapGpuMesh *gpu,
+    bool *gpu_ready,
+    TgxRenderer *renderer,
+    uint32_t screen_width,
+    uint32_t screen_height)
+{
+    if (image == NULL || gpu == NULL || gpu_ready == NULL ||
+        !runtime_hd_map_catalog_ready)
+        return false;
+    const StrongholdMapCatalogEntry *const entry =
+        stronghold_map_catalog_get(&runtime_hd_map_catalog, next_index);
+    if (entry == NULL)
+        return false;
+    if (next_index == runtime_selected_map_index)
+        return true;
+
+    /* Build and upload the candidate first; keep the old map visible on failure. */
+    StrongholdImage replacement = {0};
+    if (!load_map_preview(entry->path, &replacement, NULL, NULL)) {
+        release_image(&replacement);
+        xsdk_log_write("HD_MAP_SELECT=LOAD_FAILED path=%s", entry->path);
+        return false;
+    }
+
+    /* Do not free a texture or vertex buffer while an earlier frame can use it. */
+    const NTSTATUS fence_status = xsdk_gpu_wait(
+        xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+    if (!NT_SUCCESS(fence_status)) {
+        release_image(&replacement);
+        xsdk_log_write(
+            "HD_MAP_SELECT=FENCE_FAILED path=%s status=0x%08X",
+            entry->path, (unsigned)fence_status);
+        return false;
+    }
+
+    if (*gpu_ready) {
+        stronghold_map_gpu_destroy(gpu);
+        *gpu_ready = false;
+    }
+    release_image(image);
+    *image = replacement;
+    *gpu_ready = init_map_preview_mesh(
+        gpu, image, screen_width, screen_height);
+    if (!*gpu_ready && renderer != NULL && renderer->ready)
+        write_quad_vertices(
+            renderer->vertices, image->width, image->height,
+            screen_width, screen_height);
+
+    runtime_selected_map_index = next_index;
+    xsdk_log_write(
+        "HD_MAP_SELECT=READY index=%u/%u file=%s renderer=%s",
+        (unsigned)(next_index + 1u),
+        (unsigned)stronghold_map_catalog_count(&runtime_hd_map_catalog),
+        entry->filename, *gpu_ready ? "MAP_MESH" : "TEXTURED_QUAD");
+    return true;
+}
+#endif
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
 static bool runtime_full_closure_poll_guest_frame(
@@ -3908,6 +4036,48 @@ int main(void)
             stronghold_pad_commands_update(
                 &v6_commands, &v6_gamepad, v6_input_frame, 0u,
                 &v6_sample, &v6_output);
+
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
+            runtime_hd_map_browser_open =
+                v6_output.context == STRONGHOLD_PAD_CONTEXT_MAP;
+            if (runtime_hd_map_browser_open && runtime_hd_map_catalog_ready) {
+                const uint32_t map_count =
+                    stronghold_map_catalog_count(&runtime_hd_map_catalog);
+                uint32_t next_map_index = runtime_selected_map_index;
+                if (map_count != 0u) {
+                    if ((v6_output.actions & STRONGHOLD_ACTION_MENU_LEFT) != 0u) {
+                        next_map_index = runtime_selected_map_index == 0u
+                            ? map_count - 1u : runtime_selected_map_index - 1u;
+                    } else if ((v6_output.actions & STRONGHOLD_ACTION_MENU_RIGHT) != 0u) {
+                        next_map_index = (runtime_selected_map_index + 1u) % map_count;
+                    }
+                    if (next_map_index != runtime_selected_map_index &&
+                        switch_hd_map_catalog_preview(
+                            next_map_index, &map_preview_image,
+                            &map_preview_gpu, &map_preview_gpu_ready,
+                            &renderer, width, height)) {
+                        camera_state.x = 0;
+                        camera_state.y = 0;
+                        /* The following frame update copies these controller
+                         * coordinates back into camera_state; reset both sides. */
+                        v6_gamepad.camera_x_fp = 0;
+                        v6_gamepad.camera_y_fp = 0;
+                        active_image = &map_preview_image;
+                        xsdk_log_write(
+                            "HD_MAP_SELECT=CONTROLLER index=%u/%u file=%s",
+                            (unsigned)(runtime_selected_map_index + 1u),
+                            (unsigned)map_count,
+                            stronghold_map_catalog_get(
+                                &runtime_hd_map_catalog,
+                                runtime_selected_map_index)->filename);
+                    }
+                }
+            } else {
+                runtime_hd_map_browser_open = false;
+            }
+            /* Refresh the instruction overlay on map-browser open/close. */
+            build_overlay(overlay, sizeof(overlay), &assets, active_image);
+#endif
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
             if (runtime_full_closure_bootstrap_ready &&

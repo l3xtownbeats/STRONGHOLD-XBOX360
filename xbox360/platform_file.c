@@ -7,6 +7,7 @@
 #include "xsdk/kernel.h"
 #include "win32_hle.h"
 #include "title_data_path.h"
+#include "fatx_path_map.h"
 
 enum {
     STRONGHOLD_DIRECTORY_BUFFER_BYTES = 4096,
@@ -30,12 +31,94 @@ static bool make_nt_path(const char *source, char destination[STRONGHOLD_PLATFOR
         source, destination, STRONGHOLD_PLATFORM_PATH_BYTES);
 }
 
+static StrongholdFatxPathMap platform_fatx_path_map;
+static bool platform_fatx_path_map_attempted;
+static bool platform_fatx_path_map_loading;
+static bool platform_fatx_path_map_loaded;
+
+static bool platform_ascii_equal_prefix(const char *value, const char *prefix)
+{
+    while (*prefix != '\0') {
+        unsigned char a = (unsigned char)*value++;
+        unsigned char b = (unsigned char)*prefix++;
+        if (a >= 'A' && a <= 'Z')
+            a = (unsigned char)(a + ('a' - 'A'));
+        if (b >= 'A' && b <= 'Z')
+            b = (unsigned char)(b + ('a' - 'A'));
+        if (a != b)
+            return false;
+    }
+    return true;
+}
+
+static bool platform_game_data_relative_path(
+    const char *normalized, char *relative, size_t relative_capacity)
+{
+    static const char prefix[] = "game:\\GameData\\";
+    size_t length;
+    if (normalized == NULL || relative == NULL ||
+        !platform_ascii_equal_prefix(normalized, prefix))
+        return false;
+    normalized += sizeof(prefix) - 1u;
+    length = strlen(normalized);
+    if (length == 0u || length >= relative_capacity)
+        return false;
+    for (size_t i = 0u; i < length; ++i)
+        relative[i] = normalized[i] == '\\' ? '/' : normalized[i];
+    relative[length] = '\0';
+    return true;
+}
+
+static bool platform_ensure_fatx_path_map(void)
+{
+    if (platform_fatx_path_map_loaded)
+        return true;
+    if (platform_fatx_path_map_attempted)
+        return false;
+    platform_fatx_path_map_attempted = true;
+    platform_fatx_path_map_loading = true;
+
+    size_t table_bytes = 0u;
+    uint8_t *const table = stronghold_platform_read_file(
+        "game:/GameData/fatx_paths.tsv", 64u * 1024u, &table_bytes);
+    platform_fatx_path_map_loading = false;
+    if (table == NULL)
+        return false;
+
+    stronghold_fatx_path_map_init(&platform_fatx_path_map);
+    platform_fatx_path_map_loaded = stronghold_fatx_path_map_load_buffer(
+        &platform_fatx_path_map, table, table_bytes);
+    free(table);
+    return platform_fatx_path_map_loaded;
+}
+
 static NTSTATUS open_nt_path(
     const char *path, uint32_t access, uint32_t options, HANDLE *handle)
 {
     char normalized[STRONGHOLD_PLATFORM_PATH_BYTES];
+    char relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+    char physical[STRONGHOLD_FATX_PATH_CAPACITY];
+    char mapped_path[STRONGHOLD_PLATFORM_PATH_BYTES];
     if (handle == NULL || !make_nt_path(path, normalized))
         return (NTSTATUS)UINT32_C(0xC000000D);
+
+    /* Load once before guest file access. Suppression prevents recursion while
+     * the mapping table itself is opened through the same Nt* adapter. */
+    if (!platform_fatx_path_map_loading &&
+        platform_game_data_relative_path(normalized, relative, sizeof(relative)) &&
+        platform_ensure_fatx_path_map()) {
+        const int mapped = stronghold_fatx_path_resolve(
+            &platform_fatx_path_map, relative, physical, sizeof(physical));
+        if (mapped < 0)
+            return (NTSTATUS)UINT32_C(0xC0000106);
+        if (mapped == 1) {
+            const int written = snprintf(
+                mapped_path, sizeof(mapped_path), "game:\\GameData\\%s", physical);
+            if (written < 0 || (size_t)written >= sizeof(mapped_path))
+                return (NTSTATUS)UINT32_C(0xC0000106);
+            memcpy(normalized, mapped_path, (size_t)written + 1u);
+        }
+    }
 
     const size_t length = strlen(normalized);
     const ANSI_STRING name = {
@@ -146,6 +229,29 @@ bool stronghold_platform_win32_file_open(
     if (!make_title_nt_path(path, normalized)) {
         *last_error = 123u; /* ERROR_INVALID_NAME */
         return false;
+    }
+
+    char relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+    char physical[STRONGHOLD_FATX_PATH_CAPACITY];
+    char mapped_path[STRONGHOLD_PLATFORM_PATH_BYTES];
+    if (!platform_fatx_path_map_loading &&
+        platform_game_data_relative_path(normalized, relative, sizeof(relative)) &&
+        platform_ensure_fatx_path_map()) {
+        const int mapped = stronghold_fatx_path_resolve(
+            &platform_fatx_path_map, relative, physical, sizeof(physical));
+        if (mapped < 0) {
+            *last_error = 206u;
+            return false;
+        }
+        if (mapped == 1) {
+            const int written = snprintf(
+                mapped_path, sizeof(mapped_path), "game:\\GameData\\%s", physical);
+            if (written < 0 || (size_t)written >= sizeof(mapped_path)) {
+                *last_error = 206u;
+                return false;
+            }
+            memcpy(normalized, mapped_path, (size_t)written + 1u);
+        }
     }
 
     const size_t length = strlen(normalized);
@@ -363,6 +469,10 @@ typedef struct {
     uint32_t guest_backend_handle;
     HANDLE directory_handle;
     char pattern[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+    char directory_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+    size_t virtual_map_cursor;
+    bool virtual_map_directory;
+    bool virtual_map_files_complete;
     union {
         uint64_t alignment;
         uint8_t bytes[STRONGHOLD_DIRECTORY_BUFFER_BYTES];
@@ -501,20 +611,14 @@ static bool platform_split_find_pattern(
 static bool platform_query_find_buffer(
     StrongholdPlatformFindState *state, uint32_t *last_error)
 {
-    static const char *const unused = NULL;
-    (void)unused;
-    ANSI_STRING pattern = {
-        .length = (uint16_t)strlen(state->pattern),
-        .maximum_length = (uint16_t)(strlen(state->pattern) + 1u),
-        .pointer = state->pattern
-    };
     IO_STATUS_BLOCK io_status = {0};
+    /* Query all physical aliases, then match the guest pattern against the
+     * original logical filenames after reverse path-map lookup. */
     const NTSTATUS status = NtQueryDirectoryFile(
         state->directory_handle, 0u, NULL, NULL, &io_status,
         (FILE_DIRECTORY_INFORMATION *)state->buffer.bytes,
         (uint32_t)sizeof(state->buffer.bytes),
-        state->first_query ? &pattern : NULL,
-        state->first_query ? 1u : 0u);
+        NULL, state->first_query ? 1u : 0u);
     state->first_query = false;
     if ((uint32_t)status == STATUS_NO_MORE_FILES_VALUE ||
         (NT_SUCCESS(status) && io_status.information == 0u)) {
@@ -544,15 +648,14 @@ static bool platform_query_find_buffer(
 static bool platform_fill_find_data(
     const FILE_DIRECTORY_INFORMATION *entry,
     size_t returned_bytes,
+    const char *visible_name,
     StrongholdWin32HleFindData *data)
 {
     const size_t fixed_bytes = offsetof(FILE_DIRECTORY_INFORMATION, file_name);
-    const size_t name_bytes = entry->file_name_length;
-    char name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
     if (fixed_bytes > returned_bytes ||
-        name_bytes > returned_bytes - fixed_bytes ||
-        !platform_utf16_to_cp1251(
-            (const uint8_t *)entry->file_name, name_bytes, name))
+        entry->file_name_length > returned_bytes - fixed_bytes ||
+        visible_name == NULL ||
+        strlen(visible_name) >= sizeof(data->file_name))
         return false;
     memset(data, 0, sizeof(*data));
     data->file_attributes = entry->attributes;
@@ -561,8 +664,40 @@ static bool platform_fill_find_data(
     data->last_write_time = entry->last_write_time;
     data->file_size = entry->end_of_file <= INT64_MAX
         ? entry->end_of_file : 0u;
-    memcpy(data->file_name, name, strlen(name) + 1u);
+    memcpy(data->file_name, visible_name, strlen(visible_name) + 1u);
     return true;
+}
+
+
+static bool platform_next_virtual_find_data(
+    StrongholdPlatformFindState *state,
+    StrongholdWin32HleFindData *data,
+    uint32_t *last_error)
+{
+    for (;;) {
+        char logical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+        uint32_t file_size = 0u;
+        const int next = stronghold_fatx_path_map_next_direct_child(
+            &platform_fatx_path_map, state->directory_relative,
+            &state->virtual_map_cursor, logical_name, sizeof(logical_name),
+            &file_size);
+        if (next < 0) {
+            *last_error = 206u;
+            return false;
+        }
+        if (next == 0) {
+            *last_error = 18u; /* ERROR_NO_MORE_FILES */
+            return false;
+        }
+        if (!platform_wildcard_match(state->pattern, logical_name))
+            continue;
+        memset(data, 0, sizeof(*data));
+        data->file_attributes = 0x00000020u; /* FILE_ATTRIBUTE_ARCHIVE */
+        data->file_size = file_size;
+        memcpy(data->file_name, logical_name, strlen(logical_name) + 1u);
+        *last_error = 0u;
+        return true;
+    }
 }
 
 static bool platform_next_find_data(
@@ -572,6 +707,11 @@ static bool platform_next_find_data(
 {
     if (state == NULL || data == NULL || last_error == NULL)
         return false;
+
+    if (state->virtual_map_directory && state->virtual_map_files_complete)
+        return platform_next_virtual_find_data(state, data, last_error);
+
+
     for (;;) {
         while (state->offset < state->information) {
             const size_t offset = state->offset;
@@ -600,15 +740,53 @@ static bool platform_next_find_data(
             } else {
                 state->offset += entry->next_entry_offset;
             }
-            char name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+            char physical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+            char visible_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
             if (!platform_utf16_to_cp1251(
-                    (const uint8_t *)entry->file_name, name_bytes, name)) {
+                    (const uint8_t *)entry->file_name, name_bytes, physical_name)) {
                 *last_error = 123u;
                 return false;
             }
-            if (platform_wildcard_match(state->pattern, name)) {
+            memcpy(visible_name, physical_name, strlen(physical_name) + 1u);
+            if (state->virtual_map_directory &&
+                (entry->attributes & FILE_ATTRIBUTE_DIRECTORY) != 0u &&
+                stronghold_fatx_path_map_is_shard_directory(
+                    &platform_fatx_path_map, state->directory_relative,
+                    physical_name)) {
+                continue; /* Do not expose generated shard directories. */
+            }
+            if (state->directory_relative[0] != '\0' &&
+                platform_ensure_fatx_path_map()) {
+                char physical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+                char logical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+                const int written = snprintf(
+                    physical_relative, sizeof(physical_relative), "%s/%s",
+                    state->directory_relative, physical_name);
+                if (written < 0 || (size_t)written >= sizeof(physical_relative)) {
+                    *last_error = 206u;
+                    return false;
+                }
+                const int mapped = stronghold_fatx_path_to_logical(
+                    &platform_fatx_path_map, physical_relative,
+                    logical_relative, sizeof(logical_relative));
+                if (mapped < 0) {
+                    *last_error = 206u;
+                    return false;
+                }
+                if (mapped == 1) {
+                    const char *base = strrchr(logical_relative, '/');
+                    const char *source_name = base != NULL ? base + 1 : logical_relative;
+                    const size_t source_length = strlen(source_name);
+                    if (source_length >= sizeof(visible_name)) {
+                        *last_error = 206u;
+                        return false;
+                    }
+                    memcpy(visible_name, source_name, source_length + 1u);
+                }
+            }
+            if (platform_wildcard_match(state->pattern, visible_name)) {
                 if (!platform_fill_find_data(
-                        entry, fixed_bytes + name_bytes, data)) {
+                        entry, fixed_bytes + name_bytes, visible_name, data)) {
                     *last_error = 31u;
                     return false;
                 }
@@ -616,8 +794,14 @@ static bool platform_next_find_data(
                 return true;
             }
         }
-        if (!platform_query_find_buffer(state, last_error))
+        if (!platform_query_find_buffer(state, last_error)) {
+            if (state->virtual_map_directory && *last_error == 18u) {
+                state->virtual_map_files_complete = true;
+                state->virtual_map_cursor = 0u;
+                return platform_next_virtual_find_data(state, data, last_error);
+            }
             return false;
+        }
     }
 }
 
@@ -662,6 +846,15 @@ bool stronghold_platform_find_first_file(
     StrongholdPlatformFindState *const state = &platform_find_states[slot];
     memset(state, 0, sizeof(*state));
     state->directory_handle = directory_handle;
+    (void)platform_game_data_relative_path(
+        directory, state->directory_relative, sizeof(state->directory_relative));
+    state->virtual_map_directory =
+        state->directory_relative[0] != '\0' &&
+        platform_ensure_fatx_path_map() &&
+        stronghold_fatx_path_map_directory_is_sharded(
+            &platform_fatx_path_map, state->directory_relative);
+    state->virtual_map_cursor = 0u;
+    state->virtual_map_files_complete = false;
     memcpy(state->pattern, pattern, strlen(pattern) + 1u);
     state->guest_backend_handle = STRONGHOLD_PLATFORM_FIND_HANDLE_BASE +
         (uint32_t)(slot * 4u);
@@ -1003,9 +1196,9 @@ bool stronghold_platform_stream_close(StrongholdPlatformStream *stream)
     return NT_SUCCESS(status);
 }
 
-/* FILE_DIRECTORY_INFORMATION.file_name is a UTF-16LE byte sequence;
- * file_name_length is a byte count, not a character count. Convert only
- * printable ASCII names because the current XDK path adapter is ANSI-based. */
+/* FILE_DIRECTORY_INFORMATION.file_name is UTF-16LE. Keep GM1 paths
+ * printable ASCII; MAP paths use the same CP1251 subset as the Win32 ANSI
+ * file adapter so original Russian map names remain addressable. */
 static bool utf16_ascii_name(
     const char *source, size_t source_bytes,
     char *destination, size_t destination_bytes)
@@ -1098,13 +1291,40 @@ bool stronghold_platform_visit_maps(
 
             if ((entry->attributes & FILE_ATTRIBUTE_DIRECTORY) == 0u &&
                 name_bytes < 240u) {
-                char filename[120];
-                if (utf16_ascii_name((const char *)entry->file_name, name_bytes,
-                                     filename, sizeof(filename)) &&
-                    is_map_name(filename)) {
+                char physical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+                char logical_name[STRONGHOLD_PLATFORM_FIND_NAME_BYTES];
+                if (platform_utf16_to_cp1251(
+                        (const uint8_t *)entry->file_name, name_bytes, physical_name) &&
+                    is_map_name(physical_name)) {
+                    memcpy(logical_name, physical_name,
+                           strlen(physical_name) + 1u);
+                    if (platform_ensure_fatx_path_map()) {
+                        char physical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+                        char logical_relative[STRONGHOLD_PLATFORM_PATH_BYTES];
+                        const int relative_written = snprintf(
+                            physical_relative, sizeof(physical_relative),
+                            "maps/%s", physical_name);
+                        if (relative_written < 0 ||
+                            (size_t)relative_written >= sizeof(physical_relative))
+                            break;
+                        const int mapped = stronghold_fatx_path_to_logical(
+                            &platform_fatx_path_map, physical_relative,
+                            logical_relative, sizeof(logical_relative));
+                        if (mapped < 0)
+                            break;
+                        if (mapped == 1) {
+                            const char *base = strrchr(logical_relative, '/');
+                            const char *source_name =
+                                base != NULL ? base + 1 : logical_relative;
+                            const size_t source_length = strlen(source_name);
+                            if (source_length >= sizeof(logical_name))
+                                break;
+                            memcpy(logical_name, source_name, source_length + 1u);
+                        }
+                    }
                     char path[STRONGHOLD_PLATFORM_PATH_BYTES];
                     const int written = snprintf(
-                        path, sizeof(path), "game:/GameData/maps/%s", filename);
+                        path, sizeof(path), "game:/GameData/maps/%s", logical_name);
                     if (written > 0 && (size_t)written < sizeof(path) &&
                         visitor(path, context)) {
                         found = true;

@@ -53,6 +53,7 @@ set(STRONGHOLD_SOURCES
   baked_atlas_pages.c
   map_decode.c
   map_directory.c
+  map_catalog.c
   map_tiles.c
   map_world.c
   map_graph_builder.c
@@ -86,6 +87,7 @@ set(STRONGHOLD_SOURCES
   xenia_headless_present.c
   title_data_path.c
   platform_file.c
+  fatx_path_map.c
   third_party/zlib_blast/blast.c
 )
 

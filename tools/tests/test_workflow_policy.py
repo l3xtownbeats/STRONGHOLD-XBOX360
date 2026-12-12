@@ -171,7 +171,7 @@ assert "python3 tools/release/stage_hd_owner_media.py" in jtag_workflow
 assert "python3 tools/release/verify_hd_media_manifest.py" in jtag_workflow
 assert "HD_MEDIA_SHA256.json" in jtag_workflow
 assert "HD_MEDIA_SHA256SUMS.txt" in jtag_workflow
-assert "original_hd_media=1933_WAV+41_RAW+95_BIK" in jtag_workflow
+assert "GAMEDATA_STAGE_PASS files=$files bytes=$bytes maps+campaigns+GM1+TGX=ORIGINAL_HD wav=1933 raw=41 bik=95 webm_source=174" in jtag_workflow
 assert "ffprobe -version" in jtag_workflow
 assert "actions/runs/$RUN_ID" in jtag_workflow
 assert 'test "$workflow_path" = ".github/workflows/pcrecomp-startup-closure-lift.yml"' in jtag_workflow

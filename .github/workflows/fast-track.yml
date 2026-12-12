@@ -25,6 +25,9 @@ on:
       - "xbox360/map_tiles.c"
       - "xbox360/tests/test_map_projection_camera.c"
       - "xbox360/map_directory.h"
+      - "xbox360/map_catalog.c"
+      - "xbox360/map_catalog.h"
+      - "xbox360/tests/test_map_catalog.c"
       - "xbox360/third_party/zlib_blast/**"
       - "game/**"
       - "xbox360/CMakeLists.txt"
@@ -335,7 +338,16 @@ jobs:
           gcc -std=c17 -Wall -Wextra -Werror -Ixbox360/tests/fakes -Ixbox360 \
             xbox360/tests/test_xsdk_fake_header_order.c -o /tmp/test_xsdk_fake_header_order
           /tmp/test_xsdk_fake_header_order
-          echo "PASS: fast runtime, memory, MAP graph, render, terrain, economy and XSDK header regressions"
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/map_catalog.c xbox360/tests/test_map_catalog.c \
+            -o /tmp/test_map_catalog_fast
+          /tmp/test_map_catalog_fast
+          gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+            xbox360/fatx_path_map.c xbox360/tests/test_fatx_path_map.c \
+            -o /tmp/test_fatx_path_map_fast
+          /tmp/test_fatx_path_map_fast
+          # The map catalogue rejects unsafe names; FATX aliases are CP1251 reversible and byte-safe.
+          echo "PASS: fast runtime, memory, MAP graph, render, terrain, FATX aliases, economy and XSDK header regressions"
 
       - name: Install pinned Pillow for mandatory offline asset bake
         shell: bash

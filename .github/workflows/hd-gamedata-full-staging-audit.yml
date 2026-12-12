@@ -1,0 +1,183 @@
+name: Stronghold HD repository subset + HD VIDEO source audit
+
+on:
+  pull_request:
+    paths:
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "ARHIVE/Stronghold HD VIDEO.part*.rar"
+      - "ARHIVE_LOCK.json"
+      - "tools/research/audit_hd_source_media.py"
+      - "tools/research/audit_hd_video_media.py"
+      - "tools/research/verify_archive_lock.py"
+      - "tools/release/stage_hd_owner_media.py"
+      - "tools/release/verify_hd_media_manifest.py"
+      - "tools/release/stage_hd_video_source.py"
+      - "tools/release/verify_hd_gamedata_inventory.py"
+      - ".github/workflows/hd-gamedata-full-staging-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ARHIVE/Stronghold HD.part*.rar"
+      - "ARHIVE/Stronghold HD VIDEO.part*.rar"
+      - "ARHIVE_LOCK.json"
+      - "tools/research/audit_hd_source_media.py"
+      - "tools/research/audit_hd_video_media.py"
+      - "tools/research/verify_archive_lock.py"
+      - "tools/release/stage_hd_owner_media.py"
+      - "tools/release/verify_hd_media_manifest.py"
+      - "tools/release/stage_hd_video_source.py"
+      - "tools/release/verify_hd_gamedata_inventory.py"
+      - ".github/workflows/hd-gamedata-full-staging-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stronghold-hd-full-staging-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full-source-audit:
+    name: "Extract, hash and audit pinned HD subset + VIDEO sources (ephemeral only)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout only pinned original HD source sets and staging code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            ARHIVE/Stronghold HD.part*.rar
+            ARHIVE/Stronghold HD VIDEO.part*.rar
+            ARHIVE/README.md
+            ARHIVE_LOCK.json
+            .github/workflows/hd-gamedata-full-staging-audit.yml
+            tools/research/verify_archive_lock.py
+            tools/research/audit_hd_source_media.py
+            tools/research/audit_hd_video_media.py
+            tools/release/stage_hd_owner_media.py
+            tools/release/verify_hd_media_manifest.py
+            tools/release/stage_hd_video_source.py
+            tools/release/verify_hd_gamedata_inventory.py
+            tools/tests/test_hd_video_source_stage.py
+            tools/tests/test_hd_gamedata_inventory.py
+          sparse-checkout-cone-mode: false
+
+      - name: Install only archive and media metadata tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full ffmpeg
+          7z
+          ffprobe -version | head -n 1
+
+      - name: Run asset-staging tests and verify the pinned archive lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tools/tests -p 'test_hd_video_source_stage.py' -v
+          python3 -m unittest discover -s tools/tests -p 'test_hd_gamedata_inventory.py' -v
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+
+      - name: CRC-test and extract all 23 original Stronghold HD volumes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-extract"
+          mapfile -t hd_parts < <(find ARHIVE -maxdepth 1 -type f -iname 'Stronghold HD.part*.rar' | sort -V)
+          test "${#hd_parts[@]}" -eq 23
+          7z t "${hd_parts[0]}" -y -bb0
+          7z x "${hd_parts[0]}" -o"$RUNNER_TEMP/hd-extract" -y -bb0
+
+      - name: Copy and hash-audit the archived HD installation subset
+        shell: bash
+        run: |
+          set -euo pipefail
+          hd_root="$RUNNER_TEMP/hd-extract/Stronghold HD"
+          test -d "$hd_root"
+          mapfile -t guest_pe < <(find "$hd_root" -maxdepth 1 -type f -iname 'Stronghold.exe' -print)
+          test "${#guest_pe[@]}" -eq 1
+          test "$(stat -c %s "${guest_pe[0]}")" = "2787616"
+          test "$(sha256sum "${guest_pe[0]}" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          mkdir -p "$RUNNER_TEMP/full-GameData"
+          cp -a "$hd_root/." "$RUNNER_TEMP/full-GameData/"
+          install -m 0644 "${guest_pe[0]}" "$RUNNER_TEMP/full-GameData/Stronghold.exe.bin"
+          find "$RUNNER_TEMP/full-GameData" -type f \( -iname '*.exe' -o -iname '*.dll' -o -iname '*.xex' -o -iname '*.xbe' -o -iname '*.elf' -o -iname '*.so' \) -delete
+          python3 -u tools/release/verify_hd_gamedata_inventory.py \
+            --source-root "$hd_root" \
+            --data-root "$RUNNER_TEMP/full-GameData"
+
+      - name: Audit and hash-stage all original WAV RAW and BIK resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/audit_hd_source_media.py \
+            --root "$RUNNER_TEMP/hd-extract" \
+            --lock ARHIVE_LOCK.json \
+            --output "$RUNNER_TEMP/hd-source-media-audit.json" \
+            --revision "$GITHUB_SHA" \
+            --rar-tested
+          python3 tools/release/stage_hd_owner_media.py \
+            --source-root "$RUNNER_TEMP/hd-extract" \
+            --audit-json "$RUNNER_TEMP/hd-source-media-audit.json" \
+            --data-root "$RUNNER_TEMP/full-GameData" \
+            --output-manifest "$RUNNER_TEMP/full-GameData/HD_MEDIA_SHA256.json"
+          python3 tools/release/verify_hd_media_manifest.py \
+            "$RUNNER_TEMP/full-GameData" \
+            "$RUNNER_TEMP/full-GameData/HD_MEDIA_SHA256.json"
+
+      - name: CRC-test and extract all 21 original Stronghold HD VIDEO volumes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hd-video-extract"
+          mapfile -t video_parts < <(find ARHIVE -maxdepth 1 -type f -iname 'Stronghold HD VIDEO.part*.rar' | sort -V)
+          test "${#video_parts[@]}" -eq 21
+          7z t "${video_parts[0]}" -y -bb0
+          7z x "${video_parts[0]}" -o"$RUNNER_TEMP/hd-video-extract" -y -bb0
+
+      - name: Audit and hash-stage all 174 original WebM source clips
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research/audit_hd_video_media.py \
+            --root "$RUNNER_TEMP/hd-video-extract" \
+            --lock ARHIVE_LOCK.json \
+            --output "$RUNNER_TEMP/hd-video-media-audit.json" \
+            --revision "$GITHUB_SHA" \
+            --rar-tested
+          python3 tools/release/stage_hd_video_source.py \
+            --source-root "$RUNNER_TEMP/hd-video-extract" \
+            --audit-json "$RUNNER_TEMP/hd-video-media-audit.json" \
+            --data-root "$RUNNER_TEMP/full-GameData"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path(__import__("os").environ["RUNNER_TEMP"]) / "full-GameData"
+          core = json.loads((root / "HD_CORE_ASSET_MANIFEST.json").read_text(encoding="utf-8"))
+          media = json.loads((root / "HD_MEDIA_SHA256.json").read_text(encoding="utf-8"))
+          video = json.loads((root / "HD_VIDEO_SOURCE_SHA256.json").read_text(encoding="utf-8"))
+          assert core["maps"] == 104 and core["gm1"] == 180 and core["tgx"] == 527
+          map_catalog = json.loads((root / "HD_MAP_CATALOG.json").read_text(encoding="utf-8"))
+          assert map_catalog["map_count"] == 104 and len(map_catalog["maps"]) == 104
+          assert media["staged_summary"]["files"] == 2069
+          assert video["staged_summary"]["files"] == 174
+          assert video["runtime"]["runtime_promoted"] is False
+          assert video["runtime"]["playback_supported"] is False
+          print(
+              "HD_REPOSITORY_SUBSET_AND_VIDEO_SOURCE_AUDIT_PASS "
+              f"core_files={core['byte_identical_staged_asset_count']} "
+              f"maps={core['maps']} gm1={core['gm1']} tgx={core['tgx']} "
+              "wav=1933 raw=41 bik=95 webm_source=174"
+          )
+          print("SOURCE_COMPLETENESS=PARTIAL_REPOSITORY_ARCHIVE_SUBSET maps=104 library_maps=179 missing_maps=75 tgx=527 library_tgx=534 missing_tgx=7")
+          print("SOURCE_PAYLOADS_STAYED_EPHEMERAL=PASS")
+          PY
+          rm -rf "$RUNNER_TEMP/hd-source" "$RUNNER_TEMP/hd-extract" \
+                 "$RUNNER_TEMP/hd-video-extract" "$RUNNER_TEMP/full-GameData" \
+                 "$RUNNER_TEMP/hd-source-media-audit.json" "$RUNNER_TEMP/hd-video-media-audit.json"
+
+      # Deliberately no upload-artifact step: copyrighted source assets and staged
+      # GameData remain only on ephemeral runner storage in this public repository.

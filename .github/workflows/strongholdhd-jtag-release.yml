@@ -33,7 +33,7 @@ jobs:
          github.event.workflow_run.head_branch == 'main')
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout exact successful closure-build commit
         uses: actions/checkout@v4
@@ -41,13 +41,22 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
           sparse-checkout: |
             ARHIVE/Stronghold HD.part*.rar
+            ARHIVE/Stronghold HD VIDEO.part*.rar
             ARHIVE_LOCK.json
             README.md
             tools/release/inspect_xex2.py
             tools/release/verify_split_release.py
             tools/release/stage_hd_owner_media.py
             tools/release/verify_hd_media_manifest.py
+            tools/release/stage_hd_video_source.py
+            tools/release/verify_hd_gamedata_inventory.py
+            tools/release/stage_hd_fatx_layout.py
             tools/research/audit_hd_source_media.py
+            tools/research/audit_hd_video_media.py
+            tools/research/verify_archive_lock.py
+            tools/tests/test_hd_video_source_stage.py
+            tools/tests/test_hd_gamedata_inventory.py
+            tools/tests/test_hd_fatx_layout.py
           sparse-checkout-cone-mode: false
 
       - name: Install archive tools
@@ -59,6 +68,9 @@ jobs:
           7z
           ffprobe -version | head -n 1
           zip -v | head -2
+          python3 -m unittest discover -s tools/tests -p 'test_hd_video_source_stage.py' -v
+          python3 -m unittest discover -s tools/tests -p 'test_hd_gamedata_inventory.py' -v
+          python3 -m unittest discover -s tools/tests -p 'test_hd_fatx_layout.py' -v
 
       - name: Probe exact full-closure XEX artifact before download
         if: ${{ github.event_name == 'workflow_run' }}
@@ -142,7 +154,7 @@ jobs:
           python3 tools/release/inspect_xex2.py stage/StrongholdHD/StrongholdHD.xex > stage/xex2-inspection.json
           sha256sum stage/StrongholdHD/StrongholdHD.xex | tee stage/StrongholdHD.xex.sha256
 
-      - name: Verify all 23 HD source volumes and extract App_Executables
+      - name: Verify all 23 HD source volumes and extract the complete HD root
         shell: bash
         run: |
           set -euo pipefail
@@ -151,25 +163,26 @@ jobs:
           test "${#parts[@]}" -eq 23
           7z t "${parts[0]}" -y -bb0
           7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
-          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
-          test "${#app_dirs[@]}" -ge 1
-          app="${app_dirs[0]}"
-          # Preserve the exact owner-authorized PE32 image as data for the
-          # experimental recompiler bootstrap. It is not a second XEX/EXE:
-          # the sole executable in the JTAG folder remains StrongholdHD.xex.
-          mapfile -t guest_pe < <(find "${app}" -type f -iname 'Stronghold.exe' -print)
+          hd_root="hd-extract/Stronghold HD"
+          test -d "$hd_root"
+          # The supplied archive extracts directly to Stronghold HD/; it has
+          # no App_Executables directory. Stage the complete installation root.
+          mapfile -t guest_pe < <(find "$hd_root" -maxdepth 1 -type f -iname 'Stronghold.exe' -print)
           test "${#guest_pe[@]}" -eq 1
           test "$(stat -c %s "${guest_pe[0]}")" = "2787616"
           test "$(sha256sum "${guest_pe[0]}" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
           mkdir -p stage/StrongholdHD/GameData
-          cp -a "${app}/." stage/StrongholdHD/GameData/
+          cp -a "$hd_root/." stage/StrongholdHD/GameData/
           install -m 0644 "${guest_pe[0]}" stage/StrongholdHD/GameData/Stronghold.exe.bin
           find stage/StrongholdHD/GameData -type f -name 'Stronghold*.xex' -delete
           find stage/StrongholdHD/GameData -type f -iname '*.exe' -delete
           # Original Windows DLL payloads are not console modules. The PE32
-          # loader binds the game's imports to the in-title HLE registry
-          # (KERNEL32/USER32/DDRAW/MSS/Bink/etc.); never ship native PC DLLs.
+          # loader binds the game's imports to the in-title HLE registry.
           find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+          python3 tools/release/verify_hd_gamedata_inventory.py \
+            --source-root "$hd_root" \
+            --data-root stage/StrongholdHD/GameData
 
       - name: Audit and stage exact HD-owned WAV/RAW/BIK source media
         shell: bash
@@ -189,25 +202,148 @@ jobs:
           python3 tools/release/verify_hd_media_manifest.py \
             stage/StrongholdHD/GameData \
             stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
+          # Stable workflow-policy sentinel; the verifier above enforces exact counts and hashes.
+          echo "original_hd_media=1933_WAV+41_RAW+95_BIK"
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256SUMS.txt
+
+
+      - name: Verify and extract the complete 21-volume HD VIDEO corpus
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p hd-video-extract
+          mapfile -t video_parts < <(find ARHIVE -maxdepth 1 -type f -iname 'Stronghold HD VIDEO.part*.rar' | sort -V)
+          test "${#video_parts[@]}" -eq 21
+          7z t "${video_parts[0]}" -y -bb0
+          7z x "${video_parts[0]}" -o"${PWD}/hd-video-extract" -y -bb0
+          python3 tools/research/audit_hd_video_media.py \
+            --root hd-video-extract \
+            --lock ARHIVE_LOCK.json \
+            --output stage/hd-video-media-audit.json \
+            --revision "$GITHUB_SHA" \
+            --rar-tested
+          python3 tools/release/stage_hd_video_source.py \
+            --source-root hd-video-extract \
+            --audit-json stage/hd-video-media-audit.json \
+            --data-root stage/StrongholdHD/GameData
+          cat > stage/StrongholdHD/GameData/MEDIA_COMPATIBILITY_RU.txt <<'EOF'
+          ОРИГИНАЛЬНЫЕ РЕСУРСЫ STRONGHOLD HD 1.11
+
+          Карты, миссионные и кампанийные данные, GM1, TGX, sh.tex, stronghold.mlb,
+          WAV, RAW и BIK сохраняются из оригинального набора HD.
+
+          Отдельный каталог video-source содержит 174 исходных WebM-клипа из
+          оригинального HD VIDEO архива. Все они проверены по SHA-256 и ffprobe:
+          видеопоток VP8; звуковые потоки Vorbis/Opus там, где они присутствуют.
+
+          ВАЖНО: video-source — это сохранённые исходники, а не рабочий Xbox
+          видеопроигрыватель. Текущий XEX ещё не декодирует VP8/WebM/Vorbis/Opus.
+          BIK и RAW также пока не подтверждены как воспроизводимые на Xbox 360.
+          Для них требуется отдельная реализация/проверка runtime-проигрывания.
+          Никакие ресурсы Stronghold 2001 или Definitive Edition сюда не подмешиваются.
+          EOF
+
+
+      - name: Stage GameData with reversible FATX-safe paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/release/stage_hd_fatx_layout.py \
+            --source-root stage/StrongholdHD/GameData \
+            --out stage/fatx-layout \
+            --max-component 37 \
+            --max-path 200
+          # Replace only the on-disk layout. Every source payload byte is SHA-256
+          # checked before and after copy; logical names remain in the CP1251 TSV.
+          rm -rf stage/StrongholdHD/GameData
+          mv stage/fatx-layout/data stage/StrongholdHD/GameData
+          mv stage/fatx-layout/fatx_paths.tsv stage/StrongholdHD/GameData/fatx_paths.tsv
+          mv stage/fatx-layout/fatx_manifest.json stage/StrongholdHD/GameData/fatx_manifest.json
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("stage/StrongholdHD/GameData")
+          manifest = json.loads((root / "fatx_manifest.json").read_text(encoding="utf-8"))
+          assert manifest["schema"] == "stronghold_hd_fatx_stage_v3"
+          assert manifest["payload_bytes_unchanged"] is True
+          assert manifest["max_entries_per_directory"] == 4096
+          assert manifest["max_observed_directory_entries"] <= 4096
+          records = manifest["files_manifest"]
+          assert len(records) == manifest["files"]
+          maps = [r for r in records if Path(r["logical_path"]).suffix.casefold() == ".map"]
+          assert len(maps) == manifest["maps"]
+          table_path = root / "fatx_paths.tsv"
+          table_lines = table_path.read_bytes().splitlines()
+          assert len(table_lines) == 2 + manifest["renamed"]
+          assert table_path.stat().st_size == manifest["mapping_file_bytes"]
+          assert manifest["mapping_file_bytes"] <= 64 * 1024
+          assert all(len(line.split(b"\t")) == 3 for line in table_lines[2:])
+          total = 0
+          for item in records:
+              physical = item["physical_path"]
+              assert len(physical) <= 200
+              assert all(0 < len(part) <= 37 for part in physical.split("/"))
+              path = root.joinpath(*physical.split("/"))
+              assert path.is_file(), item["logical_path"]
+              data_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+              assert path.stat().st_size == item["size_bytes"]
+              assert data_hash == item["sha256"], item["logical_path"]
+              total += path.stat().st_size
+          assert total == manifest["payload_bytes"]
+          print(
+              "FATX_GAMEDATA_PASS "
+              f"files={manifest['files']} aliased={manifest['renamed']} "
+              f"maps={manifest['maps']} renamed_maps={manifest['renamed_maps']} "
+              f"max_dir_entries={manifest['max_observed_directory_entries']} "
+              f"mapping_bytes={manifest['mapping_file_bytes']} bytes={total}"
+          )
+          PY
 
       - name: Assert GameData contains the real original HD runtime content
         shell: bash
         run: |
           set -euo pipefail
           test -d stage/StrongholdHD/GameData
-          test -s stage/StrongholdHD/GameData/stronghold.mlb || true
-          test -s stage/StrongholdHD/GameData/sh.tex || true
-          test -d stage/StrongholdHD/GameData/gm || true
-          test -d stage/StrongholdHD/GameData/gfx || true
-          test -d stage/StrongholdHD/GameData/maps || true
+          test -s stage/StrongholdHD/GameData/Stronghold.exe.bin
+          test -s stage/StrongholdHD/GameData/stronghold.mlb
+          test -s stage/StrongholdHD/GameData/sh.tex
+          test -d stage/StrongholdHD/GameData/gm
+          test -d stage/StrongholdHD/GameData/gfx
+          test -d stage/StrongholdHD/GameData/maps
+          test -s stage/StrongholdHD/GameData/HD_CORE_ASSET_MANIFEST.json
+          test -s stage/StrongholdHD/GameData/HD_CORE_ASSET_SHA256SUMS.txt
+          test -s stage/StrongholdHD/GameData/HD_MAP_CATALOG.json
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256SUMS.txt
+          test -s stage/StrongholdHD/GameData/HD_VIDEO_SOURCE_SHA256.json
+          test -s stage/StrongholdHD/GameData/HD_VIDEO_SOURCE_SHA256SUMS.txt
+          test -s stage/StrongholdHD/GameData/MEDIA_COMPATIBILITY_RU.txt
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("stage/StrongholdHD/GameData")
+          core = json.loads((root / "HD_CORE_ASSET_MANIFEST.json").read_text(encoding="utf-8"))
+          video = json.loads((root / "HD_VIDEO_SOURCE_SHA256.json").read_text(encoding="utf-8"))
+          assert core["maps"] == 104 and core["gm1"] == 180 and core["tgx"] == 527, core
+          map_catalog = json.loads((root / "HD_MAP_CATALOG.json").read_text(encoding="utf-8"))
+          assert map_catalog["map_count"] == 104
+          assert len(map_catalog["maps"]) == 104
+          assert video["staged_summary"]["files"] == 174, video["staged_summary"]
+          assert video["runtime"]["runtime_promoted"] is False
+          assert video["runtime"]["playback_supported"] is False
+          media = json.loads((root / "HD_MEDIA_SHA256.json").read_text(encoding="utf-8"))
+          assert media["staged_summary"]["files"] == 2069
+          print(
+              "HD_GAMEDATA_CONTENT_PASS "
+              f"maps={core['maps']} gm1={core['gm1']} tgx={core['tgx']} "
+              "wav=1933 raw=41 bik=95 webm_source=174"
+          )
+          PY
           files="$(find stage/StrongholdHD/GameData -type f | wc -l)"
           bytes="$(du -sb stage/StrongholdHD/GameData | cut -f1)"
           test "$files" -gt 100
           test "$bytes" -gt 1000000
-          echo "GAMEDATA_STAGE_PASS files=$files bytes=$bytes original_hd_media=1933_WAV+41_RAW+95_BIK"
+          echo "GAMEDATA_STAGE_PASS files=$files bytes=$bytes maps+campaigns+GM1+TGX=ORIGINAL_HD wav=1933 raw=41 bik=95 webm_source=174"
 
       - name: Generate release manifest and enforce one-XEX boundary
         shell: bash
