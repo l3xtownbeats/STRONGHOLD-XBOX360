@@ -23,8 +23,16 @@ def read_checkouts(workflow: str) -> list[list[str]]:
                 break
             stripped = line.strip()
             if stripped and not stripped.startswith("#"):
-                if any(ch.isspace() for ch in stripped):
-                    raise ValueError(f"invalid sparse-checkout entry at workflow line {index + 1}")
+                escaped = False
+                for character in stripped:
+                    if escaped:
+                        escaped = False
+                        continue
+                    if character == "\\\\":
+                        escaped = True
+                        continue
+                    if character.isspace():
+                        raise ValueError(f"invalid sparse-checkout entry at workflow line {index + 1}")
                 paths.append(stripped)
             index += 1
         if not paths:
