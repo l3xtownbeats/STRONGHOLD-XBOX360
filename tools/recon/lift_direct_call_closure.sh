@@ -836,19 +836,19 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
-    # Run 48978413806: the exact CRT TLS resolver indirect CALL at 0x0053EDB6
-    # returned this PE32 function start. The thunk loads ECX=0x0129CF18 and
-    # tail-jumps to 0x0045C4A0, which is already in the zero-TODO closure.
-    0x00551660: {
+    # Run 48721491294: Xenia executed 0x00551680 and resolved the next TLS callback.
+    # Exact HD 1.11 PE bytes: MOV ECX,0x01623060; JMP 0x0045C4A0.
+    # TlsGetValue pointer load is at 0x0053EDB4; indirect CALL EAX is at 0x0053EDB6.
+    0x00551670: {
         "instructions": [
-            (0x00551660, "b918cf2901", "mov"),
-            (0x00551665, "e936aef0ff", "jmp"),
+            (0x00551670, "b960306201", "mov"),
+            (0x00551675, "e926aef0ff", "jmp"),
         ],
-        "bytes": "b918cf2901e936aef0ff",
+        "bytes": "b960306201e926aef0ff",
         "tailcall_evidence": {
-            "host_va": 0x00551660,
-            "site_va": 0x00551665,
-            "bytes": "e936aef0ff",
+            "host_va": 0x00551670,
+            "site_va": 0x00551675,
+            "bytes": "e926aef0ff",
             "mnemonic": "jmp",
             "target_va": 0x0045C4A0,
         },
@@ -864,19 +864,19 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
-    # Run 48721491294: Xenia executed 0x00551680 and resolved the next TLS callback.
-    # Exact HD 1.11 PE bytes: MOV ECX,0x01623060; JMP 0x0045C4A0.
-    # TlsGetValue pointer load is at 0x0053EDB4; indirect CALL EAX is at 0x0053EDB6.
-    0x00551670: {
+    # Run 48978413806: the exact CRT TLS resolver indirect CALL at 0x0053EDB6
+    # returned this PE32 function start. The thunk loads ECX=0x0129CF18 and
+    # tail-jumps to 0x0045C4A0, which is already in the zero-TODO closure.
+    0x00551660: {
         "instructions": [
-            (0x00551670, "b960306201", "mov"),
-            (0x00551675, "e926aef0ff", "jmp"),
+            (0x00551660, "b918cf2901", "mov"),
+            (0x00551665, "e936aef0ff", "jmp"),
         ],
-        "bytes": "b960306201e926aef0ff",
+        "bytes": "b918cf2901e936aef0ff",
         "tailcall_evidence": {
-            "host_va": 0x00551670,
-            "site_va": 0x00551675,
-            "bytes": "e926aef0ff",
+            "host_va": 0x00551660,
+            "site_va": 0x00551665,
+            "bytes": "e936aef0ff",
             "mnemonic": "jmp",
             "target_va": 0x0045C4A0,
         },
