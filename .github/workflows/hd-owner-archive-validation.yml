@@ -1,4 +1,5 @@
 name: Stronghold HD owner archive validation
+# PR gate: full 104-map corpus validation against the pinned owner-supplied HD source volumes.
 
 on:
   push:
