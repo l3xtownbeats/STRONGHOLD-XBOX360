@@ -13,7 +13,20 @@ assert spec and spec.loader
 spec.loader.exec_module(module)
 
 
-def 
+def test_mono_script_identity_is_preserved():
+    row = module.summarize_mono_script(SimpleNamespace(
+        m_ClassName="MissionMapLoader",
+        m_Namespace="Stronghold.Data",
+        m_AssemblyName="Assembly-CSharp",
+    ), 77)
+    assert row == {
+        "path_id": 77,
+        "class_name": "MissionMapLoader",
+        "namespace": "Stronghold.Data",
+        "assembly_name": "Assembly-CSharp",
+    }
+
+
 def test_mono_behaviour_head_disables_strict_size_check():
     class FakeObject:
         def __init__(self):
@@ -35,20 +48,6 @@ def test_pointer_identity_accepts_unitypy_field_names():
         m_PathID=12345,
     ))
     assert identity == {"file_id": 0, "path_id": 12345}
-
-
-test_mono_behaviour_head_disables_strict_size_check()\ntest_pointer_identity_accepts_unitypy_field_names()\ntest_mono_script_identity_is_preserved():
-    row = module.summarize_mono_script(SimpleNamespace(
-        m_ClassName="MissionMapLoader",
-        m_Namespace="Stronghold.Data",
-        m_AssemblyName="Assembly-CSharp",
-    ), 77)
-    assert row == {
-        "path_id": 77,
-        "class_name": "MissionMapLoader",
-        "namespace": "Stronghold.Data",
-        "assembly_name": "Assembly-CSharp",
-    }
 
 
 def test_text_asset_is_hashed_and_preview_is_bounded():
@@ -79,8 +78,10 @@ def test_mono_behaviour_reports_script_and_semantic_fields_only():
             "missionBlob": bytes([1, 2, 3]),
             "unrelated": "not copied",
         },
+        {"file_id": 0, "path_id": 7},
     )
     assert row["script"]["class_name"] == "MissionRoot"
+    assert row["game_object"] == {"file_id": 0, "path_id": 7}
     assert "missionId" in row["semantic_values"]
     assert row["semantic_values"]["mapPath"] == "maps/mission04"
     assert row["semantic_values"]["missionBlob"] == {
@@ -94,6 +95,8 @@ def test_mono_behaviour_reports_script_and_semantic_fields_only():
 
 
 test_mono_script_identity_is_preserved()
+test_mono_behaviour_head_disables_strict_size_check()
+test_pointer_identity_accepts_unitypy_field_names()
 test_text_asset_is_hashed_and_preview_is_bounded()
 test_mono_behaviour_reports_script_and_semantic_fields_only()
 print("PASS: DE Unity gameplay-object inventory summaries")
