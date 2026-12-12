@@ -206,15 +206,30 @@ assert "HD_ROOT" not in hd_upload and "StrongholdHD.xex" not in hd_upload
 assert "HD_ARCHIVE_ARTIFACT_POLICY_FAIL" in hd_validation
 
 
-# The in-job Xenia smoke records a live-process marker before asking timeout
-# to stop Xenia. GNU timeout may return 137 when its kill-after escalation is
-# needed; that is acceptable only after the 14-second marker and fatal-log
-# checks, not as evidence that the guest itself crashed.
+# The in-job Xenia smoke stages owner-authorized HD data ephemerally, records
+# a live-process marker before timeout, and uploads only a screenshot/log/hash.
+# GNU timeout may return 137 after the survival marker; that is not a guest crash.
+stage_data = workflow.split(
+    "- name: Stage owner-authorized HD GameData for Xenia smoke (ephemeral only)", 1
+)[1].split(
+    "- name: Xenia Canary smoke on in-job XEX with original HD GameData", 1
+)[0]
+assert "Stronghold HD.part*.rar" in workflow
+assert "Stronghold.exe.bin" in stage_data
+assert "stage_hd_owner_media.py" in stage_data
 xenia_inline = workflow.split(
-    "- name: Xenia Canary smoke on in-job XEX (no artifact publication)", 1
+    "- name: Xenia Canary smoke on in-job XEX with original HD GameData (no asset publication)", 1
 )[1].split(
     "- name: Compile experimental four-function startup slice", 1
 )[0]
+xenia_step = xenia_inline.split("- name: Upload Xenia visual smoke capture", 1)[0]
+assert "continue-on-error: true" not in xenia_step
+upload_step = xenia_inline.split("- name: Upload Xenia visual smoke capture", 1)[1].split(
+    "- name: Remove owner-authorized GameData", 1
+)[0]
+assert "xenia-primary-start.png" in upload_step
+assert "StrongholdHD.xex" not in upload_step
+assert "GameData" not in upload_step
 assert xenia_inline.index('kill -0 "$pid"') < xenia_inline.index(
     'printf "XENIA_PROCESS_ALIVE_AT_14S'
 )
@@ -226,7 +241,7 @@ assert xenia_inline.index('if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"') < xenia_
     'case "$status" in'
 )
 assert "unhandled exception|guest.*crash|assertion failed|fatal error" in xenia_inline
-print("PASS: Xenia 14-second survival precedes and validates forced timeout shutdown")
+print("PASS: ephemeral HD data staging, Xenia survival, screenshot-only artifact and cleanup policy")
 
 closure_workflow = Path(
     ".github/workflows/pcrecomp-startup-closure-lift.yml"
