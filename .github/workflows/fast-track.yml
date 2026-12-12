@@ -728,6 +728,8 @@ jobs:
           path: hd-owner-source
           sparse-checkout: |
             ARHIVE/Stronghold\ HD.part*.rar
+            ARHIVE/Assets\ DE.part*.rar
+            ARHIVE/Resources.rar
           sparse-checkout-cone-mode: false
 
       - name: Stage verified original GameData for Xenia Mission 1 boot
