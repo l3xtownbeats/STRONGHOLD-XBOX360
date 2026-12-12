@@ -59,8 +59,8 @@
       "index": 5,
       "paths": [
         "ARHIVE/README.md",
-        "ARHIVE/Stronghold?HD.part*.rar",
         "ARHIVE_LOCK.json",
+        "ARHIVE/Stronghold?HD.part*.rar",
         "tools/research/verify_archive_lock.py",
         "tools/research/map_corpus_probe.c",
         "tools/research/map_section_stats.c",
