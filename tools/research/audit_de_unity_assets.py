@@ -61,6 +61,69 @@ def declared_fields(value):
             fields.add(key)
     return sorted(fields)
 
+
+def summarize_mono_script(data, path_id=0):
+    """Return stable identity fields for a Unity MonoScript without retaining code bytes."""
+    return {
+        "path_id": int(path_id),
+        "class_name": str(safe_get(data, "m_ClassName", "") or ""),
+        "namespace": str(safe_get(data, "m_Namespace", "") or ""),
+        "assembly_name": str(safe_get(data, "m_AssemblyName", "") or ""),
+    }
+
+
+def summarize_text_asset(data, path_id=0):
+    """Hash a Unity TextAsset payload and retain only a bounded text preview."""
+    name = str(safe_get(data, "m_Name", "") or "")
+    payload = safe_get(data, "m_Script", b"")
+    try:
+        raw = bytes(payload) if payload is not None else b""
+    except (TypeError, ValueError):
+        raw = b""
+    preview = raw[:256].decode("utf-8", errors="replace")
+    printable = sum(ch.isprintable() or ch in "\\r\\n\\t" for ch in preview)
+    return {
+        "path_id": int(path_id),
+        "name": name,
+        "bytes": len(raw),
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "utf8_preview": preview if preview and printable / len(preview) >= 0.75 else None,
+    }
+
+
+def summarize_mono_behaviour(data, path_id=0, script_info=None, type_tree=None):
+    """Inventory script binding and selected serialized fields for DE gameplay research."""
+    tree = type_tree if isinstance(type_tree, dict) else {}
+    field_names = sorted(str(key) for key in tree)
+    keywords = re.compile(r"(map|mission|campaign|level|tile|building|unit|resource|audio|video|texture|sprite|path|name|script|scene)", re.I)
+    semantic_values = {}
+    for key, value in tree.items():
+        key_text = str(key)
+        if not keywords.search(key_text):
+            continue
+        if value is None or isinstance(value, (bool, int, float)):
+            semantic_values[key_text] = value
+        elif isinstance(value, str) and len(value) <= 160:
+            semantic_values[key_text] = value
+        elif isinstance(value, (bytes, bytearray, memoryview)):
+            raw = bytes(value)
+            semantic_values[key_text] = {
+                "bytes": len(raw),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+            }
+        elif isinstance(value, (list, tuple)):
+            semantic_values[key_text] = {"item_count": len(value)}
+        elif isinstance(value, dict):
+            semantic_values[key_text] = {"field_names": sorted(str(item) for item in value)[:64]}
+    return {
+        "path_id": int(path_id),
+        "name": str(safe_get(data, "m_Name", "") or ""),
+        "editor_class_identifier": str(safe_get(data, "m_EditorClassIdentifier", "") or ""),
+        "script": script_info,
+        "serialized_field_names": field_names[:128],
+        "semantic_values": semantic_values,
+    }
+
 def vector_value(value, keys):
     if value is None:
         return None
@@ -107,6 +170,8 @@ def pptr_info(ptr, cache):
             kind = getattr(getattr(target, "type", None), "name", "UNKNOWN")
             result["target_type"] = kind
             result["status"] = "RESOLVED"
+            if kind == "MonoScript":
+                result.update(summarize_mono_script(target.read(), path_id))
             if kind in {"Texture2D", "SpriteAtlas"}:
                 data = target.read()
                 result["name"] = str(safe_get(data, "m_Name", ""))
@@ -193,6 +258,9 @@ def main() -> int:
         "gm1_files": len(gm1),
         "unitypy": {"status": "NOT_RUN"},
         "object_types": {},
+        "mono_scripts": [],
+        "mono_behaviours": [],
+        "text_assets": [],
         "texture2d": [],
         "sprite": [],
         "audio_clips": [],
@@ -234,6 +302,57 @@ def main() -> int:
             for obj in env.objects:
                 kind = getattr(getattr(obj, "type", None), "name", "UNKNOWN")
                 type_counts[kind] += 1
+                if kind == "MonoScript":
+                    try:
+                        data = obj.read()
+                        unity_summary["mono_scripts"].append(
+                            summarize_mono_script(data, getattr(obj, "path_id", 0))
+                        )
+                    except Exception as exc:
+                        unity_summary["mono_scripts"].append({
+                            "path_id": int(getattr(obj, "path_id", 0)),
+                            "error_type": type(exc).__name__,
+                            "error": str(exc)[:200],
+                        })
+                    continue
+
+                if kind == "TextAsset":
+                    try:
+                        unity_summary["text_assets"].append(
+                            summarize_text_asset(obj.read(), getattr(obj, "path_id", 0))
+                        )
+                    except Exception as exc:
+                        unity_summary["text_assets"].append({
+                            "path_id": int(getattr(obj, "path_id", 0)),
+                            "error_type": type(exc).__name__,
+                            "error": str(exc)[:200],
+                        })
+                    continue
+
+                if kind == "MonoBehaviour":
+                    try:
+                        data = obj.read()
+                        script_info = pptr_info(
+                            safe_get(data, "m_Script"), texture_cache
+                        )
+                        try:
+                            type_tree = obj.read_typetree()
+                        except Exception:
+                            type_tree = None
+                        unity_summary["mono_behaviours"].append(
+                            summarize_mono_behaviour(
+                                data, getattr(obj, "path_id", 0),
+                                script_info, type_tree
+                            )
+                        )
+                    except Exception as exc:
+                        unity_summary["mono_behaviours"].append({
+                            "path_id": int(getattr(obj, "path_id", 0)),
+                            "error_type": type(exc).__name__,
+                            "error": str(exc)[:200],
+                        })
+                    continue
+
                 if kind == "Texture2D":
                     try:
                         data = obj.read()
@@ -685,7 +804,7 @@ def main() -> int:
 
     report = {
         "schema": 2,
-        "purpose": "DE source extraction, Texture2D/Sprite linkage and pixel-decode audit; no runtime promotion",
+        "purpose": "DE source extraction, Unity gameplay-object identity, audio, Texture2D/Sprite linkage and pixel-decode audit; no runtime promotion",
         "rar_test": "PASS" if args.rar_tested else "NOT_CLAIMED",
         "extracted_files": len(files),
         "extracted_bytes": total_bytes,
@@ -711,6 +830,14 @@ def main() -> int:
         "unity": {
             "assets": unity_summary["assets_files"],
             "ress": unity_summary["ress_files"],
+            "mono_scripts": len(unity_summary["mono_scripts"]),
+            "mono_behaviours": len(unity_summary["mono_behaviours"]),
+            "text_assets": len(unity_summary["text_assets"]),
+            "gameplay_script_classes": sorted({
+                row.get("script", {}).get("class_name", "")
+                for row in unity_summary["mono_behaviours"]
+                if row.get("script", {}).get("class_name")
+            })[:100],
             "texture2d": len(unity_summary["texture2d"]),
             "sprite": len(unity_summary["sprite"]),
             "audio": unity_summary["audio_summary"],
