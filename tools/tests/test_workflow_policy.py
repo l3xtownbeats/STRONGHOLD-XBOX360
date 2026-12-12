@@ -149,6 +149,16 @@ assert startup_images.index("de-campaign-map-720p.shbe") < startup_images.index(
 assert "game:/GameData/bake/de-campaign-map-720p.shbe" in startup_images
 
 
+# The Mission 1 bootstrap resolves game:/GameData explicitly. The Aurora
+# package must therefore create GameData (not the legacy data directory).
+mission1_workflow = Path(
+    ".github/workflows/build-mission1.yml"
+).read_text(encoding="utf-8")
+assert 'mkdir -p "$PACKAGE/GameData"' in mission1_workflow
+assert 'cat > "$PACKAGE/GameData/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"' in mission1_workflow
+assert 'game:/GameData/maps/mission1.map' in Path("xbox360/main.c").read_text(encoding="utf-8")
+
+
 # The JTAG payload must be built from the full lifted closure artifact, never
 # the smaller diagnostic Fast Track XEX. Keep the copyrighted GameData package
 # behind the private-repository guard and retain exactly one console XEX.
