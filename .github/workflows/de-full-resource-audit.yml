@@ -1,4 +1,5 @@
 name: Stronghold DE full resource archive audit
+# Includes script identity and TextAsset inventory for map/mission discovery.
 on:
   push:
     branches: [main]
