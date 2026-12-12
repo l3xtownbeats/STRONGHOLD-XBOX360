@@ -793,6 +793,58 @@ jobs:
           echo "ASSET_CONNECTED_STAGE_PASS files=$(find "$title_root/GameData" -type f | wc -l) bytes=$(du -sb "$title_root/GameData" | cut -f1)"
           echo "ASSET_CONNECTED_TITLE_ROOT=$title_root"
 
+      - name: Recover PE-referenced music RAW from supplemental archives
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          title_root="$PWD/build-xbox360/asset-connected"
+          music_root="$title_root/GameData/fx/music"
+          extra_root="$PWD/hd-extra-music"
+          mkdir -p "$music_root" "$extra_root"
+          missing=(
+            "demopiece 22k.raw"
+            "german_easter1.raw"
+            "stainedglass3.raw"
+            "strhld2_22k.raw"
+          )
+          archives=(
+            "hd-owner-source/ARHIVE/Assets DE.part01.rar"
+            "hd-owner-source/ARHIVE/Resources.rar"
+          )
+          for archive in "${archives[@]}"; do
+            test -s "$archive"
+            7z t "$archive" -y -bb0
+            listing="$extra_root/$(basename "$archive").list.txt"
+            7z l -slt "$archive" > "$listing"
+            for name in "${missing[@]}"; do
+              if grep -Fqi "$name" "$listing"; then
+                echo "PE_MUSIC_ARCHIVE_MATCH archive=$(basename "$archive") file=$name"
+                7z x "$archive" -o"$extra_root" "*$name" -y -bb0
+              fi
+            done
+          done
+          recovered=0
+          unresolved=()
+          for name in "${missing[@]}"; do
+            mapfile -t found < <(find "$extra_root" -type f -iname "$name" -print)
+            if [[ "${#found[@]}" -gt 0 ]]; then
+              install -m 0644 "${found[0]}" "$music_root/$name"
+              recovered=$((recovered + 1))
+              echo "PE_MUSIC_RECOVERED name=$name bytes=$(stat -c %s "$music_root/$name") sha256=$(sha256sum "$music_root/$name" | cut -d' ' -f1)"
+            else
+              unresolved+=("$name")
+            fi
+          done
+          if [[ "${#unresolved[@]}" -gt 0 ]]; then
+            printf 'PE_MUSIC_UNRESOLVED=%s\n' "$(IFS=,; echo "${unresolved[*]}")"
+          fi
+          if [[ "$recovered" -gt 0 ]]; then
+            (cd "$title_root/GameData" && sha256sum \
+              "${missing[@]/#/fx/music/}" > HD_EXTRA_MUSIC_SHA256SUMS.txt)
+          fi
+          echo "PE_MUSIC_RECOVERY_SUMMARY recovered=$recovered unresolved=${#unresolved[@]}"
+
       - name: Xenia Canary asset-connected Mission 1 boot
         shell: bash
         timeout-minutes: 8
