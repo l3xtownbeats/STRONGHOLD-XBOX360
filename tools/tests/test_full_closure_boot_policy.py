@@ -116,7 +116,7 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=37 zero_todo=37" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=38 zero_todo=38" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -136,7 +136,7 @@ assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
 assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660," in closure_lift
 assert "0x00551610," in closure_lift
-assert "0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0," in closure_lift
+assert "0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0," in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -179,7 +179,11 @@ assert "0x00551600:" in runtime_root_specs
 assert "0x0043FBC0:" in runtime_root_specs
 assert "0x005515F0:" in runtime_root_specs
 assert "0x005515E0:" in runtime_root_specs
+assert "0x005515D0:" in runtime_root_specs
 assert '"bytes": "b9f80c8d00e9b6aef0ff"' in runtime_root_specs
+assert '"bytes": "b99c029e00e9c6aef0ff"' in runtime_root_specs
+assert '"site_va": 0x005515D5' in runtime_root_specs
+assert '"target_va": 0x0045C4A0' in runtime_root_specs
 assert '"site_va": 0x005515E5' in runtime_root_specs
 assert '"target_va": 0x0045C4A0' in runtime_root_specs
 assert '"bytes": "b9ecd79200e9a6aef0ff"' in runtime_root_specs
@@ -217,11 +221,17 @@ cleanup_551600_spec = runtime_root_spec("0x00551600")
 cleanup_43fbc0_spec = runtime_root_spec("0x0043FBC0")
 callback_5515f0_spec = runtime_root_spec("0x005515F0")
 callback_5515e0_spec = runtime_root_spec("0x005515E0")
+callback_5515d0_spec = runtime_root_spec("0x005515D0")
 assert '"host_va": 0x00538259' in callback_5515e0_spec
 assert '"site_va": 0x005382D7' in callback_5515e0_spec
 assert '"pointer_load_site_va": 0x005382D1' in callback_5515e0_spec
 assert '"pointer_load_bytes": "e8316b0000"' in callback_5515e0_spec
 assert '"pointer_load_operand": "0x53ee07"' in callback_5515e0_spec
+assert '"host_va": 0x00538259' in callback_5515d0_spec
+assert '"site_va": 0x005382D7' in callback_5515d0_spec
+assert '"pointer_load_site_va": 0x005382D1' in callback_5515d0_spec
+assert '"pointer_load_bytes": "e8316b0000"' in callback_5515d0_spec
+assert '"pointer_load_operand": "0x53ee07"' in callback_5515d0_spec
 assert '"host_va": 0x00538259' in callback_5515f0_spec
 assert '"site_va": 0x005382D7' in callback_5515f0_spec
 assert '"pointer_load_site_va": 0x005382D1' in callback_5515f0_spec
