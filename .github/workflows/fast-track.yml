@@ -769,10 +769,13 @@ jobs:
           cp -a "${app}/." "$title_root/GameData/"
           find "$title_root/GameData" -type f -iname '*.exe' -delete
           find "$title_root/GameData" -type f -iname '*.dll' -delete
-          python3 tools/research/audit_hd_source_media.py \
-            --root hd-extract --lock ARHIVE_LOCK.json \
-            --output build/asset-connected-xenia/hd-source-media-audit.json \
-            --revision "$GITHUB_SHA" --rar-tested
+          (
+            cd hd-owner-source
+            python3 ../tools/research/audit_hd_source_media.py \
+              --root ../hd-extract --lock ../ARHIVE_LOCK.json \
+              --output ../build/asset-connected-xenia/hd-source-media-audit.json \
+              --revision "$GITHUB_SHA" --rar-tested
+          )
           python3 tools/release/stage_hd_owner_media.py \
             --source-root hd-extract \
             --audit-json build/asset-connected-xenia/hd-source-media-audit.json \
