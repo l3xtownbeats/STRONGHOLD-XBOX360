@@ -835,7 +835,7 @@ jobs:
             exit 1
           fi
           case "$status" in
-            0|1|124) ;;
+            0|124) ;;
             137) echo "XENIA_TIMEOUT_FORCED_SHUTDOWN_AFTER_18S=EXPECTED" ;;
             *) tail -n 180 "$HOST_LOG"; echo "XENIA_ASSET_CONNECTED_UNEXPECTED_EXIT=$status"; exit 1 ;;
           esac
