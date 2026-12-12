@@ -229,6 +229,7 @@ jobs:
             .github
             paths.yaml
             ARHIVE_LOCK.json
+            SOURCE_LOCK.json
             ARHIVE/README.md
             ARHIVE/Stronghold?HD.part*.rar
             xbox360
