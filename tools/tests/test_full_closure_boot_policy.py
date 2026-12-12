@@ -260,6 +260,7 @@ callback_551580_spec = runtime_root_spec("0x00551580")
 assert "0x00551580:" in runtime_root_specs
 assert '"bytes": "b990cf2901e9d69ff0ff"' in callback_551580_spec
 assert '"target_va": 0x0045B560' in callback_551580_spec
+assert '"mnemonic": "jmp"' in callback_551580_spec
 assert '"resolver_guest_va": 0x0053EE07' in callback_551580_spec
 assert '"resolver_trace_ordinal": 283840' in callback_551580_spec
 assert '"resolver_eip_after": 0x00551580' in callback_551580_spec
