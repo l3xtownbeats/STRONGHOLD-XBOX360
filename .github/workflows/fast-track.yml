@@ -1017,8 +1017,31 @@ jobs:
         with:
           filter: blob:none
           sparse-checkout: |
-            ARHIVE/Stronghold HD.part*.rar
+            ARHIVE/README.md
             ARHIVE_LOCK.json
+            ARHIVE/Stronghold HD.part01.rar
+            ARHIVE/Stronghold HD.part02.rar
+            ARHIVE/Stronghold HD.part03.rar
+            ARHIVE/Stronghold HD.part04.rar
+            ARHIVE/Stronghold HD.part05.rar
+            ARHIVE/Stronghold HD.part06.rar
+            ARHIVE/Stronghold HD.part07.rar
+            ARHIVE/Stronghold HD.part08.rar
+            ARHIVE/Stronghold HD.part09.rar
+            ARHIVE/Stronghold HD.part10.rar
+            ARHIVE/Stronghold HD.part11.rar
+            ARHIVE/Stronghold HD.part12.rar
+            ARHIVE/Stronghold HD.part13.rar
+            ARHIVE/Stronghold HD.part14.rar
+            ARHIVE/Stronghold HD.part15.rar
+            ARHIVE/Stronghold HD.part16.rar
+            ARHIVE/Stronghold HD.part17.rar
+            ARHIVE/Stronghold HD.part18.rar
+            ARHIVE/Stronghold HD.part19.rar
+            ARHIVE/Stronghold HD.part20.rar
+            ARHIVE/Stronghold HD.part21.rar
+            ARHIVE/Stronghold HD.part22.rar
+            ARHIVE/Stronghold HD.part23.rar
             tools/research/verify_archive_lock.py
             xbox360
           sparse-checkout-cone-mode: false
@@ -1055,6 +1078,8 @@ jobs:
           test -n "$map_source" && test -s "$map_source"
           cp "$gm1_source" format-inputs/tile_land8.gm1
           cp "$map_source" format-inputs/mission0.map
+          printf '%s  %s\n' "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7" format-inputs/tile_land8.gm1 | sha256sum --check -
+          printf '%s  %s\n' "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4" format-inputs/mission0.map | sha256sum --check -
           {
             printf 'HD_GM1_FILES=%s\nHD_MAP_FILES=%s\n' "$gm_count" "$map_count"
             sha256sum format-inputs/tile_land8.gm1 format-inputs/mission0.map
