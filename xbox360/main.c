@@ -322,6 +322,21 @@ static bool run_experimental_full_closure_pe_boot(void)
     }
     runtime_full_closure_bootstrap_initialized = true;
 
+    /* The original PE uses Win32 file APIs for GameData, samples, streams,
+     * and enumerated resources. Bind the real XAM/Nt* FATX file backend before
+     * the first guest instruction can execute; a context with NULL file
+     * callbacks is only suitable for CPU diagnostics, not game runtime. */
+    if (!stronghold_platform_bind_win32_hle_file_ops(
+            &runtime_full_closure_bootstrap.runtime.context)) {
+        xsdk_log_write(
+            "FULL_CLOSURE_PE_BOOT=FAIL reason=win32_file_backend_bind");
+        stronghold_pe32_bootstrap_destroy(&runtime_full_closure_bootstrap);
+        runtime_full_closure_bootstrap_initialized = false;
+        return false;
+    }
+    xsdk_log_write(
+        "FULL_CLOSURE_WIN32_FILE_BACKEND=READY path=game:/GameData");
+
     const StrongholdPe32BootstrapStatus load_status =
         stronghold_pe32_bootstrap_load(
             &runtime_full_closure_bootstrap, pe_data, pe_bytes);

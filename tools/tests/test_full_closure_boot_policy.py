@@ -96,6 +96,18 @@ seed_pos = source.index("stronghold_pe32_bootstrap_seed_kernel32_export(")
 ready_pos = source.index("FULL_CLOSURE_PE_BOOT=READY")
 assert seed_pos < ready_pos
 assert '"InitializeCriticalSectionAndSpinCount"' in source
+
+# The exact Win32 HLE context used by the original guest must have its FATX
+# backend bound before image loading/guest dispatch, not just host-side assets.
+bootstrap_init = source.index(
+    "if (!stronghold_pe32_bootstrap_init(&runtime_full_closure_bootstrap))")
+file_backend_bind = source.index(
+    "stronghold_platform_bind_win32_hle_file_ops(", bootstrap_init)
+guest_image_load = source.index(
+    "stronghold_pe32_bootstrap_load(", bootstrap_init)
+assert bootstrap_init < file_backend_bind < guest_image_load
+assert "FULL_CLOSURE_WIN32_FILE_BACKEND=READY" in source
+assert "reason=win32_file_backend_bind" in source
 assert "UINT32_C(0x01641EF4)" in source
 assert "source=synthetic_kernel32_export" in source
 
