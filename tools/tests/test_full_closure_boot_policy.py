@@ -150,6 +150,10 @@ assert "0x00458150:" in runtime_root_specs
 assert "0x00551770:" in runtime_root_specs
 assert "0x00551760:" in runtime_root_specs
 assert "0x004548A0:" in runtime_root_specs
+assert "0x00551600:" in runtime_root_specs
+assert "0x0043FBC0:" in runtime_root_specs
+assert '"bytes": "b9c0e12901e9b6e5eeff"' in runtime_root_specs
+assert '"bytes": "568bf18b467885c0740950e8e4470f0083c4048b868000000085c0740950e8d1470f0083c4048b868800000085c0740950e8be470f0083c4048bb69000000085f6740956e8ab470f0083c4045ec3"' in runtime_root_specs
 assert "0x00551750:" in runtime_root_specs
 assert "0x00551740:" in runtime_root_specs
 assert "0x00408750:" in runtime_root_specs
