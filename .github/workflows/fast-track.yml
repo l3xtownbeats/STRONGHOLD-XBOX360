@@ -749,7 +749,7 @@ jobs:
             timeout --signal=INT --kill-after=10s 15s emulator/xenia_canary_linux.AppImage --appimage-extract-and-run --log_file=stdout --log_level=3 "$1" > "$2" 2>&1 &
             pid=$!
             sleep 7
-            python3 - <<'PY'
+            python3 - <<PY
           import json, time
           from pathlib import Path
           from PIL import ImageGrab
