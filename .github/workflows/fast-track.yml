@@ -738,7 +738,7 @@ jobs:
           7z t "${parts[0]}" -y -bb0
           7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
           mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
-          test "${#app_dirs[@]}" -ge 1
+          test "${#app_dirs[@]}" -eq 1
           app="${app_dirs[0]}"
           mapfile -t guest_pe < <(find "${app}" -type f -iname 'Stronghold.exe' -print)
           test "${#guest_pe[@]}" -eq 1
