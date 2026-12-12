@@ -229,6 +229,8 @@ jobs:
             .github
             paths.yaml
             ARHIVE_LOCK.json
+            ARHIVE/README.md
+            ARHIVE/Stronghold?HD.part*.rar
             xbox360
             game
             tools/tests
@@ -240,7 +242,7 @@ jobs:
             tools/experimental
             tools/patch_pcrecomp_lifter_for_xenon.py
             third_party/pcrecomp
-          sparse-checkout-cone-mode: true
+          sparse-checkout-cone-mode: false
 
       - name: Fast regression checks before optional image-tool provisioning
         shell: bash
@@ -600,7 +602,7 @@ jobs:
       - name: Install XSDK build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools ccache
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools ccache p7zip-full ffmpeg
 
       - name: Restore pinned XSDK compiler cache
         id: xsdk-cache
@@ -724,7 +726,48 @@ jobs:
             --xex build-xbox360/StrongholdHD.xex | tee build/logs/r101-xex.log
           ccache --show-stats | tee build/logs/ccache-stats.log
 
-      - name: Xenia Canary smoke on in-job XEX (no artifact publication)
+      - name: Stage owner-authorized HD GameData for Xenia smoke (ephemeral only)
+        shell: bash
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+          mkdir -p hd-extract build-xbox360/GameData
+          mapfile -t parts < <(find ARHIVE -maxdepth 1 -type f -iname 'Stronghold HD.part*.rar' | sort -V)
+          test "${#parts[@]}" -eq 23
+          7z t "${parts[0]}" -y -bb0
+          7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
+          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
+          test "${#app_dirs[@]}" -ge 1
+          app="${app_dirs[0]}"
+          mapfile -t guest_pe < <(find "${app}" -type f -iname 'Stronghold.exe' -print)
+          test "${#guest_pe[@]}" -eq 1
+          test "$(stat -c %s "${guest_pe[0]}")" = "2787616"
+          test "$(sha256sum "${guest_pe[0]}" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          cp -a "${app}/." build-xbox360/GameData/
+          install -m 0644 "${guest_pe[0]}" build-xbox360/GameData/Stronghold.exe.bin
+          find build-xbox360/GameData -type f -iname '*.exe' -delete
+          find build-xbox360/GameData -type f -iname '*.dll' -delete
+          python3 tools/research/audit_hd_source_media.py \
+            --root hd-extract --lock ARHIVE_LOCK.json \
+            --output build-xbox360/hd-source-media-audit.json \
+            --revision "$GITHUB_SHA" --rar-tested
+          python3 tools/release/stage_hd_owner_media.py \
+            --source-root hd-extract \
+            --audit-json build-xbox360/hd-source-media-audit.json \
+            --data-root build-xbox360/GameData \
+            --output-manifest build-xbox360/GameData/HD_MEDIA_SHA256.json
+          python3 tools/release/verify_hd_media_manifest.py \
+            build-xbox360/GameData build-xbox360/GameData/HD_MEDIA_SHA256.json
+          test -s build-xbox360/GameData/stronghold.mlb
+          test -s build-xbox360/GameData/sh.tex
+          test -d build-xbox360/GameData/gm
+          test -d build-xbox360/GameData/maps
+          ln -s "$PWD/build-xbox360/GameData" "$PWD/GameData"
+          files="$(find build-xbox360/GameData -type f | wc -l)"
+          bytes="$(du -sb build-xbox360/GameData | cut -f1)"
+          echo "XENIA_REAL_GAMEDATA_STAGE_PASS files=$files bytes=$bytes"
+      - name: Xenia Canary smoke on in-job XEX with original HD GameData (no asset publication)
         continue-on-error: true
         shell: bash
         run: |
@@ -824,6 +867,14 @@ jobs:
             build-xenia-inline/primary-xex.sha256
           if-no-files-found: warn
           retention-days: 14
+      - name: Remove owner-authorized GameData from runner workspace
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          rm -f GameData
+          rm -rf hd-extract build-xbox360/GameData build-xbox360/hd-source-media-audit.json
+          echo "OWNER_AUTHORIZED_GAMEDATA_CLEANUP=COMPLETE"
       - name: Compile experimental four-function startup slice with Xenon XSDK (not a release build)
         shell: bash
         run: |
