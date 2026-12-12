@@ -52,20 +52,20 @@ def test_mono_behaviour_reports_script_and_semantic_fields_only():
             "m_Name": "MissionRoot",
             "missionId": 4,
             "mapPath": "maps/mission04",
-            "opaqueBlob": bytes([1, 2, 3]),
+            "missionBlob": bytes([1, 2, 3]),
             "unrelated": "not copied",
         },
     )
     assert row["script"]["class_name"] == "MissionRoot"
     assert "missionId" in row["semantic_values"]
     assert row["semantic_values"]["mapPath"] == "maps/mission04"
-    assert row["semantic_values"]["opaqueBlob"] == {
+    assert row["semantic_values"]["missionBlob"] == {
         "bytes": 3,
         "sha256": hashlib.sha256(bytes([1, 2, 3])).hexdigest(),
     }
     assert "unrelated" not in row["semantic_values"]
     assert row["serialized_field_names"] == [
-        "m_Name", "mapPath", "missionId", "opaqueBlob", "unrelated"
+        "m_Name", "mapPath", "missionId", "missionBlob", "unrelated"
     ]
 
 
