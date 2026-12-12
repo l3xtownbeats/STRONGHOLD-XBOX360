@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x005515A0, 0x0043FBC0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -863,6 +863,459 @@ runtime_dispatch_root_specs = {
             "pointer_load_operand": "esi",
         },
     },
+    0x00551660: {
+        "instructions": [
+            (0x00551660, "b918cf2901", "mov"),
+            (0x00551665, "e936aef0ff", "jmp"),
+        ],
+        "bytes": "b918cf2901e936aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551660,
+            "site_va": 0x00551665,
+            "bytes": "e936aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+    0x00551650: {
+        "instructions": [
+            (0x00551650, "b9d8b3da00", "mov"),
+            (0x00551655, "e946aef0ff", "jmp"),
+        ],
+        "bytes": "b9d8b3da00e946aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551650,
+            "site_va": 0x00551655,
+            "bytes": "e946aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },    # Xenia full-closure run 48723753702 reached 0x00551640 after the 28
+    # prior roots; its fault disassembly independently shows this exact 10-byte
+    # PE32 function start and shared JMP target. CFG must confirm entry_kind=start.
+    0x00551640: {
+        "instructions": [
+            (0x00551640, "b9d0f64101", "mov"),
+            (0x00551645, "e956aef0ff", "jmp"),
+        ],
+        "bytes": "b9d0f64101e956aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551640,
+            "site_va": 0x00551645,
+            "bytes": "e956aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia full-closure run 48727768024 reached this exact next callback thunk
+    # after the 29 previously verified roots. The pinned PE disassembly and CFG
+    # catalog confirm a 10-byte function start whose unconditional JMP targets
+    # the shared implementation at 0x0045C4A0.
+    0x00551630: {
+        "instructions": [
+            (0x00551630, "b9b80c8d00", "mov"),
+            (0x00551635, "e966aef0ff", "jmp"),
+        ],
+        "bytes": "b9b80c8d00e966aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551630,
+            "site_va": 0x00551635,
+            "bytes": "e966aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia full-closure run 48728845770 reached this exact callback thunk
+    # after the 30 previously verified roots. The pinned PE disassembly and CFG
+    # catalog confirm a 10-byte function start; its JMP targets 0x004548A0,
+    # which is already present as an independently seeded function root.
+    0x00551620: {
+        "instructions": [
+            (0x00551620, "b90c158d00", "mov"),
+            (0x00551625, "e97632f0ff", "jmp"),
+        ],
+        "bytes": "b90c158d00e97632f0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551620,
+            "site_va": 0x00551625,
+            "bytes": "e97632f0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x004548A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia full-closure run 48729831813 reached this next callback thunk
+    # after the 31 verified roots. The pinned PE disassembly confirms its exact
+    # ten-byte function entry and JMP target 0x0043DEA0; that target is audited
+    # separately by the CFG/catalog gate before it can be added as a root.
+    0x00551610: {
+        "instructions": [
+            (0x00551610, "b9189d8c00", "mov"),
+            (0x00551615, "e986c8eeff", "jmp"),
+        ],
+        "bytes": "b9189d8c00e986c8eeff",
+        "tailcall_evidence": {
+            "host_va": 0x00551610,
+            "site_va": 0x00551615,
+            "bytes": "e986c8eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043DEA0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia full-closure run 48731096478 reached 0x0043DEA0 through the
+    # verified JMP at 0x00551615. The exact PE32 CFG row is a 15-byte start
+    # with seven instructions; its direct CALL at 0x0043DEA8 is followed by
+    # the ordinary direct-call closure builder.
+    0x0043DEA0: {
+        "instructions": [
+            (0x0043DEA0, "8b4108", "mov"),
+            (0x0043DEA3, "85c0", "test"),
+            (0x0043DEA5, "7407", "je"),
+            (0x0043DEA7, "50", "push"),
+            (0x0043DEA8, "e807650f00", "call"),
+            (0x0043DEAD, "59", "pop"),
+            (0x0043DEAE, "c3", "ret"),
+        ],
+        "bytes": "8b410885c0740750e807650f0059c3",
+        "tailcall_evidence": {
+            "host_va": 0x00551610,
+            "site_va": 0x00551615,
+            "bytes": "e986c8eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043DEA0,
+        },
+    },
+
+    # Xenia full-closure run 48732513309 reached this next callback thunk
+    # after the 33 previously verified roots. The pinned PE disassembly confirms
+    # the exact ten-byte function entry and JMP target 0x0043FBC0.
+    0x00551600: {
+        "instructions": [
+            (0x00551600, "b9c0e12901", "mov"),
+            (0x00551605, "e9b6e5eeff", "jmp"),
+        ],
+        "bytes": "b9c0e12901e9b6e5eeff",
+        "tailcall_evidence": {
+            "host_va": 0x00551600,
+            "site_va": 0x00551605,
+            "bytes": "e9b6e5eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043FBC0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+    # Xenia run 48735339621 observed the callback at 0x005515F0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515F0: {
+        "instructions": [
+            (0x005515F0, "b9ecd79200", "mov"),
+            (0x005515F5, "e9a6aef0ff", "jmp"),
+        ],
+        "bytes": "b9ecd79200e9a6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515F0,
+            "site_va": 0x005515F5,
+            "bytes": "e9a6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515E0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515E0: {
+        "instructions": [
+            (0x005515E0, "b9f80c8d00", "mov"),
+            (0x005515E5, "e9b6aef0ff", "jmp"),
+        ],
+        "bytes": "b9f80c8d00e9b6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515E0,
+            "site_va": 0x005515E5,
+            "bytes": "e9b6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515D0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515D0: {
+        "instructions": [
+            (0x005515D0, "b99c029e00", "mov"),
+            (0x005515D5, "e9c6aef0ff", "jmp"),
+        ],
+        "bytes": "b99c029e00e9c6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515D0,
+            "site_va": 0x005515D5,
+            "bytes": "e9c6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515C0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515C0: {
+        "instructions": [
+            (0x005515C0, "b96862c600", "mov"),
+            (0x005515C5, "e9d6aef0ff", "jmp"),
+        ],
+        "bytes": "b96862c600e9d6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515C0,
+            "site_va": 0x005515C5,
+            "bytes": "e9d6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515B0. Pinned PE bytes
+    # are a 10-byte MOV-ECX/JMP adjustor thunk into the shared helper 0x0045C4A0.
+    0x005515B0: {
+        "instructions": [
+            (0x005515B0, "b9d49b8800", "mov"),
+            (0x005515B5, "e9e6aef0ff", "jmp"),
+        ],
+        "bytes": "b9d49b8800e9e6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515B0,
+            "site_va": 0x005515B5,
+            "bytes": "e9e6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Xenia run 48735339621 observed the callback at 0x005515A0.
+    # Pinned PE bytes form the next 10-byte MOV-ECX/JMP adjustor thunk.
+    0x005515A0: {
+        "instructions": [
+            (0x005515A0, "b9d00c8d00", "mov"),
+            (0x005515A5, "e9f6aef0ff", "jmp"),
+        ],
+        "bytes": "b9d00c8d00e9f6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515A0,
+            "site_va": 0x005515A5,
+            "bytes": "e9f6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
+    # Xenia full-closure run 48733944304 reached 0x0043FBC0 through the
+    # verified JMP at 0x00551605. The pinned PE32 CFG catalog confirms the
+    # exact 78-byte/28-instruction function start. Its four direct calls target
+    # 0x005343B4, already in the zero-TODO closure.
+    0x0043FBC0: {
+        "instructions": [
+            (0x0043FBC0, "56", "push"),
+            (0x0043FBC1, "8bf1", "mov"),
+            (0x0043FBC3, "8b4678", "mov"),
+            (0x0043FBC6, "85c0", "test"),
+            (0x0043FBC8, "7409", "je"),
+            (0x0043FBCA, "50", "push"),
+            (0x0043FBCB, "e8e4470f00", "call"),
+            (0x0043FBD0, "83c404", "add"),
+            (0x0043FBD3, "8b8680000000", "mov"),
+            (0x0043FBD9, "85c0", "test"),
+            (0x0043FBDB, "7409", "je"),
+            (0x0043FBDD, "50", "push"),
+            (0x0043FBDE, "e8d1470f00", "call"),
+            (0x0043FBE3, "83c404", "add"),
+            (0x0043FBE6, "8b8688000000", "mov"),
+            (0x0043FBEC, "85c0", "test"),
+            (0x0043FBEE, "7409", "je"),
+            (0x0043FBF0, "50", "push"),
+            (0x0043FBF1, "e8be470f00", "call"),
+            (0x0043FBF6, "83c404", "add"),
+            (0x0043FBF9, "8bb690000000", "mov"),
+            (0x0043FBFF, "85f6", "test"),
+            (0x0043FC01, "7409", "je"),
+            (0x0043FC03, "56", "push"),
+            (0x0043FC04, "e8ab470f00", "call"),
+            (0x0043FC09, "83c404", "add"),
+            (0x0043FC0C, "5e", "pop"),
+            (0x0043FC0D, "c3", "ret"),
+        ],
+        "bytes": "568bf18b467885c0740950e8e4470f0083c4048b868000000085c0740950e8d1470f0083c4048b868800000085c0740950e8be470f0083c4048bb69000000085f6740956e8ab470f0083c4045ec3",
+        "tailcall_evidence": {
+            "host_va": 0x00551600,
+            "site_va": 0x00551605,
+            "bytes": "e9b6e5eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043FBC0,
+        },
+    },
+
+    # Xenia full-closure run 48735339621 observed 0x005515F0 as the next
+    # callback dispatch target. The pinned PE32 CFG catalog identifies an
+    # exact 10-byte, 3-instruction function thunk; its JMP target is the
+    # already catalogued 0x0045C4A0 shared implementation.
+    0x005515F0: {
+        "instructions": [
+            (0x005515F0, "b9ecd79200", "mov"),
+            (0x005515F5, "e9a6aef0ff", "jmp"),
+        ],
+        "bytes": "b9ecd79200e9a6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515F0,
+            "site_va": 0x005515F5,
+            "bytes": "e9a6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
+    # Xenia full-closure run 48779439007 next faulted at 0x005515E0.
+    # Exact PE32 CFG/disassembly window confirms a 10-byte callback thunk
+    # (mov ecx, global; jmp shared implementation 0x0045C4A0).
+    0x005515E0: {
+        "instructions": [
+            (0x005515E0, "b9f80c8d00", "mov"),
+            (0x005515E5, "e9b6aef0ff", "jmp"),
+        ],
+        "bytes": "b9f80c8d00e9b6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515E0,
+            "site_va": 0x005515E5,
+            "bytes": "e9b6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
+    # Xenia full-closure run 48780772897 next faulted at 0x005515D0.
+    # Exact PE32 CFG/disassembly confirms a 10-byte callback thunk targeting
+    # the shared implementation at 0x0045C4A0.
+    0x005515D0: {
+        "instructions": [
+            (0x005515D0, "b99c029e00", "mov"),
+            (0x005515D5, "e9c6aef0ff", "jmp"),
+        ],
+        "bytes": "b99c029e00e9c6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515D0,
+            "site_va": 0x005515D5,
+            "bytes": "e9c6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
+    # Xenia full-closure run 48782258426 next faulted at 0x005515C0.
+    # The PE32 CFG/disassembly window confirms this 10-byte callback thunk.
+    0x005515C0: {
+        "instructions": [
+            (0x005515C0, "b96862c600", "mov"),
+            (0x005515C5, "e9d6aef0ff", "jmp"),
+        ],
+        "bytes": "b96862c600e9d6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515C0,
+            "site_va": 0x005515C5,
+            "bytes": "e9d6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
+    # Xenia full-closure run 48783819108 reached this exact next callback thunk.
+    # The pinned Stronghold HD PE32 bytes and independent CFG catalog confirm
+    # a 10-byte function start whose JMP targets shared implementation 0x0045C4A0.
+    0x005515B0: {
+        "instructions": [
+            (0x005515B0, "b9d49b8800", "mov"),
+            (0x005515B5, "e9e6aef0ff", "jmp"),
+        ],
+        "bytes": "b9d49b8800e9e6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515B0,
+            "site_va": 0x005515B5,
+            "bytes": "e9e6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
