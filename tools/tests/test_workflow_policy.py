@@ -149,6 +149,16 @@ assert startup_images.index("de-campaign-map-720p.shbe") < startup_images.index(
 assert "game:/GameData/bake/de-campaign-map-720p.shbe" in startup_images
 
 
+# The Mission 1 bootstrap resolves game:/GameData explicitly. The Aurora
+# package must therefore create GameData (not the legacy data directory).
+mission1_workflow = Path(
+    ".github/workflows/build-mission1.yml"
+).read_text(encoding="utf-8")
+assert 'mkdir -p "$PACKAGE/GameData"' in mission1_workflow
+assert 'cat > "$PACKAGE/GameData/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt"' in mission1_workflow
+assert 'game:/GameData/maps/mission1.map' in Path("xbox360/main.c").read_text(encoding="utf-8")
+
+
 # The JTAG payload must be built from the full lifted closure artifact, never
 # the smaller diagnostic Fast Track XEX. Keep the copyrighted GameData package
 # behind the private-repository guard and retain exactly one console XEX.
@@ -208,30 +218,46 @@ assert "HD_ARCHIVE_ARTIFACT_POLICY_FAIL" in hd_validation
 
 # The in-job Xenia smoke records a live-process marker before asking timeout
 # to stop Xenia. GNU timeout may return 137 when its kill-after escalation is
-# needed; that is acceptable only after the 14-second marker and fatal-log
+# needed; that is acceptable only after the 18-second marker and fatal-log
 # checks, not as evidence that the guest itself crashed.
 xenia_inline = workflow.split(
-    "- name: Xenia Canary smoke on in-job XEX (no artifact publication)", 1
+    "- name: Xenia Canary asset-connected Mission 1 boot", 1
 )[1].split(
     "- name: Compile experimental four-function startup slice", 1
 )[0]
 assert xenia_inline.index('kill -0 "$pid"') < xenia_inline.index(
-    'printf "XENIA_PROCESS_ALIVE_AT_14S'
+    'printf "XENIA_PROCESS_ALIVE_AT_18S'
 )
-assert xenia_inline.index('printf "XENIA_PROCESS_ALIVE_AT_14S') < xenia_inline.index(
-    'if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"'
+assert xenia_inline.index('printf "XENIA_PROCESS_ALIVE_AT_18S') < xenia_inline.index(
+    'if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_18S"'
 )
-assert '137) echo "XENIA_TIMEOUT_FORCED_SHUTDOWN_AFTER_14S=EXPECTED' in xenia_inline
-assert xenia_inline.index('if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"') < xenia_inline.index(
+assert '137) echo "XENIA_TIMEOUT_FORCED_SHUTDOWN_AFTER_18S=EXPECTED' in xenia_inline
+assert xenia_inline.index('if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_18S"') < xenia_inline.index(
     'case "$status" in'
 )
 assert "unhandled exception|guest.*crash|assertion failed|fatal error" in xenia_inline
-print("PASS: Xenia 14-second survival precedes and validates forced timeout shutdown")
+assert "Xenia Canary asset-connected Mission 1 boot" in workflow
+assert "Stage verified original GameData for Xenia Mission 1 boot" in workflow
+assert "GameData/HD_MEDIA_SHA256.json" in workflow
+assert "MISSION1_MAP_BOOT=READY" in workflow
+assert "XENIA_ASSET_CONNECTED_MISSION1_BOOT_PASS" in workflow
+assert "Recover PE-referenced music RAW from supplemental archives" in workflow
+assert "PE_MUSIC_RECOVERED" in workflow
+assert "PE_MUSIC_UNRESOLVED" in workflow
+assert "assets: stronghold\\.mlb=VALID entries=" in workflow
+assert "assets: sh\\.tex=VALID sections=249" in workflow
+assert "Xenia 14-second survival is private-repository-only" not in workflow
+print("PASS: asset-connected Mission 1 Xenia gate stages original GameData and verifies runtime markers")
 
 closure_workflow = Path(
     ".github/workflows/pcrecomp-startup-closure-lift.yml"
 ).read_text(encoding="utf-8")
 assert "group: stronghold-hd111-direct-call-closure-lift" in closure_workflow
+assert '- name: Xenia Canary — boot the full original PE32 guest through generated closure\n' in closure_workflow
+assert '- name: Xenia Canary — boot the full original PE32 guest through generated closure\n        if: ${{ github.event.repository.private == true }}' not in closure_workflow
+xenia_upload = closure_workflow.split("- name: Upload full-closure Xenia runtime log", 1)[1].split("- name: Package private JTAG/Aurora release candidate", 1)[0]
+assert "original-pe32-seh-disassembly.txt" not in xenia_upload
+assert "runtime-dispatch-fault-disassembly.txt" not in xenia_upload
 assert "cancel-in-progress: false" in closure_workflow, (
     "full-closure lift evidence must not be cancelled by a later push"
 )
