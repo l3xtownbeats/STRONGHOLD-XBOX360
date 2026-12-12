@@ -236,8 +236,13 @@ assert xenia_inline.index('if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"') < xenia_
     'case "$status" in'
 )
 assert "unhandled exception|guest.*crash|assertion failed|fatal error" in xenia_inline
-assert "if: ${{ github.event.repository.private == true }}" in xenia_inline
-print("PASS: Xenia 14-second survival is private-repository-only")
+assert "Xenia Canary asset-connected Mission 1 boot" in workflow
+assert "Stage verified original GameData for Xenia Mission 1 boot" in workflow
+assert "GameData/HD_MEDIA_SHA256.json" in workflow
+assert "MISSION1_MAP_BOOT=READY" in workflow
+assert "XENIA_ASSET_CONNECTED_MISSION1_BOOT_PASS" in workflow
+assert "Xenia 14-second survival is private-repository-only" not in workflow
+print("PASS: asset-connected Mission 1 Xenia gate stages original GameData and verifies runtime markers")
 
 closure_workflow = Path(
     ".github/workflows/pcrecomp-startup-closure-lift.yml"
