@@ -120,8 +120,11 @@ bool stronghold_gm1_overlay_atlas_build(
         goto fail;
 
     const uint32_t page_count = page + 1u;
-    if ((size_t)page_count > SIZE_MAX / sizeof(StrongholdGm1OverlayPage))
+#if SIZE_MAX < UINT64_MAX
+    if ((uint64_t)page_count >
+        (uint64_t)SIZE_MAX / sizeof(StrongholdGm1OverlayPage))
         goto fail;
+#endif
 
     StrongholdGm1OverlayPage *pages =
         (StrongholdGm1OverlayPage *)calloc(page_count, sizeof(*pages));
