@@ -3901,7 +3901,7 @@ int main(void)
             const int32_t v6_camera_speed_fp = 4 * 65536;
             stronghold_gamepad_update_masked(
                 &v6_gamepad, &v6_sample, width, height,
-                8 * 65536, v6_camera_speed_fp,
+                (int32_t)(((int64_t)PAD_V_FAST * 65536) / 60), v6_camera_speed_fp,
                 v6_camera_max_x_fp, v6_camera_max_y_fp,
                 v6_zoom_owns_right_y);
 
