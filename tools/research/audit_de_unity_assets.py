@@ -62,6 +62,25 @@ def declared_fields(value):
     return sorted(fields)
 
 
+
+def read_mono_behaviour_head(obj):
+    """Read Unity's common MonoBehaviour header even when custom fields lack a type tree."""
+    try:
+        return obj.read(check_read=False)
+    except TypeError:
+        return obj.read()
+
+
+def pointer_identity(pointer):
+    if pointer is None:
+        return None
+    file_id = safe_get(pointer, "m_FileID", safe_get(pointer, "file_id", 0))
+    path_id = safe_get(pointer, "m_PathID", safe_get(pointer, "path_id", 0))
+    try:
+        return {"file_id": int(file_id or 0), "path_id": int(path_id or 0)}
+    except (TypeError, ValueError):
+        return None
+
 def summarize_mono_script(data, path_id=0):
     """Return stable identity fields for a Unity MonoScript without retaining code bytes."""
     return {
@@ -91,7 +110,7 @@ def summarize_text_asset(data, path_id=0):
     }
 
 
-def summarize_mono_behaviour(data, path_id=0, script_info=None, type_tree=None):
+def summarize_mono_behaviour(data, path_id=0, script_info=None, type_tree=None, game_object=None):
     """Inventory script binding and selected serialized fields for DE gameplay research."""
     tree = type_tree if isinstance(type_tree, dict) else {}
     field_names = sorted(str(key) for key in tree)
@@ -119,6 +138,7 @@ def summarize_mono_behaviour(data, path_id=0, script_info=None, type_tree=None):
         "path_id": int(path_id),
         "name": str(safe_get(data, "m_Name", "") or ""),
         "editor_class_identifier": str(safe_get(data, "m_EditorClassIdentifier", "") or ""),
+        "game_object": game_object,
         "script": script_info,
         "serialized_field_names": field_names[:128],
         "semantic_values": semantic_values,
@@ -260,6 +280,7 @@ def main() -> int:
         "object_types": {},
         "mono_scripts": [],
         "mono_behaviours": [],
+        "game_objects": [],
         "text_assets": [],
         "texture2d": [],
         "sprite": [],
@@ -331,22 +352,57 @@ def main() -> int:
 
                 if kind == "MonoBehaviour":
                     try:
-                        data = obj.read()
-                        script_info = pptr_info(
-                            safe_get(data, "m_Script"), texture_cache
-                        )
+                        data = read_mono_behaviour_head(obj)
                         try:
-                            type_tree = obj.read_typetree()
+                            script_info = pptr_info(
+                                safe_get(data, "m_Script"), texture_cache
+                            )
+                        except Exception as exc:
+                            script_info = {
+                                "status": "RESOLVE_ERROR",
+                                "error_type": type(exc).__name__,
+                                "error": str(exc)[:200],
+                            }
+                        try:
+                            type_tree = obj.read_typetree(check_read=False)
+                        except TypeError:
+                            try:
+                                type_tree = obj.read_typetree()
+                            except Exception:
+                                type_tree = None
                         except Exception:
                             type_tree = None
                         unity_summary["mono_behaviours"].append(
                             summarize_mono_behaviour(
                                 data, getattr(obj, "path_id", 0),
-                                script_info, type_tree
+                                script_info, type_tree,
+                                pointer_identity(safe_get(data, "m_GameObject"))
                             )
                         )
                     except Exception as exc:
                         unity_summary["mono_behaviours"].append({
+                            "path_id": int(getattr(obj, "path_id", 0)),
+                            "error_type": type(exc).__name__,
+                            "error": str(exc)[:200],
+                        })
+                    continue
+
+                if kind == "GameObject":
+                    try:
+                        data = obj.read()
+                        components = []
+                        for component in safe_get(data, "m_Component", []) or []:
+                            pointer = safe_get(component, "component")
+                            identity = pointer_identity(pointer)
+                            if identity is not None:
+                                components.append(identity)
+                        unity_summary["game_objects"].append({
+                            "path_id": int(getattr(obj, "path_id", 0)),
+                            "name": str(safe_get(data, "m_Name", "") or ""),
+                            "components": components,
+                        })
+                    except Exception as exc:
+                        unity_summary["game_objects"].append({
                             "path_id": int(getattr(obj, "path_id", 0)),
                             "error_type": type(exc).__name__,
                             "error": str(exc)[:200],
@@ -657,6 +713,15 @@ def main() -> int:
             )
 
             unity_summary["object_types"] = dict(sorted(type_counts.items()))
+            game_object_names = {
+                row["path_id"]: row.get("name", "")
+                for row in unity_summary["game_objects"]
+                if "error" not in row
+            }
+            for row in unity_summary["mono_behaviours"]:
+                game_object = row.get("game_object") or {}
+                if game_object.get("path_id") in game_object_names:
+                    row["game_object_name"] = game_object_names[game_object["path_id"]]
             if args.sprite_output_dir is not None:
                 manifest_path = args.sprite_output_dir / "sprite-export-manifest.json"
                 manifest_path.write_text(
@@ -832,6 +897,12 @@ def main() -> int:
             "ress": unity_summary["ress_files"],
             "mono_scripts": len(unity_summary["mono_scripts"]),
             "mono_behaviours": len(unity_summary["mono_behaviours"]),
+            "game_objects": len(unity_summary["game_objects"]),
+            "mono_behaviour_script_classes": sorted({
+                row.get("script", {}).get("class_name", "")
+                for row in unity_summary["mono_behaviours"]
+                if row.get("script", {}).get("class_name")
+            })[:160],
             "text_assets": len(unity_summary["text_assets"]),
             "gameplay_script_classes": sorted({
                 row.get("script", {}).get("class_name", "")

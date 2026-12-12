@@ -13,7 +13,31 @@ assert spec and spec.loader
 spec.loader.exec_module(module)
 
 
-def test_mono_script_identity_is_preserved():
+def 
+def test_mono_behaviour_head_disables_strict_size_check():
+    class FakeObject:
+        def __init__(self):
+            self.check_read = None
+
+        def read(self, check_read=True):
+            self.check_read = check_read
+            return SimpleNamespace(m_Name="GameMap")
+
+    obj = FakeObject()
+    data = module.read_mono_behaviour_head(obj)
+    assert obj.check_read is False
+    assert data.m_Name == "GameMap"
+
+
+def test_pointer_identity_accepts_unitypy_field_names():
+    identity = module.pointer_identity(SimpleNamespace(
+        m_FileID=0,
+        m_PathID=12345,
+    ))
+    assert identity == {"file_id": 0, "path_id": 12345}
+
+
+test_mono_behaviour_head_disables_strict_size_check()\ntest_pointer_identity_accepts_unitypy_field_names()\ntest_mono_script_identity_is_preserved():
     row = module.summarize_mono_script(SimpleNamespace(
         m_ClassName="MissionMapLoader",
         m_Namespace="Stronghold.Data",
