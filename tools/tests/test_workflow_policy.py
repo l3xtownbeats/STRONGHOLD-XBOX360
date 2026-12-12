@@ -226,12 +226,14 @@ assert xenia_inline.index('if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"') < xenia_
     'case "$status" in'
 )
 assert "unhandled exception|guest.*crash|assertion failed|fatal error" in xenia_inline
-print("PASS: Xenia 14-second survival precedes and validates forced timeout shutdown")
+assert "if: ${{ github.event.repository.private == true }}" in xenia_inline
+print("PASS: Xenia 14-second survival is private-repository-only")
 
 closure_workflow = Path(
     ".github/workflows/pcrecomp-startup-closure-lift.yml"
 ).read_text(encoding="utf-8")
 assert "group: stronghold-hd111-direct-call-closure-lift" in closure_workflow
+assert '- name: Xenia Canary — boot the full original PE32 guest through generated closure\n        if: ${{ github.event.repository.private == true }}' in closure_workflow
 assert "cancel-in-progress: false" in closure_workflow, (
     "full-closure lift evidence must not be cancelled by a later push"
 )
