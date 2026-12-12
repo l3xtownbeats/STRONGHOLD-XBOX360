@@ -241,6 +241,9 @@ assert "Stage verified original GameData for Xenia Mission 1 boot" in workflow
 assert "GameData/HD_MEDIA_SHA256.json" in workflow
 assert "MISSION1_MAP_BOOT=READY" in workflow
 assert "XENIA_ASSET_CONNECTED_MISSION1_BOOT_PASS" in workflow
+assert "Recover PE-referenced music RAW from supplemental archives" in workflow
+assert "PE_MUSIC_RECOVERED" in workflow
+assert "PE_MUSIC_UNRESOLVED" in workflow
 assert "assets: stronghold\\.mlb=VALID entries=" in workflow
 assert "assets: sh\\.tex=VALID sections=249" in workflow
 assert "Xenia 14-second survival is private-repository-only" not in workflow
