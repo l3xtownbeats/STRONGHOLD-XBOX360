@@ -58,7 +58,9 @@
     {
       "index": 5,
       "paths": [
-        "ARHIVE/Stronghold\\ HD.part*.rar"
+        "ARHIVE/Stronghold\\ HD.part*.rar",
+        "ARHIVE/Assets\\ DE.part*.rar",
+        "ARHIVE/Resources.rar"
       ]
     },
     {
