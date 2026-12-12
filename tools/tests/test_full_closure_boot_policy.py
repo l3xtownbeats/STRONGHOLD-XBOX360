@@ -146,8 +146,8 @@ assert "0x00551720," in closure_lift
 assert "0x00551710," in closure_lift
 assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
-assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670,
-assert '0x00551660,' in closure_lift" in closure_lift
+assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670," in closure_lift
+assert "0x00551660," in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
