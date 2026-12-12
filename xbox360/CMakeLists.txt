@@ -50,6 +50,7 @@ set(STRONGHOLD_SOURCES
   map_gm1_scene.c
   map_gm1_scene_store.c
   map_gm1_terrain_atlas.c
+  map_gm1_overlay_atlas.c
   baked_atlas_pages.c
   map_decode.c
   map_directory.c

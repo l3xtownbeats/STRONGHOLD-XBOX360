@@ -41,12 +41,17 @@
       "paths": [
         ".github",
         "paths.yaml",
+        "README.md",
         "ARHIVE_LOCK.json",
+        "SOURCE_LOCK.json",
+        "ARHIVE/README.md",
+        "ARHIVE/Stronghold?HD.part*.rar",
         "xbox360",
         "game",
         "tools/tests",
         "tools/gm1-reference",
         "tools/bake",
+        "tools/requirements-asset-bake.txt",
         "tools/release",
         "tools/research",
         "tools/recon",
@@ -58,8 +63,13 @@
     {
       "index": 5,
       "paths": [
-        "SOURCE_LOCK.json",
-        "tools/release/verify_source_lock.py",
+        "ARHIVE/README.md",
+        "ARHIVE_LOCK.json",
+        "ARHIVE/Stronghold?HD.part*.rar",
+        "tools/research/verify_archive_lock.py",
+        "tools/research/map_corpus_probe.c",
+        "tools/research/map_section_stats.c",
+        "tools/research/map_section_stats.h",
         "xbox360"
       ]
     },

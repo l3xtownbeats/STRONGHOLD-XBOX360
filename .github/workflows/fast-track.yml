@@ -228,19 +228,24 @@ jobs:
           sparse-checkout: |
             .github
             paths.yaml
+            README.md
             ARHIVE_LOCK.json
+            SOURCE_LOCK.json
+            ARHIVE/README.md
+            ARHIVE/Stronghold?HD.part*.rar
             xbox360
             game
             tools/tests
             tools/gm1-reference
             tools/bake
+            tools/requirements-asset-bake.txt
             tools/release
             tools/research
             tools/recon
             tools/experimental
             tools/patch_pcrecomp_lifter_for_xenon.py
             third_party/pcrecomp
-          sparse-checkout-cone-mode: true
+          sparse-checkout-cone-mode: false
 
       - name: Fast regression checks before optional image-tool provisioning
         shell: bash
@@ -438,6 +443,10 @@ jobs:
               -o build/test_baked_atlas_pages
             ./build/test_baked_atlas_pages
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/map_gm1_overlay_atlas.c xbox360/tests/test_map_gm1_overlay_atlas.c \
+              -o build/test_map_gm1_overlay_atlas
+            ./build/test_map_gm1_overlay_atlas
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_mesh.c \
               xbox360/tests/test_map_mesh.c -o build/test_map_mesh
             ./build/test_map_mesh
@@ -596,7 +605,7 @@ jobs:
       - name: Install XSDK build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools ccache
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools ccache p7zip-full ffmpeg
 
       - name: Restore pinned XSDK compiler cache
         id: xsdk-cache
@@ -720,8 +729,57 @@ jobs:
             --xex build-xbox360/StrongholdHD.xex | tee build/logs/r101-xex.log
           ccache --show-stats | tee build/logs/ccache-stats.log
 
-      - name: Xenia Canary smoke on in-job XEX (no artifact publication)
-        continue-on-error: true
+      - name: Stage owner-authorized HD GameData for Xenia smoke (ephemeral only)
+        shell: bash
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+          mkdir -p hd-extract build-xbox360/GameData
+          mapfile -t parts < <(find ARHIVE -maxdepth 1 -type f -iname 'Stronghold HD.part*.rar' | sort -V)
+          test "${#parts[@]}" -eq 23
+          7z t "${parts[0]}" -y -bb0
+          7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
+          mapfile -t guest_candidates < <(find hd-extract -type f -iname 'Stronghold.exe' -print)
+          guest_pe=()
+          for candidate in "${guest_candidates[@]}"; do
+            if [[ "$(stat -c %s "$candidate")" = "2787616" ]] &&
+               [[ "$(sha256sum "$candidate" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" ]]; then
+              guest_pe+=("$candidate")
+            fi
+          done
+          test "${#guest_pe[@]}" -eq 1
+          app="$(dirname "${guest_pe[0]}")"
+          echo "HD_EXECUTABLE_SOURCE_DIR=$app"
+          cp -a "${app}/." build-xbox360/GameData/
+          install -m 0644 "${guest_pe[0]}" build-xbox360/GameData/Stronghold.exe.bin
+          find build-xbox360/GameData -type f -iname '*.exe' -delete
+          find build-xbox360/GameData -type f -iname '*.dll' -delete
+          python3 tools/research/audit_hd_source_media.py \
+            --root hd-extract --lock ARHIVE_LOCK.json \
+            --output build-xbox360/hd-source-media-audit.json \
+            --revision "$GITHUB_SHA" --rar-tested
+          python3 tools/release/stage_hd_owner_media.py \
+            --source-root hd-extract \
+            --audit-json build-xbox360/hd-source-media-audit.json \
+            --data-root build-xbox360/GameData \
+            --output-manifest build-xbox360/GameData/HD_MEDIA_SHA256.json
+          python3 tools/release/verify_hd_media_manifest.py \
+            build-xbox360/GameData build-xbox360/GameData/HD_MEDIA_SHA256.json
+          ln -s "$PWD/build-xbox360/GameData" "$PWD/GameData"
+          files="$(find build-xbox360/GameData -type f | wc -l)"
+          bytes="$(du -sb build-xbox360/GameData | cut -f1)"
+          test "$files" -gt 100
+          test "$bytes" -gt 1000000
+          for candidate in stronghold.mlb sh.tex gm maps gfx gfx8 fx; do
+            if [[ -s "build-xbox360/GameData/$candidate" || -d "build-xbox360/GameData/$candidate" ]]; then
+              echo "XENIA_GAMEDATA_PRESENT: $candidate"
+            else
+              echo "XENIA_GAMEDATA_MISSING: $candidate"
+            fi
+          done
+          echo "XENIA_REAL_GAMEDATA_STAGE_PASS files=$files bytes=$bytes"
+      - name: Xenia Canary smoke on in-job XEX with original HD GameData (no asset publication)
         shell: bash
         run: |
           set -euo pipefail
@@ -748,14 +806,45 @@ jobs:
             set -euo pipefail
             timeout --signal=INT --kill-after=10s 15s emulator/xenia_canary_linux.AppImage --appimage-extract-and-run --log_file=stdout --log_level=3 "$1" > "$2" 2>&1 &
             pid=$!
-            sleep 14
+            sleep 7
+            python3 - <<PY
+          import json, time
+          from pathlib import Path
+          from PIL import ImageGrab
+
+          samples = []
+          for sample_index in range(3):
+              if sample_index:
+                  time.sleep(2)
+              frame = ImageGrab.grab()
+              if frame.size != (1280, 720):
+                  raise SystemExit(f"unexpected Xvfb screenshot size: {frame.size}")
+              viewport = frame.crop((0, 26, frame.width, frame.height)).convert("RGB")
+              histogram = viewport.convert("L").histogram()
+              ratio = sum(histogram[9:]) / (viewport.width * viewport.height)
+              samples.append((ratio, sample_index, frame))
+          best_ratio, best_index, best_frame = max(samples, key=lambda item: item[0])
+          best_frame.save("build-xenia-inline/xenia-primary-start.png")
+          report = {
+              "sample_times_seconds_after_launch": [7, 9, 11],
+              "nonblack_viewport_ratios": [round(item[0], 8) for item in samples],
+              "selected_sample_index": best_index,
+              "selected_nonblack_viewport_ratio": round(best_ratio, 8),
+              "interpretation": "Non-black client viewport is diagnostic only; it is not proof of correct gameplay rendering."
+          }
+          Path("build-xenia-inline/xenia-capture-samples.json").write_text(
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
+          )
+          print(f"XENIA_SCREENSHOT_PASS: 1280x720; selected_sample={best_index}; viewport_nonblack={best_ratio:.4%}")
+          PY
+            sleep 3
             kill -0 "$pid"
-            printf "XENIA_PROCESS_ALIVE_AT_14S\n" > "$3"
+            printf "XENIA_PROCESS_ALIVE_AT_14S\\n" > "$3"
             set +e
             wait "$pid"
             child_status=$?
             set -e
-            printf "XENIA_TIMEOUT_CHILD_STATUS=%s\n" "$child_status" >> "$3"
+            printf "XENIA_TIMEOUT_CHILD_STATUS=%s\\n" "$child_status" >> "$3"
             exit "$child_status"
           ' bash build-xbox360/StrongholdHD.xex "$HOST_LOG" "$SURVIVAL_MARKER"
           status=$?
@@ -777,6 +866,26 @@ jobs:
             exit 1
           fi
           echo "XENIA_INLINE_PRIMARY_BOOT_SURVIVAL_PASS: 14s (exit=$status)"
+      - name: Upload Xenia visual smoke capture (no XEX or raw game assets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-Xenia-visual-smoke-${{ github.sha }}
+          path: |
+            build-xenia-inline/xenia-primary-start.png
+            build-xenia-inline/xenia-capture-samples.json
+            build-xenia-inline/xenia-host.log
+            build-xenia-inline/primary-xex.sha256
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Remove owner-authorized GameData from runner workspace
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          rm -f GameData
+          rm -rf hd-extract build-xbox360/GameData build-xbox360/hd-source-media-audit.json
+          echo "OWNER_AUTHORIZED_GAMEDATA_CLEANUP=COMPLETE"
       - name: Compile experimental four-function startup slice with Xenon XSDK (not a release build)
         shell: bash
         run: |
@@ -1010,68 +1119,82 @@ jobs:
           retention-days: 30
 
   spot-check:
-    if: ${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
-    needs: [smoke]
-    name: "GATE-B SPOT-CHECK — private real MAP + full GM1 table"
+    needs: [smoke, source-policy]
+    name: "GATE-B — owner-authorized HD archive: real MAP + complete GM1 table"
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - name: Checkout parser sources
+      - name: Checkout pinned HD source volumes and parser sources
         uses: actions/checkout@v4
         with:
           filter: blob:none
           sparse-checkout: |
-            SOURCE_LOCK.json
-            tools/release/verify_source_lock.py
+            ARHIVE/README.md
+            ARHIVE_LOCK.json
+            ARHIVE/Stronghold?HD.part*.rar
+            tools/research/verify_archive_lock.py
+            tools/research/map_corpus_probe.c
+            tools/research/map_section_stats.c
+            tools/research/map_section_stats.h
             xbox360
           sparse-checkout-cone-mode: false
-      - name: Checkout private, commit-pinned asset source
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
-          ref: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          token: ${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
-          path: private-assets
-      - name: Verify private source commit and SHA-256 manifest
-        shell: bash
-        env:
-          EXPECTED_COMMIT: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          EXPECTED_MANIFEST_SHA256: ${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
-        run: |
-          set -euo pipefail
-          test -n "$EXPECTED_COMMIT" && test -n "$EXPECTED_MANIFEST_SHA256"
-          test "$(git -C private-assets rev-parse HEAD)" = "$EXPECTED_COMMIT"
-          test "$(sha256sum private-assets/SHA256SUMS.txt | cut -d' ' -f1)" = "$EXPECTED_MANIFEST_SHA256"
-          (cd private-assets && sha256sum -c SHA256SUMS.txt)
-          test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["status"])')" = "verified"
-          test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["commit"])')" = "$EXPECTED_COMMIT"
-          test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["manifest_sha256"])')" = "$EXPECTED_MANIFEST_SHA256"
-          test -s private-assets/data/gm/tile_land8.gm1
-          test -s private-assets/data/maps/spot-check.map
-          mkdir -p format-inputs
-          cp private-assets/data/gm/tile_land8.gm1 format-inputs/tile_land8.gm1
-          cp private-assets/data/maps/spot-check.map format-inputs/spot-check.map
-      - name: Compile and run single format spot-check
+      - name: Verify source-volume identities and RAR integrity
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p report
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+          if ! command -v 7z >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y p7zip-full
+          fi
+          7z t "ARHIVE/Stronghold HD.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/stronghold-hd-rar-test.log"
+      - name: Extract only original GM1 and MAP inputs to ephemeral storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stronghold-hd" format-inputs report
+          7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/stronghold-hd" -y -bb1 -r "*.gm1" 2>&1 | tee "$RUNNER_TEMP/stronghold-hd-gm1-extract.log"
+          7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/stronghold-hd" -y -bb1 -r "*.map" 2>&1 | tee "$RUNNER_TEMP/stronghold-hd-map-extract.log"
+          gm_count="$(find "$RUNNER_TEMP/stronghold-hd" -type f -iname '*.gm1' | wc -l)"
+          map_count="$(find "$RUNNER_TEMP/stronghold-hd" -type f -iname '*.map' | wc -l)"
+          test "$gm_count" -eq 180
+          printf "HD_ARCHIVE_EXTRACT_COUNTS gm1=%s maps=%s\\n" "$gm_count" "$map_count"
+          test "$gm_count" -eq 180
+          test "$map_count" -eq 104
+          gm1_matches="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/gm/tile_land8.gm1' | wc -l)"
+          map_matches="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/maps/mission0.map' | wc -l)"
+          test "$gm1_matches" -eq 1
+          test "$map_matches" -eq 1
+          gm1_source="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/gm/tile_land8.gm1' -print -quit)"
+          map_source="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/maps/mission0.map' -print -quit)"
+          test -n "$gm1_source" && test -s "$gm1_source"
+          test -n "$map_source" && test -s "$map_source"
+          cp "$gm1_source" format-inputs/tile_land8.gm1
+          cp "$map_source" format-inputs/mission0.map
+          printf '%s  %s\n' "b7a702935eb30954859b3b3a28cfe8dd1d6bd1ceec96ed73feefdaccd2b450a7" format-inputs/tile_land8.gm1 | sha256sum --check -
+          printf '%s  %s\n' "ab7fe991204080f7c24dd6188fe8f59f08e7f208e458ef0c84902c65c62674d4" format-inputs/mission0.map | sha256sum --check -
+          {
+            printf 'HD_GM1_FILES=%s\nHD_MAP_FILES=%s\n' "$gm_count" "$map_count"
+            sha256sum format-inputs/tile_land8.gm1 format-inputs/mission0.map
+          } > report/source-inputs.sha256
+      - name: Compile and run real-source GM1 and MAP acceptance checks
+        shell: bash
+        run: |
+          set -euo pipefail
           gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/gm1_decode.c xbox360/tgx_decode.c \
             xbox360/tools/inspect_gm1.c -o /tmp/inspect_gm1
-          gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
+          cc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 -Itools/research \
+            tools/research/map_corpus_probe.c tools/research/map_section_stats.c \
             xbox360/map_directory.c xbox360/map_tiles.c \
-            xbox360/gm1_decode.c xbox360/tgx_decode.c \
-            xbox360/third_party/zlib_blast/blast.c \
-            xbox360/tools/inspect_stronghold_maps.c -o /tmp/inspect_maps
+            xbox360/third_party/zlib_blast/blast.c -o /tmp/map_corpus_probe
           /tmp/inspect_gm1 format-inputs/tile_land8.gm1 > report/gm1.csv
-          /tmp/inspect_maps --tileset format-inputs/tile_land8.gm1 \
-            format-inputs/spot-check.map > report/map.txt
+          /tmp/map_corpus_probe format-inputs/mission0.map > report/map.json
           python3 - <<'PY'
+          import json
           from pathlib import Path
-          import re
           gm = Path("report/gm1.csv").read_text().splitlines()
-          mp = Path("report/map.txt").read_text().splitlines()
+          doc = json.loads(Path("report/map.json").read_text())
           def fields(line):
               return dict(x.split("=", 1) for x in line.split(",")[1:] if "=" in x)
           head = fields(next(x for x in gm if x.startswith("GM1_REPORT_V1,")))
@@ -1088,23 +1211,27 @@ jobs:
           assert summary["bytes_after_512_max"] == "236"
           assert summary["tile_overlay_rle_candidates"] == "512"
           assert summary["tile_overlay_rle_decodes"] == "512"
-          assert any(x.startswith("  typed layers: 7/7 present") for x in mp), mp[-20:]
-          assert any("section 1036 u16 distribution:" in x for x in mp)
-          assert any("section 1037 u8 distribution:" in x for x in mp)
-          assert any(x.startswith("  section 1001: PASS 80400 entries,") and "unpacked=160800 width=2" in x for x in mp)
-          assert any(x.startswith("  candidate section 1036: PASS 80400 entries,") and "unpacked=160800 width=2" in x for x in mp)
-          assert any(x.startswith("  candidate section 1037: PASS 80400 entries,") and "unpacked=80400 width=1" in x for x in mp)
-          assert any(x.startswith("MAP_GEOMETRY_AUDIT_V1,tiles=80400,") for x in mp)
-          print("PASS: single original MAP (7 typed layers; 1036/1037 sizes; 80,400 tile geometry)")
-          print("PASS: original GM1 (512 TYPE_TILE records; exact 366,384-byte layout; 512/512 overlay RLE decode)")
+          expected_widths = {"1001": 2, "1002": 2, "1003": 4, "1036": 2, "1037": 1}
+          for sid, width in expected_widths.items():
+              item = doc["sections"].get(sid, {})
+              stats = item.get("stats") or {}
+              assert item.get("present") and item.get("decode_ok") and item.get("crc_ok"), (sid, item)
+              assert item.get("decoded_bytes") == 80400 * width, (sid, item)
+              assert stats.get("element_width") == width, (sid, stats)
+              assert stats.get("element_count") == 80400, (sid, stats)
+          print("PASS: original HD mission0.map (five typed sections; decode + CRC)")
+          print("PASS: original HD tile_land8.gm1 (512 TYPE_TILE records; 512/512 overlay RLE decode)")
           PY
-
-      - name: Upload spot-check logs
+      - name: Upload metadata-only real-source audit (no game assets)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: StrongholdHD-spot-check-${{ github.sha }}
-          path: report/
+          name: StrongholdHD-real-source-spot-check-${{ github.sha }}
+          path: |
+            report/
+            ${{ runner.temp }}/stronghold-hd-rar-test.log
+            ${{ runner.temp }}/stronghold-hd-gm1-extract.log
+            ${{ runner.temp }}/stronghold-hd-map-extract.log
           if-no-files-found: warn
           retention-days: 7
 

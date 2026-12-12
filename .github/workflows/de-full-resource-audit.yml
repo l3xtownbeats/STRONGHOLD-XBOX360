@@ -1,4 +1,5 @@
 name: Stronghold DE full resource archive audit
+# Includes script identity and TextAsset inventory for map/mission discovery.
 on:
   push:
     branches: [main]
@@ -28,6 +29,8 @@ on:
     paths:
       - "tools/bake/de_sprite_gm1_candidate_to_shbe.py"
       - "tools/tests/test_de_sprite_gm1_candidate_to_shbe.py"
+      - "tools/research/audit_de_unity_assets.py"
+      - "tools/tests/test_audit_de_unity_assets.py"
       - ".github/workflows/de-full-resource-audit.yml"
   workflow_dispatch:
 permissions:
@@ -47,6 +50,7 @@ jobs:
             ARHIVE/Resources.rar
             ARHIVE/Stronghold HD.part*.rar
             tools/research/audit_de_unity_assets.py
+            tools/tests/test_audit_de_unity_assets.py
             tools/research/compare_de_sprites_hd_gm1.py
             tools/research/compare_de_sprites_to_hd_gm1.py
             tools/research/merge_gm1_component_probe.py
@@ -75,6 +79,8 @@ jobs:
           python3 -c "import numpy, PIL, UnityPy; print('numpy', numpy.__version__, 'Pillow', PIL.__version__, 'UnityPy', getattr(UnityPy, '__version__', 'unknown'))" numpy
           7z
           python3 -c "import UnityPy; print('UnityPy', getattr(UnityPy, '__version__', 'unknown'))"
+      - name: Test DE Unity gameplay-object inventory
+        run: python3 tools/tests/test_audit_de_unity_assets.py
       - name: Test DE Sprite/GM1 candidate classifier
         run: python3 tools/tests/test_de_sprite_gm1_candidates.py
       - name: Test HD GM1 pixel comparison helpers

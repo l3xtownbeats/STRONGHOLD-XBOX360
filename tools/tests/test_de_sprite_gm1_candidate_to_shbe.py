@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import struct
 import zlib
 from pathlib import Path
 
@@ -31,9 +32,16 @@ def make_manifest_rows():
 def test_shbe_encode_and_crc():
     raw = bytes([1, 2, 3, 255]) * (module.PAGE_SIZE * module.PAGE_SIZE)
     encoded = module.encode_shbe(raw, module.PAGE_SIZE, module.PAGE_SIZE)
-    assert encoded[:4] == b"SHBE"
-    assert int.from_bytes(encoded[8:12], "big") == module.PAGE_SIZE * module.PAGE_SIZE
-    assert zlib.crc32(encoded[16:]) & 0xFFFFFFFF == int.from_bytes(encoded[12:16], "big")
+    magic, version, kind, pixels, crc = module.SHBE_HEADER.unpack_from(encoded, 0)
+    width, height = module.SHBE_PREFIX.unpack_from(encoded, 16)
+    assert (magic, version, kind) == (b"SHBE", 1, module.SHBE_KIND_RGBA8)
+    assert (pixels, width, height) == (
+        module.PAGE_SIZE * module.PAGE_SIZE,
+        module.PAGE_SIZE,
+        module.PAGE_SIZE,
+    )
+    assert encoded[24:] == raw  # byte-exact RGBA order and alpha preservation
+    assert zlib.crc32(encoded[16:]) & 0xFFFFFFFF == crc
     assert len(encoded) == 16 + 8 + module.PAGE_SIZE * module.PAGE_SIZE * 4
 
 
