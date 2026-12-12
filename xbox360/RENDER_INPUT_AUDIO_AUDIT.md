@@ -59,6 +59,20 @@ present in `xbox360/main.c` or the current CMake target. Audio is **not implemen
 The Windows executable's Miles Sound System dependency has not been ported. FMV/Bink
 audio is also absent.
 
+### Isolated SDL-xenon qualification path
+
+The optional K5 target (`STRONGHOLD_BUILD_K5_AUDIO=ON`) is a separate audio qualification XEX.
+It builds the pinned SDL-xenon SDL 3.4.10 branch as a static library and sends a short stereo
+PCM tone through SDL's XSDK audio driver. The probe records `xsdk_audio_stats` (frames played,
+silent/late frames and queue timing) to the XSDK title log. Its purpose is to validate the native
+Xenon audio feeder and thread placement before any Miles HLE is allowed to enable sound.
+
+K5 is not linked into `StrongholdHD.xex`, does not play Stronghold sounds, and does not replace
+the original Miles sample/stream implementation. `AIL_waveOutOpen` remains in explicit
+no-audio mode until the original sample, stream refill, handle lifetime and Bink/Miles call paths
+are implemented and covered. A K5 XEX2 build is CI evidence only; audible output and long-running
+underrun tests still require a physical Freeboot/RGH/JTAG console.
+
 ## Build system and exact toolchain
 
 The repository uses CMake + Ninja, not a project Makefile:

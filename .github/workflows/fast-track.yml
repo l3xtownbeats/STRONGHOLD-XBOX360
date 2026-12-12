@@ -68,6 +68,7 @@ concurrency:
 
 env:
   XSDK_REV: 9e6de98f6b5d737bce0fecd2864edae94bdd2637
+  SDL_XENON_REV: adb87a744ae056f1849718770cf198fa6c4899f9
   XSDK_PREFIX: ${{ github.workspace }}/.cache/xsdk-gcc
   CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
   CCACHE_BASEDIR: ${{ github.workspace }}
@@ -259,6 +260,7 @@ jobs:
           python3 tools/tests/test_pcrecomp_internal_jump_table_block_recovery.py
           python3 tools/tests/test_stronghold_hd_crt_seed_manifest.py
           python3 tools/tests/test_workflow_policy.py
+          python3 tools/tests/test_sdl_xenon_audio_probe.py
           python3 tools/tests/test_verify_archive_lock.py
           python3 tools/tests/test_package_gm1_runtime.py
           cc -std=c17 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
@@ -677,6 +679,61 @@ jobs:
           test -s "$HOME/xsdk/tools/elf2xex.py"
           grep -q 'tools/elf2xex.py' "$HOME/xsdk/cmake/xsdk.cmake"
           sha256sum "$HOME/xsdk/tools/elf2xex.py" | tee build/logs/elf2xex-tool.sha256
+
+      - name: Build pinned SDL-xenon and isolated K5 audio qualification XEX
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDL_SOURCE="$RUNNER_TEMP/SDL-xenon"
+          SDL_BUILD="$SDL_SOURCE/build-xsdk"
+          SDL_PREFIX="$RUNNER_TEMP/SDL-xenon-install"
+          git init "$SDL_SOURCE"
+          git -C "$SDL_SOURCE" remote add origin https://github.com/xenosworks/SDL-xenon.git
+          git -C "$SDL_SOURCE" fetch --depth 1 origin "$SDL_XENON_REV"
+          git -C "$SDL_SOURCE" checkout --detach FETCH_HEAD
+          test "$(git -C "$SDL_SOURCE" rev-parse HEAD)" = "$SDL_XENON_REV"
+          grep -Fq '#define SDL_HINT_AUDIO_XSDK_HARDWARE_THREAD "SDL_AUDIO_XSDK_HARDWARE_THREAD"' \
+            "$SDL_SOURCE/include/SDL3/SDL_hints.h"
+          grep -Fq 'set(SDL_AUDIO_DRIVER_XSDK 1)' "$SDL_SOURCE/CMakeLists.txt"
+          cmake -S "$SDL_SOURCE" -B "$SDL_BUILD" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$SDL_PREFIX" \
+            -DSDL_SHARED=OFF -DSDL_STATIC=ON \
+            -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+            -DSDL_INSTALL=ON -DSDL_AUDIO=ON -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF -DSDL_VIDEO=OFF
+          cmake --build "$SDL_BUILD" --target SDL3-static --parallel "$(nproc)"
+          cmake --install "$SDL_BUILD"
+          SDL3_CONFIG="$(find "$SDL_PREFIX" -type f -name SDL3Config.cmake -print -quit)"
+          test -n "$SDL3_CONFIG"
+          SDL3_DIR="$(dirname "$SDL3_CONFIG")"
+          cmake -S xbox360 -B build-xbox360-k5 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk-c-only.cmake" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DXSDK_TOOLCHAIN="$XSDK_PREFIX" \
+            -DSDL3_DIR="$SDL3_DIR" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSTRONGHOLD_BUILD_K5_AUDIO=ON
+          cmake --build build-xbox360-k5 --target StrongholdK5 --parallel "$(nproc)" \
+            2>&1 | tee build/logs/k5-sdl-audio-xex2-build.log
+          mkdir -p build-xbox360-k5/xex-inspection
+          python3 tools/release/inspect_xex2.py \
+            build-xbox360-k5/StrongholdK5.xex "$HOME/xsdk/imports/imports.txt" \
+            --title-id-cmake xbox360/title-id.cmake \
+            --output build-xbox360-k5/xex-inspection/StrongholdK5.imports-sections.json \
+            | tee build/logs/k5-sdl-audio-xex2-inspection.log
+          python3 - <<'PY' | tee build/logs/k5-sdl-audio-xex2-hash.log
+          from pathlib import Path
+          import hashlib
+          p = Path("build-xbox360-k5/StrongholdK5.xex")
+          data = p.read_bytes()
+          if data[:4] != b"XEX2":
+              raise SystemExit("K5_AUDIO_XEX2_INVALID")
+          print(f"K5 SDL audio qualification XEX2: {len(data)} bytes SHA256={hashlib.sha256(data).hexdigest()}")
+          PY
+          echo "K5_SDL_XENON_XEX2_BUILD_PASS"
 
       - name: Restore project object cache
         id: project-ccache
