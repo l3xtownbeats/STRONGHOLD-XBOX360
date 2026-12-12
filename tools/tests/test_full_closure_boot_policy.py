@@ -116,7 +116,7 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=41 zero_todo=41" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=42 zero_todo=42" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -244,6 +244,7 @@ callback_5515d0_spec = runtime_root_spec("0x005515D0")
 callback_5515c0_spec = runtime_root_spec("0x005515C0")
 callback_5515b0_spec = runtime_root_spec("0x005515B0")
 callback_5515a0_spec = runtime_root_spec("0x005515A0")
+callback_551590_spec = runtime_root_spec("0x00551590")
 assert '"host_va": 0x00538259' in callback_5515e0_spec
 assert '"site_va": 0x005382D7' in callback_5515e0_spec
 assert '"pointer_load_site_va": 0x005382D1' in callback_5515e0_spec
@@ -269,6 +270,13 @@ assert '"site_va": 0x005382D7' in callback_5515a0_spec
 assert '"pointer_load_site_va": 0x005382D1' in callback_5515a0_spec
 assert '"pointer_load_bytes": "e8316b0000"' in callback_5515a0_spec
 assert '"pointer_load_operand": "0x53ee07"' in callback_5515a0_spec
+assert '"host_va": 0x00538259' in callback_551590_spec
+assert '"site_va": 0x005382D7' in callback_551590_spec
+assert '"pointer_load_site_va": 0x005382D1' in callback_551590_spec
+assert '"pointer_load_bytes": "e8316b0000"' in callback_551590_spec
+assert '"bytes": "b980fba000e906aff0ff"' in callback_551590_spec
+assert '"resolver_trace_ordinal": 283853' in callback_551590_spec
+assert '"dispatch_trace_ordinal": 283857' in callback_551590_spec
 assert '"host_va": 0x00538259' in callback_5515f0_spec
 assert '"site_va": 0x005382D7' in callback_5515f0_spec
 assert '"pointer_load_site_va": 0x005382D1' in callback_5515f0_spec
@@ -390,7 +398,7 @@ assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
 assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=41 zero_todo=41" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=42 zero_todo=42" in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
