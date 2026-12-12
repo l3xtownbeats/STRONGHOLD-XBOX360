@@ -188,6 +188,31 @@ static void test_center_camera_is_dispatched_to_real_host(void)
     assert(d.unsupported_actions == STRONGHOLD_ACTION_CENTER_CAMERA);
 }
 
+static void test_group_select_and_assign_reach_squad_host(void)
+{
+    StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
+    StrongholdPadCommandOutput out; memset(&out, 0, sizeof(out));
+    out.context = STRONGHOLD_PAD_CONTEXT_IDLE;
+    out.selected_group = 3u;
+    out.actions = STRONGHOLD_ACTION_GROUP_SELECT |
+        STRONGHOLD_ACTION_GROUP_ASSIGN;
+    FakeHost f; memset(&f, 0, sizeof(f));
+    StrongholdNativeGameplayHost h = full_host(&f);
+    StrongholdNativeGameplayDispatch d;
+
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_OK);
+    assert(f.squad_calls == 1u);
+    assert(f.last_squad == out.actions);
+    assert(d.delivered_actions == out.actions);
+    assert(d.unsupported_actions == 0u && d.failed_actions == 0u);
+
+    h.squad_actions = NULL;
+    assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
+        STRONGHOLD_NATIVE_BRIDGE_PARTIAL);
+    assert(d.unsupported_actions == out.actions);
+}
+
 static void test_zoom_intents_are_acknowledged_by_camera_host(void)
 {
     StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
@@ -213,6 +238,7 @@ int main(void)
     test_unrouted_context_and_unknown_bits_are_reported();
     test_zoom_intents_are_acknowledged_by_camera_host();
     test_center_camera_is_dispatched_to_real_host();
+    test_group_select_and_assign_reach_squad_host();
     puts("PASS: native gameplay bridge routes only to supplied host callbacks");
     return 0;
 }
