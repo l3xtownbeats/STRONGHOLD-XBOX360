@@ -172,14 +172,14 @@ jobs:
         run: |
           set -euo pipefail
           PACKAGE="dist/Stronghold360_Aurora"
-          mkdir -p "$PACKAGE/data"
+          mkdir -p "$PACKAGE/GameData"
           install -m 0644 build-xbox360/StrongholdHD.xex "$PACKAGE/StrongholdHD.xex"
           cat > "$PACKAGE/INSTALL_RU.txt" <<'EOF'
           STRONGHOLD XBOX 360 — DEV BUILD
           Установка для Freeboot / RGH / JTAG:
           1. Скопируйте папку Stronghold360_Aurora в Hdd1:\Games\
-          2. Добавьте оригинальные игровые ресурсы Stronghold 1 в папку data.
-          3. Сохраните структуру каталогов оригинальной папки data: gm, gfx, gfx8, fx, maps, help.
+          2. Добавьте оригинальные игровые ресурсы Stronghold HD 1.11 в папку GameData.
+          3. Сохраните структуру каталогов оригинальной папки GameData: gm, gfx, gfx8, maps, help.
           4. В Aurora добавьте папку в путь сканирования или запустите StrongholdHD.xex вручную.
 
           ВАЖНО:
@@ -190,7 +190,7 @@ jobs:
           Для запуска нужны собственные легально полученные игровые ресурсы.
           GOD не используется: обычная папка XEX удобнее для разработки.
           EOF
-          cat > "$PACKAGE/data/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt" <<'EOF'
+          cat > "$PACKAGE/GameData/PUT_ORIGINAL_STRONGHOLD_DATA_HERE.txt" <<'EOF'
           Place the original Stronghold 1 data directory contents here.
           Required top-level files: stronghold.mlb, sh.tex
           Expected directories: gm, gfx, gfx8, fx, maps, help
