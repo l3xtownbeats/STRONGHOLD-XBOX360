@@ -128,7 +128,7 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=44 zero_todo=44" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=45 zero_todo=45" in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -148,7 +148,7 @@ assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
 assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660," in closure_lift
 assert "0x00551610," in closure_lift
-assert "0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0, 0x00551580, 0x0045B560," in closure_lift
+assert "0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0, 0x00551580, 0x00551570, 0x0045B560," in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -258,6 +258,15 @@ callback_5515b0_spec = runtime_root_spec("0x005515B0")
 callback_5515a0_spec = runtime_root_spec("0x005515A0")
 callback_551580_spec = runtime_root_spec("0x00551580")
 assert "0x00551580:" in runtime_root_specs
+assert "0x00551570:" in runtime_root_specs
+callback_551570_spec = runtime_root_spec("0x00551570")
+assert '"bytes": "b97862c600e926aff0ff"' in callback_551570_spec
+assert '"site_va": 0x00551575' in callback_551570_spec
+assert '"target_va": 0x0045C4A0' in callback_551570_spec
+assert '"resolver_trace_ordinal": 283840' in callback_551570_spec
+assert '"resolver_eax_after": 0x00551570' in callback_551570_spec
+assert '"dispatch_trace_ordinal": 283847' in callback_551570_spec
+assert '"dispatch_eip_after": 0x00551570' in callback_551570_spec
 assert '"bytes": "b990cf2901e9d69ff0ff"' in callback_551580_spec
 assert '"target_va": 0x0045B560' in callback_551580_spec
 assert '"mnemonic": "jmp"' in callback_551580_spec
