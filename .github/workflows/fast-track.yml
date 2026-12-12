@@ -750,9 +750,20 @@ jobs:
             exit "$extract_status"
           fi
           echo "HD_ARCHIVE_EXTRACT_STATUS=$extract_status (RAR test passed; required payloads remain hash-audited)"
-          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
-          test "${#app_dirs[@]}" -ge 1
-          app="${app_dirs[0]}"
+          mapfile -t mlb_files < <(find hd-extract -type f -iname 'stronghold.mlb' -print)
+          app=""
+          for mlb in "${mlb_files[@]}"; do
+            candidate="${mlb%/*}"
+            if [[ -s "$candidate/sh.tex" && -d "$candidate/gm" && -d "$candidate/gfx" && -d "$candidate/gfx8" && -d "$candidate/maps" && -d "$candidate/help" ]]; then
+              if [[ -n "$app" ]]; then
+                echo "HD_GAMEDATA_ROOT_AMBIGUOUS first=$app second=$candidate"
+                exit 1
+              fi
+              app="$candidate"
+            fi
+          done
+          test -n "$app"
+          echo "HD_GAMEDATA_ROOT=$app files=$(find "$app" -type f | wc -l)"
           title_root="${PWD}/build-xbox360/asset-connected"
           mkdir -p "$title_root/GameData"
           cp -a "${app}/." "$title_root/GameData/"
