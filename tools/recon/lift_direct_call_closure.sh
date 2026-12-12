@@ -1388,6 +1388,7 @@ runtime_dispatch_root_specs = {
             "host_va": 0x00551580,
             "site_va": 0x00551585,
             "bytes": "e9d69ff0ff",
+            "mnemonic": "jmp",
             "target_va": 0x0045B560,
         },
         "dynamic_trace_evidence": {
