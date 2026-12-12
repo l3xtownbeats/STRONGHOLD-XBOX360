@@ -27,7 +27,9 @@
 #include "camera.h"
 #include "display_fit.h"
 #include "crash_handler.h"
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE) || defined(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS)
 #include "frame_profile.h"
+#endif
 #include "gamepad_state.h"
 #include "pad_commands.h"
 #include "gamepad_win32_adapter.h"
@@ -2549,6 +2551,174 @@ static uint64_t runtime_time_us(void)
     return now_us;
 }
 
+#if defined(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS) && !defined(STRONGHOLD_XENIA_PROFILE)
+enum {
+    STRONGHOLD_GPU_PROFILE_FRAMES = 16u,
+    STRONGHOLD_GPU_PROFILE_SLOT_WORDS = 4u,
+    STRONGHOLD_GPU_PROFILE_PENDING = 2u,
+    STRONGHOLD_GPU_PROFILE_UNWRITTEN = UINT32_MAX
+};
+
+typedef struct {
+    volatile uint32_t *clock_words;
+    uint32_t submitted;
+    uint32_t read;
+    uint64_t window_gpu_us;
+    uint32_t window_gpu_max_us;
+    uint32_t window_samples;
+    uint32_t dropped_frames;
+    bool frame_active;
+} StrongholdGpuFrameProfiler;
+
+static volatile uint32_t *runtime_gpu_frame_clock_slot(
+    StrongholdGpuFrameProfiler *profiler,
+    uint32_t sequence,
+    uint32_t end)
+{
+    const uint32_t slot = ((sequence % STRONGHOLD_GPU_PROFILE_FRAMES) * 2u + end) *
+        STRONGHOLD_GPU_PROFILE_SLOT_WORDS;
+    return &profiler->clock_words[slot];
+}
+
+static bool runtime_gpu_frame_clock_written(volatile const uint32_t *slot)
+{
+    return stronghold_frame_clock_sample_complete(
+        slot, STRONGHOLD_GPU_PROFILE_UNWRITTEN);
+}
+
+static void runtime_gpu_frame_profile_open(StrongholdGpuFrameProfiler *profiler)
+{
+    if (profiler == NULL)
+        return;
+    memset(profiler, 0, sizeof(*profiler));
+    profiler->clock_words = xsdk_gpu_alloc(
+        STRONGHOLD_GPU_PROFILE_FRAMES * 2u *
+        STRONGHOLD_GPU_PROFILE_SLOT_WORDS * sizeof(uint32_t));
+    if (profiler->clock_words == NULL) {
+        xsdk_log_write("PERF_GPU_TIMESTAMP=DISABLED reason=xsdk_gpu_alloc_failed");
+        return;
+    }
+    const uint32_t words = STRONGHOLD_GPU_PROFILE_FRAMES * 2u *
+        STRONGHOLD_GPU_PROFILE_SLOT_WORDS;
+    for (uint32_t i = 0u; i < words; ++i)
+        profiler->clock_words[i] = STRONGHOLD_GPU_PROFILE_UNWRITTEN;
+    __asm__ volatile("sync" ::: "memory");
+    xsdk_log_write(
+        "PERF_GPU_TIMESTAMP=READY slots=%u pending=%u clock_hz=498750000",
+        STRONGHOLD_GPU_PROFILE_FRAMES,
+        STRONGHOLD_GPU_PROFILE_PENDING);
+}
+
+static void runtime_gpu_frame_profile_begin(StrongholdGpuFrameProfiler *profiler)
+{
+    if (profiler == NULL || profiler->clock_words == NULL || profiler->frame_active)
+        return;
+    if (profiler->submitted - profiler->read >=
+        STRONGHOLD_GPU_PROFILE_FRAMES - STRONGHOLD_GPU_PROFILE_PENDING) {
+        if (profiler->dropped_frames != UINT32_MAX)
+            ++profiler->dropped_frames;
+        return;
+    }
+
+    volatile uint32_t *const begin =
+        runtime_gpu_frame_clock_slot(profiler, profiler->submitted, 0u);
+    volatile uint32_t *const end =
+        runtime_gpu_frame_clock_slot(profiler, profiler->submitted, 1u);
+    for (uint32_t i = 0u; i < STRONGHOLD_GPU_PROFILE_SLOT_WORDS; ++i) {
+        begin[i] = STRONGHOLD_GPU_PROFILE_UNWRITTEN;
+        end[i] = STRONGHOLD_GPU_PROFILE_UNWRITTEN;
+    }
+    __asm__ volatile("sync" ::: "memory");
+    /* This diagnostic timestamp boundary waits for preceding work and perturbs
+     * overlap; it is deliberately compiled out of normal XEX builds. */
+    xsdk_gpu_write_clock(xsdk_gpu_address(begin), true);
+    profiler->frame_active = true;
+}
+
+static void runtime_gpu_frame_profile_end(StrongholdGpuFrameProfiler *profiler)
+{
+    if (profiler == NULL || profiler->clock_words == NULL || !profiler->frame_active)
+        return;
+    volatile uint32_t *const end =
+        runtime_gpu_frame_clock_slot(profiler, profiler->submitted, 1u);
+    xsdk_gpu_write_clock(xsdk_gpu_address(end), true);
+    ++profiler->submitted;
+    profiler->frame_active = false;
+}
+
+static void runtime_gpu_frame_profile_collect(StrongholdGpuFrameProfiler *profiler)
+{
+    if (profiler == NULL || profiler->clock_words == NULL)
+        return;
+    while (profiler->read + STRONGHOLD_GPU_PROFILE_PENDING < profiler->submitted) {
+        volatile const uint32_t *const begin =
+            runtime_gpu_frame_clock_slot(profiler, profiler->read, 0u);
+        volatile const uint32_t *const end =
+            runtime_gpu_frame_clock_slot(profiler, profiler->read, 1u);
+        if (!runtime_gpu_frame_clock_written(begin) ||
+            !runtime_gpu_frame_clock_written(end))
+            break;
+        __asm__ volatile("sync" ::: "memory");
+        const uint64_t begin_ticks = xsdk_gpu_clock_value(begin);
+        const uint64_t end_ticks = xsdk_gpu_clock_value(end);
+        if (end_ticks >= begin_ticks) {
+            const uint64_t elapsed_us =
+                stronghold_frame_ticks_to_us(end_ticks - begin_ticks);
+            if (UINT64_MAX - profiler->window_gpu_us < elapsed_us)
+                profiler->window_gpu_us = UINT64_MAX;
+            else
+                profiler->window_gpu_us += elapsed_us;
+            const uint32_t sample_us = elapsed_us > UINT32_MAX
+                ? UINT32_MAX : (uint32_t)elapsed_us;
+            if (sample_us > profiler->window_gpu_max_us)
+                profiler->window_gpu_max_us = sample_us;
+            if (profiler->window_samples != UINT32_MAX)
+                ++profiler->window_samples;
+        }
+        ++profiler->read;
+    }
+}
+
+static void runtime_gpu_frame_profile_window(
+    StrongholdGpuFrameProfiler *profiler,
+    uint32_t *samples,
+    uint32_t *average_us,
+    uint32_t *max_us,
+    uint32_t *dropped_frames)
+{
+    if (samples != NULL)
+        *samples = profiler != NULL ? profiler->window_samples : 0u;
+    if (average_us != NULL) {
+        const uint64_t average = profiler != NULL && profiler->window_samples != 0u
+            ? profiler->window_gpu_us / profiler->window_samples : 0u;
+        *average_us = average > UINT32_MAX ? UINT32_MAX : (uint32_t)average;
+    }
+    if (max_us != NULL)
+        *max_us = profiler != NULL ? profiler->window_gpu_max_us : 0u;
+    if (dropped_frames != NULL)
+        *dropped_frames = profiler != NULL ? profiler->dropped_frames : 0u;
+    if (profiler != NULL) {
+        profiler->window_gpu_us = 0u;
+        profiler->window_gpu_max_us = 0u;
+        profiler->window_samples = 0u;
+        profiler->dropped_frames = 0u;
+    }
+}
+
+static void runtime_gpu_frame_profile_close(
+    StrongholdGpuFrameProfiler *profiler,
+    bool gpu_idle)
+{
+    if (profiler == NULL || profiler->clock_words == NULL)
+        return;
+    if (gpu_idle)
+        xsdk_gpu_free(profiler->clock_words);
+    /* If the final fence failed, leave GPU-visible storage allocated until
+     * title termination rather than free memory the command processor may use. */
+    profiler->clock_words = NULL;
+}
+#endif
+
 #if defined(STRONGHOLD_XENIA_PROFILE)
 /* Xenia's offscreen target has no vblank. Pace its diagnostic loop to the
  * console's 60 Hz target so the guest does not enqueue GPU work unboundedly. */
@@ -3767,8 +3937,20 @@ int main(void)
         (unsigned)height,
         active_image->loaded ? active_image->path : "(not found)");
 
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
     StrongholdFrameProfile frame_profile;
     stronghold_frame_profile_init(&frame_profile, runtime_time_us());
+    XsdkGpuStats previous_gpu_stats = {0};
+    xsdk_gpu_stats(&previous_gpu_stats);
+#if !defined(STRONGHOLD_XENIA_PROFILE)
+    XsdkPresentStats previous_present_stats = {0};
+    xsdk_present_stats(&previous_present_stats);
+#endif
+#endif
+#if defined(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS) && !defined(STRONGHOLD_XENIA_PROFILE)
+    StrongholdGpuFrameProfiler gpu_frame_profiler = {0};
+    runtime_gpu_frame_profile_open(&gpu_frame_profiler);
+#endif
     xsdk_log_write("XENIA_PROFILE_STAGE=FRAME_LOOP_READY");
     (void)runtime_memory_profile_sample("start");
     uint64_t last_memory_sample_us = runtime_time_us();
@@ -3835,6 +4017,9 @@ int main(void)
 #endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
         const uint64_t frame_start_us = runtime_time_us();
+#endif
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+        const uint64_t input_stage_start_us = runtime_time_us();
 #endif
         uint32_t clear = CLEAR_ARGB;
         INPUT_STATE input = { 0 };
@@ -4016,8 +4201,19 @@ int main(void)
 #endif
 
             if (toggle_terrain || toggle_map || show_startup) {
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+                const uint64_t asset_switch_wait_start_us = runtime_time_us();
+#endif
                 const NTSTATUS fence_status = xsdk_gpu_wait(
                     xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+                const uint64_t asset_switch_wait_end_us = runtime_time_us();
+                if (asset_switch_wait_end_us >= asset_switch_wait_start_us) {
+                    stronghold_frame_profile_stage_record(
+                        &frame_profile, STRONGHOLD_FRAME_STAGE_GPU_WAIT,
+                        asset_switch_wait_end_us - asset_switch_wait_start_us);
+                }
+#endif
                 if (NT_SUCCESS(fence_status)) {
                     if (toggle_terrain) {
                         show_baked_atlas = !show_baked_atlas;
@@ -4066,8 +4262,19 @@ int main(void)
 #if defined(STRONGHOLD_K2_DEMO_ONLY) || defined(STRONGHOLD_K3_MAP_ONLY) || defined(STRONGHOLD_DIAGNOSTIC_INPUT)
             if (show_baked_atlas && baked_atlas_page_count > 1u &&
                 (atlas_previous_pressed || atlas_next_pressed)) {
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+                const uint64_t page_wait_start_us = runtime_time_us();
+#endif
                 const NTSTATUS page_fence = xsdk_gpu_wait(
                     xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+                const uint64_t page_wait_end_us = runtime_time_us();
+                if (page_wait_end_us >= page_wait_start_us) {
+                    stronghold_frame_profile_stage_record(
+                        &frame_profile, STRONGHOLD_FRAME_STAGE_GPU_WAIT,
+                        page_wait_end_us - page_wait_start_us);
+                }
+#endif
                 if (!NT_SUCCESS(page_fence)) {
                     xsdk_log_write("GM1 atlas: page switch fence failed: 0x%08X",
                                    (unsigned)page_fence);
@@ -4153,6 +4360,16 @@ int main(void)
         }
 #endif
 
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+        const uint64_t input_stage_end_us = runtime_time_us();
+        if (input_stage_end_us >= input_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_INPUT,
+                input_stage_end_us - input_stage_start_us);
+        }
+        const uint64_t prepare_stage_start_us = input_stage_end_us;
+#endif
+
         if (!running)
             break;
 
@@ -4169,6 +4386,15 @@ int main(void)
         }
 #endif
 
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+        const uint64_t prepare_stage_end_us = runtime_time_us();
+        if (prepare_stage_end_us >= prepare_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_PREPARE,
+                prepare_stage_end_us - prepare_stage_start_us);
+        }
+        const uint64_t present_begin_start_us = prepare_stage_end_us;
+#endif
         uint32_t address = 0;
 #if defined(STRONGHOLD_XENIA_PROFILE)
         status = stronghold_xenia_present_begin(
@@ -4190,6 +4416,14 @@ int main(void)
         }
 #endif
 
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+        const uint64_t present_begin_end_us = runtime_time_us();
+        if (present_begin_end_us >= present_begin_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_PRESENT_BEGIN,
+                present_begin_end_us - present_begin_start_us);
+        }
+#endif
         float uv_rect[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
         const bool draw_guest_frame =
@@ -4228,14 +4462,31 @@ int main(void)
             uv_rect[2] = (float)(source_x + view_width) / (float)baked_atlas_image.width;
             uv_rect[3] = (float)(source_y + view_height) / (float)baked_atlas_image.height;
         }
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+        const uint64_t draw_stage_start_us = runtime_time_us();
+#endif
+#if defined(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS) && !defined(STRONGHOLD_XENIA_PROFILE)
+        runtime_gpu_frame_profile_begin(&gpu_frame_profiler);
+#endif
         draw_frame(&renderer, frame_image, &map_preview_gpu,
                    frame_draw_map,
                    address, width, height, frame_overlay, uv_rect, clear);
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+        const uint64_t draw_stage_end_us = runtime_time_us();
+        if (draw_stage_end_us >= draw_stage_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_DRAW,
+                draw_stage_end_us - draw_stage_start_us);
+        }
+#endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!xenia_first_draw_logged) {
             xsdk_log_write("XENIA_PROFILE_STAGE=FIRST_DRAW_COMPLETE");
             xenia_first_draw_logged = true;
         }
+#endif
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+        const uint64_t present_end_start_us = runtime_time_us();
 #endif
 #if defined(STRONGHOLD_XENIA_PROFILE)
         if (!stronghold_xenia_present_end(&xenia_present_state)) {
@@ -4251,11 +4502,34 @@ int main(void)
 #else
         xsdk_present_end();
 #endif
+#if defined(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS) && !defined(STRONGHOLD_XENIA_PROFILE)
+        runtime_gpu_frame_profile_end(&gpu_frame_profiler);
+        runtime_gpu_frame_profile_collect(&gpu_frame_profiler);
+#endif
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+        const uint64_t present_end_end_us = runtime_time_us();
+        if (present_end_end_us >= present_end_start_us) {
+            stronghold_frame_profile_stage_record(
+                &frame_profile, STRONGHOLD_FRAME_STAGE_PRESENT_END,
+                present_end_end_us - present_end_start_us);
+        }
+#endif
 
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
         if (guest_frame_ack_pending) {
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+            const uint64_t guest_frame_wait_start_us = runtime_time_us();
+#endif
             const NTSTATUS guest_frame_fence =
                 xsdk_gpu_wait(xsdk_gpu_fence(), FENCE_TIMEOUT_MS);
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
+            const uint64_t guest_frame_wait_end_us = runtime_time_us();
+            if (guest_frame_wait_end_us >= guest_frame_wait_start_us) {
+                stronghold_frame_profile_stage_record(
+                    &frame_profile, STRONGHOLD_FRAME_STAGE_GPU_WAIT,
+                    guest_frame_wait_end_us - guest_frame_wait_start_us);
+            }
+#endif
             const NTSTATUS guest_frame_ack = NtSetEvent(
                 runtime_full_closure_frame_bridge.frame_consumed_event, NULL);
             if (!NT_SUCCESS(guest_frame_fence) ||
@@ -4276,18 +4550,97 @@ int main(void)
         xenia_profile_pace_frame(frame_start_us);
 #endif
         const uint64_t frame_now_us = runtime_time_us();
+#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)
         StrongholdFrameReport frame_report;
         if (stronghold_frame_profile_record(&frame_profile, frame_now_us, &frame_report)) {
             xsdk_log_write(
                 "PERF_FRAME_WINDOW frames=%u elapsed_us=%llu fps_milli=%llu "
-                "avg_frame_us=%u max_frame_us=%u freezes_gt_50ms=%u",
+                "avg_frame_us=%u p50_frame_us=%u p95_frame_us=%u p99_frame_us=%u "
+                "max_frame_us=%u freezes_gt_50ms=%u",
                 (unsigned)frame_report.frames,
                 (unsigned long long)frame_report.elapsed_us,
                 (unsigned long long)frame_report.fps_milli,
                 (unsigned)frame_report.average_frame_us,
+                (unsigned)frame_report.median_frame_us,
+                (unsigned)frame_report.p95_frame_us,
+                (unsigned)frame_report.p99_frame_us,
                 (unsigned)frame_report.max_frame_us,
                 (unsigned)frame_report.freezes_gt_50ms);
+            for (uint32_t stage = 0u;
+                 stage < STRONGHOLD_FRAME_STAGE_COUNT; ++stage) {
+                const StrongholdFrameStageReport *const stage_report =
+                    &frame_report.stages[stage];
+                if (stage_report->samples == 0u)
+                    continue;
+                xsdk_log_write(
+                    "PERF_FRAME_STAGE name=%s samples=%u avg_us=%u p50_us=%u p95_us=%u p99_us=%u max_us=%u",
+                    stronghold_frame_stage_name((StrongholdFrameStage)stage),
+                    (unsigned)stage_report->samples,
+                    (unsigned)stage_report->average_us,
+                    (unsigned)stage_report->median_us,
+                    (unsigned)stage_report->p95_us,
+                    (unsigned)stage_report->p99_us,
+                    (unsigned)stage_report->max_us);
+            }
+
+            XsdkGpuStats current_gpu_stats = {0};
+            xsdk_gpu_stats(&current_gpu_stats);
+            const uint64_t gpu_dwords =
+                current_gpu_stats.dwords - previous_gpu_stats.dwords;
+            const uint32_t gpu_kicks =
+                current_gpu_stats.kicks - previous_gpu_stats.kicks;
+            const uint32_t gpu_waits =
+                current_gpu_stats.waits - previous_gpu_stats.waits;
+            const uint64_t gpu_waited_us =
+                current_gpu_stats.waited_us - previous_gpu_stats.waited_us;
+            const uint32_t gpu_swaps =
+                current_gpu_stats.swaps - previous_gpu_stats.swaps;
+            const uint32_t gpu_system_draws =
+                current_gpu_stats.system_draws - previous_gpu_stats.system_draws;
+            xsdk_log_write(
+                "PERF_GPU_WINDOW dwords=%llu dwords_per_frame=%llu kicks=%u waits=%u waited_us=%llu "
+                "swaps=%u system_draws=%u pending_swap_fences=%u",
+                (unsigned long long)gpu_dwords,
+                (unsigned long long)(gpu_dwords / frame_report.frames),
+                (unsigned)gpu_kicks,
+                (unsigned)gpu_waits,
+                (unsigned long long)gpu_waited_us,
+                (unsigned)gpu_swaps,
+                (unsigned)gpu_system_draws,
+                (unsigned)(current_gpu_stats.swap_fence - current_gpu_stats.swap_fence_landed));
+            previous_gpu_stats = current_gpu_stats;
+
+#if !defined(STRONGHOLD_XENIA_PROFILE)
+            XsdkPresentStats current_present_stats = {0};
+            xsdk_present_stats(&current_present_stats);
+            xsdk_log_write(
+                "PERF_PRESENT_WINDOW vblanks=%u flips=%u missed=%u late=%u longest_wait_us_since_open=%u "
+                "system_frames=%u first_late_vblank_since_open=%u first_late_line_since_open=%u",
+                (unsigned)(current_present_stats.vblanks - previous_present_stats.vblanks),
+                (unsigned)(current_present_stats.flips - previous_present_stats.flips),
+                (unsigned)(current_present_stats.missed - previous_present_stats.missed),
+                (unsigned)(current_present_stats.late - previous_present_stats.late),
+                (unsigned)current_present_stats.longest_wait_us,
+                (unsigned)(current_present_stats.system_frames - previous_present_stats.system_frames),
+                (unsigned)current_present_stats.first_late_vblank,
+                (unsigned)current_present_stats.first_late_line);
+            previous_present_stats = current_present_stats;
+#endif
+#if defined(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS) && !defined(STRONGHOLD_XENIA_PROFILE)
+            uint32_t gpu_samples = 0u;
+            uint32_t gpu_average_us = 0u;
+            uint32_t gpu_max_us = 0u;
+            uint32_t gpu_dropped = 0u;
+            runtime_gpu_frame_profile_window(
+                &gpu_frame_profiler, &gpu_samples,
+                &gpu_average_us, &gpu_max_us, &gpu_dropped);
+            xsdk_log_write(
+                "PERF_GPU_TIME_WINDOW samples=%u avg_us=%u max_us=%u dropped=%u",
+                (unsigned)gpu_samples, (unsigned)gpu_average_us,
+                (unsigned)gpu_max_us, (unsigned)gpu_dropped);
+#endif
         }
+#endif
 
         /* 15-second cadence gives the 45-second Xenia canary multiple RSS observations. */
         if (frame_now_us >= last_memory_sample_us &&
@@ -4315,6 +4668,9 @@ int main(void)
         runtime_log_line("FATAL", "xsdk_gpu_wait_final", (uint32_t)fence_status);
         runtime_fault = true;
     }
+#if defined(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS) && !defined(STRONGHOLD_XENIA_PROFILE)
+    runtime_gpu_frame_profile_close(&gpu_frame_profiler, NT_SUCCESS(fence_status));
+#endif
 
     stronghold_map_gpu_destroy(&map_preview_gpu);
     close_russian_text_runtime();

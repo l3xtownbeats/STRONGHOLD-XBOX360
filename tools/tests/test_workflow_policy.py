@@ -97,6 +97,15 @@ assert "-c tools/research/map_section_stats.c -o /tmp/map_section_stats.o" in wo
 assert "/tmp/map_corpus_probe.o /tmp/map_section_stats.o /tmp/map_directory_probe.o" in workflow_text
 
 assert 'cmake --build build-xbox360 --target StrongholdHD --parallel "$(nproc)"' in workflow
+assert "XSDK_REV: 9e6de98f6b5d737bce0fecd2864edae94bdd2637" in workflow
+assert "#define MALLOC_ALIGNMENT 16" in workflow
+assert "#define MMAP_LEAD (MALLOC_ALIGNMENT - 2 * SIZE_SZ)" in workflow
+assert "-DSTRONGHOLD_BUILD_PERF_PROFILE=ON" in workflow
+assert 'cmake --build build-xbox360 --target StrongholdHDPerfProfile --parallel "$(nproc)"' in workflow
+assert "build-xbox360/StrongholdHDPerfProfile.xex \"$HOME/xsdk/imports/imports.txt\"" in workflow
+assert 'name: StrongholdHDPerfProfile-${{ github.sha }}' in workflow
+assert "Upload optional CPU/GPU profile XEX (private diagnostic artifact only)" in workflow
+assert "if: ${{ success() && github.event.repository.private == true }}" in workflow
 
 assert "-DSTRONGHOLD_BUILD_XENIA_PROFILE=OFF" in workflow
 assert "cmake --build build-xbox360 --target StrongholdXeniaProfile" not in workflow
@@ -114,6 +123,23 @@ assert '"${CMAKE_CURRENT_LIST_DIR}"' in cmake_text, (
 assert 'tools/experimental/pcrecomp_abi' in cmake_text
 assert "STRONGHOLD_ENABLE_EXPERIMENTAL_STARTUP_SLICE" in cmake_text
 assert 'set_target_properties(StrongholdHD PROPERTIES OUTPUT_NAME "StrongholdHD"' in cmake_text
+assert "option(STRONGHOLD_BUILD_PERF_PROFILE" in cmake_text
+assert "STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS=1" in cmake_text
+source_block = cmake_text.split("set(STRONGHOLD_SOURCES", 1)[1].split(")", 1)[0]
+assert "frame_profile.c" not in source_block, (
+    "the default StrongholdHD source set must not link the CPU frame profiler"
+)
+assert "add_executable(StrongholdHDPerfProfile ${STRONGHOLD_SOURCES} frame_profile.c)" in cmake_text
+assert "add_executable(StrongholdXeniaProfile ${STRONGHOLD_SOURCES} frame_profile.c)" in cmake_text
+assert "target_sources(StrongholdHD PRIVATE frame_profile.c)" in cmake_text
+assert cmake_text.count("STRONGHOLD_ENABLE_FRAME_PROFILE=1") >= 3, (
+    "CPU profiling must be compiled only into explicit profile targets"
+)
+main_text = Path("xbox360/main.c").read_text(encoding="utf-8")
+assert '#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE) || defined(STRONGHOLD_ENABLE_GPU_FRAME_TIMESTAMPS)\n#include "frame_profile.h"\n#endif' in main_text
+assert "#if defined(STRONGHOLD_ENABLE_FRAME_PROFILE)" in main_text
+assert "stronghold_frame_profile_record(&frame_profile" in main_text
+assert "PERF_FRAME_WINDOW" in main_text
 
 assert "CCACHE_DIR: ${{ github.workspace }}/.cache/ccache" in workflow
 assert "CCACHE_COMPILERCHECK: content" in workflow
