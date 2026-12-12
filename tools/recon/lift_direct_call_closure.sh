@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1170,6 +1170,36 @@ runtime_dispatch_root_specs = {
             "host_va": 0x005515E0,
             "site_va": 0x005515E5,
             "bytes": "e9b6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Full Closure run #928: after dispatching the existing 0x005515E0
+    # callback, the same CRT/FLS resolver returned 0x005515D0 as the next
+    # callback target. The PE32 catalog confirms an independent 10-byte start,
+    # two CFG blocks, three catalog instructions and zero incoming direct
+    # branches. Exact body: MOV ECX,0x009E029C; JMP 0x0045C4A0.
+    0x005515D0: {
+        "instructions": [
+            (0x005515D0, "b99c029e00", "mov"),
+            (0x005515D5, "e9c6aef0ff", "jmp"),
+        ],
+        "bytes": "b99c029e00e9c6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515D0,
+            "site_va": 0x005515D5,
+            "bytes": "e9c6aef0ff",
             "mnemonic": "jmp",
             "target_va": 0x0045C4A0,
         },
