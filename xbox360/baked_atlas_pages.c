@@ -61,6 +61,18 @@ bool stronghold_baked_atlas_count_pages(
         ++count;
     }
 
+    /*
+     * The runtime supports pages 000..015. Detect page 016 explicitly so a
+     * truncated 16-page load cannot silently ignore an unexpected 17th page.
+     * Page 016 is intentionally outside stronghold_baked_atlas_path().
+     */
+    if (snprintf(path, sizeof(path),
+                 "game:/data/bake/tile_land8-atlas-%03u.shbe",
+                 (unsigned)STRONGHOLD_BAKED_ATLAS_MAX_PAGES) < 0)
+        return false;
+    if (path_exists(path, context))
+        return false;
+
     *page_count = count;
     return true;
 }
