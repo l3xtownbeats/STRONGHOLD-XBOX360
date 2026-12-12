@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0, 0x00551580, 0x0045B560,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0, 0x00551580, 0x00551570, 0x0045B560,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1399,6 +1399,35 @@ runtime_dispatch_root_specs = {
             "dispatch_guest_va": 0x0053EDFE,
             "dispatch_trace_ordinal": 283847,
             "dispatch_eip_after": 0x00551580,
+            "dispatch_exception": 0xE0000003,
+        },
+    },
+
+    # Full Closure run 48986900484: the CRT resolver returned this exact
+    # callback at trace ordinal 283840; the TLS callback dispatcher invoked it
+    # at ordinal 283847 and faulted closed at this independent 10-byte CFG start.
+    # PE32 bytes: MOV ECX,0x00C66278; JMP 0x0045C4A0.
+    0x00551570: {
+        "instructions": [
+            (0x00551570, "b97862c600", "mov"),
+            (0x00551575, "e926aff0ff", "jmp"),
+        ],
+        "bytes": "b97862c600e926aff0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551570,
+            "site_va": 0x00551575,
+            "bytes": "e926aff0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "dynamic_trace_evidence": {
+            "resolver_guest_va": 0x0053EE07,
+            "resolver_trace_ordinal": 283840,
+            "resolver_eip_after": 0x00551570,
+            "resolver_eax_after": 0x00551570,
+            "dispatch_guest_va": 0x0053EDFE,
+            "dispatch_trace_ordinal": 283847,
+            "dispatch_eip_after": 0x00551570,
             "dispatch_exception": 0xE0000003,
         },
     },
