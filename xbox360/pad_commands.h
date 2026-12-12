@@ -37,10 +37,8 @@ enum {
     STRONGHOLD_ACTION_OPEN_MAP = 1u << 28
 };
 typedef struct {
-    uint32_t last_b_frame, lt_down_frame, group_press_frame;
+    uint32_t last_b_frame, lt_down_frame;
     int32_t zoom_accumulator_q1000;
-    uint8_t pending_group_direction;
-    bool group_hold_fired;
     uint8_t selected_group, zoom_level, squad_type_slot;
     StrongholdPadContext context, return_context;
     StrongholdBuildCategory category;
@@ -57,6 +55,10 @@ typedef struct {
     bool camera_boost, consume_right_y_for_zoom, patrol_mode, attack_mode;
 } StrongholdPadCommandOutput;
 void stronghold_pad_commands_init(StrongholdPadCommands *commands, StrongholdPadContext initial_context);
+/* The active original-game panel controls whether shoulders browse building
+ * categories, menu tabs, or saved army groups. */
+void stronghold_pad_commands_set_context(
+    StrongholdPadCommands *commands, StrongholdPadContext context);
 /* Call once per fixed simulation frame, before gameplay action dispatch. */
 void stronghold_pad_commands_update(StrongholdPadCommands *commands,
     StrongholdGamepadState *pad, uint32_t frame_number,

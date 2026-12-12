@@ -2,9 +2,11 @@
 
 #include <limits.h>
 #include <stdint.h>
+#include <string.h>
 
 enum {
     VK_CONTROL = 0x11,
+    VK_SHIFT = 0x10,
     VK_ESCAPE = 0x1B,
     VK_LEFT = 0x25,
     VK_UP = 0x26,
@@ -15,7 +17,6 @@ enum {
     VK_9 = 0x39,
     MOUSE_LEFT = 1u,
     MOUSE_RIGHT = 2u,
-    RIGHT_STICK_DEADZONE_RAW = 3932,
     WHEEL_DELTA = 120
 };
 
@@ -35,18 +36,65 @@ static int32_t cursor_pixels(int32_t value_fp)
     return value_fp / 65536;
 }
 
+void stronghold_gamepad_win32_adapter_init(
+    StrongholdGamepadWin32AdapterState *adapter)
+{
+    if (adapter != NULL)
+        memset(adapter, 0, sizeof(*adapter));
+}
+
+static bool detect_left_double_click(
+    StrongholdGamepadWin32AdapterState *adapter,
+    const StrongholdGamepadSample *sample,
+    const StrongholdGamepadState *state)
+{
+    if ((state->pressed & STRONGHOLD_PAD_A) == 0u)
+        return false;
+
+    /* Shift-click is selection extension, never a double-click gesture. */
+    if (sample->left_trigger >= 30u) {
+        adapter->last_left_click_valid = false;
+        return false;
+    }
+
+    const int32_t x = cursor_pixels(state->cursor_x_fp);
+    const int32_t y = cursor_pixels(state->cursor_y_fp);
+    const uint64_t elapsed = state->frame_number -
+        adapter->last_left_click_frame;
+    int64_t dx = (int64_t)x - adapter->last_left_click_x;
+    int64_t dy = (int64_t)y - adapter->last_left_click_y;
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+
+    if (adapter->last_left_click_valid &&
+        elapsed <= 30u && dx <= 8 && dy <= 8) {
+        adapter->last_left_click_valid = false;
+        return true;
+    }
+
+    adapter->last_left_click_frame = state->frame_number;
+    adapter->last_left_click_x = x;
+    adapter->last_left_click_y = y;
+    adapter->last_left_click_valid = true;
+    return false;
+}
+
 static uint8_t group_virtual_key(uint8_t group)
 {
-    return group <= 9u ? (uint8_t)(VK_0 + group) : 0u;
+    if (group <= 9u)
+        return (uint8_t)(VK_0 + group);
+    return group == 10u ? (uint8_t)VK_0 : 0u;
 }
 
 bool stronghold_gamepad_win32_apply(
+    StrongholdGamepadWin32AdapterState *adapter,
     StrongholdWin32HleContext *guest,
     const StrongholdGamepadSample *sample,
     const StrongholdGamepadState *state,
     const StrongholdPadCommandOutput *commands)
 {
-    if (guest == NULL || sample == NULL || state == NULL || commands == NULL)
+    if (adapter == NULL || guest == NULL || sample == NULL ||
+        state == NULL || commands == NULL)
         return false;
 
     const uint32_t buttons = sample->buttons;
@@ -59,6 +107,11 @@ bool stronghold_gamepad_win32_apply(
      * keyboard contract uses Escape for back/cancel and P for pause. */
     set_key(guest, VK_ESCAPE, (buttons & STRONGHOLD_PAD_B) != 0u);
     set_key(guest, VK_P, (buttons & STRONGHOLD_PAD_START) != 0u);
+    /* LT + A exactly reproduces Shift + left-click/drag from Stronghold PC:
+     * add/remove one unit or append a rectangular selection. */
+    set_key(guest, VK_SHIFT,
+        sample->left_trigger >= 30u &&
+        (buttons & STRONGHOLD_PAD_A) != 0u);
 
     /* Stronghold HD assigns groups with Ctrl+number and recalls them with
      * the number alone. Emit a one-frame key chord only on a resolved group
@@ -77,25 +130,33 @@ bool stronghold_gamepad_win32_apply(
     if (group_key != 0u)
         set_key(guest, group_key, true);
 
-    /* D-pad remains discrete guest/UI navigation. The right stick pans the
-     * camera directly; synthesizing arrow keys would double camera motion. */
+    /* Stronghold HD's native map-scroll contract is the four cursor keys.
+     * In world/build/squad contexts, feed the processed right-stick direction
+     * straight into those guest keys. The left-stick virtual mouse is untouched.
+     * Menus keep exclusive D-pad arrow navigation and suppress camera arrows. */
     const bool ui_context =
         commands->context == STRONGHOLD_PAD_CONTEXT_MENU ||
         commands->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
         commands->context == STRONGHOLD_PAD_CONTEXT_SETTINGS ||
         commands->context == STRONGHOLD_PAD_CONTEXT_MAP;
-    set_key(guest, VK_LEFT, ui_context && dpad_left);
-    set_key(guest, VK_UP, ui_context && dpad_up);
-    set_key(guest, VK_RIGHT, ui_context && dpad_right);
-    set_key(guest, VK_DOWN, ui_context && dpad_down);
+    const bool pan_left = !ui_context && state->camera_axis_x_q1000 < 0;
+    const bool pan_up = !ui_context && state->camera_axis_y_q1000 > 0;
+    const bool pan_right = !ui_context && state->camera_axis_x_q1000 > 0;
+    const bool pan_down = !ui_context && state->camera_axis_y_q1000 < 0;
+    set_key(guest, VK_LEFT, ui_context ? dpad_left : pan_left);
+    set_key(guest, VK_UP, ui_context ? dpad_up : pan_up);
+    set_key(guest, VK_RIGHT, ui_context ? dpad_right : pan_right);
+    set_key(guest, VK_DOWN, ui_context ? dpad_down : pan_down);
 
     const uint32_t mouse_buttons =
         ((buttons & STRONGHOLD_PAD_A) != 0u ? MOUSE_LEFT : 0u) |
         ((buttons & STRONGHOLD_PAD_X) != 0u ? MOUSE_RIGHT : 0u);
     const int32_t cursor_x = cursor_pixels(state->cursor_x_fp);
     const int32_t cursor_y = cursor_pixels(state->cursor_y_fp);
-    stronghold_user32_hle_set_host_mouse_state(
-        guest, cursor_x, cursor_y, mouse_buttons);
+    const bool left_double_click =
+        detect_left_double_click(adapter, sample, state);
+    stronghold_user32_hle_set_host_mouse_state_ex(
+        guest, cursor_x, cursor_y, mouse_buttons, left_double_click);
 
     /* LT/RT pressure is rate-limited by pad_commands.c into native wheel notches. */
     if ((commands->actions & STRONGHOLD_ACTION_ZOOM_CYCLE) != 0u) {
@@ -115,16 +176,20 @@ bool stronghold_gamepad_win32_apply(
     return true;
 }
 
-bool stronghold_gamepad_win32_release(StrongholdWin32HleContext *guest)
+bool stronghold_gamepad_win32_release(
+    StrongholdGamepadWin32AdapterState *adapter,
+    StrongholdWin32HleContext *guest)
 {
-    if (guest == NULL)
+    if (adapter == NULL || guest == NULL)
         return false;
+    adapter->last_left_click_valid = false;
     /* release_host_input predates the V8 pause/group keyboard contract.
      * Explicitly neutralise every key added by that mapping as well, so a
      * disconnect/Guide transition cannot leave P, Ctrl or a group number held. */
     set_key(guest, VK_ESCAPE, false);
     set_key(guest, VK_P, false);
     set_key(guest, VK_CONTROL, false);
+    set_key(guest, VK_SHIFT, false);
     set_key(guest, VK_LEFT, false);
     set_key(guest, VK_UP, false);
     set_key(guest, VK_RIGHT, false);

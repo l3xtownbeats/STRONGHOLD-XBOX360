@@ -29,6 +29,8 @@
 #include "crash_handler.h"
 #include "frame_profile.h"
 #include "gamepad_state.h"
+#include "gamepad_config.h"
+#include "gamepad_config_store.h"
 #include "pad_commands.h"
 #include "gamepad_win32_adapter.h"
 #include "gm1_decode.h"
@@ -3765,6 +3767,14 @@ int main(void)
     bool b_was_down = false;
 #endif
     StrongholdGamepadState v6_gamepad = {0};
+    StrongholdGamepadConfig v6_gamepad_config;
+    StrongholdGamepadWin32AdapterState v6_win32_adapter;
+    stronghold_gamepad_win32_adapter_init(&v6_win32_adapter);
+    stronghold_gamepad_config_defaults(&v6_gamepad_config);
+    if (!stronghold_gamepad_config_load_profile(&v6_gamepad_config))
+        xsdk_log_write("GAMEPAD_PROFILE=DEFAULTS");
+    else
+        xsdk_log_write("GAMEPAD_PROFILE=LOADED");
     StrongholdPadCommands v6_commands;
     StrongholdPadCommandOutput v6_output = {0};
     uint32_t v6_input_frame = 0u;
@@ -3859,6 +3869,8 @@ int main(void)
                 v6_sample.buttons |= STRONGHOLD_PAD_LB;
             if ((v6_raw_buttons & 0x0200u) != 0u)
                 v6_sample.buttons |= STRONGHOLD_PAD_RB;
+            if ((v6_raw_buttons & 0x0040u) != 0u)
+                v6_sample.buttons |= STRONGHOLD_PAD_L3;
             if ((v6_raw_buttons & 0x0080u) != 0u)
                 v6_sample.buttons |= STRONGHOLD_PAD_R3;
             if ((v6_raw_buttons & 0x0001u) != 0u)
@@ -3869,6 +3881,14 @@ int main(void)
                 v6_sample.buttons |= STRONGHOLD_PAD_DPAD_LEFT;
             if ((v6_raw_buttons & 0x0008u) != 0u)
                 v6_sample.buttons |= STRONGHOLD_PAD_DPAD_RIGHT;
+
+            /* Apply the saved logical layout once. Every downstream subsystem
+             * sees the same remapped sample, including menu navigation and
+             * original guest mouse-button synthesis. */
+            StrongholdGamepadSample v6_physical_sample = v6_sample;
+            if (!stronghold_gamepad_config_apply(
+                    &v6_gamepad_config, &v6_physical_sample, &v6_sample))
+                v6_sample = v6_physical_sample;
 
             ++v6_input_frame;
             const bool v6_zoom_owns_right_y =
@@ -3896,13 +3916,27 @@ int main(void)
                 ? INT32_MAX : (v6_camera_x_fp < 0 ? 0 : (int32_t)v6_camera_x_fp);
             v6_gamepad.camera_y_fp = v6_camera_y_fp > INT32_MAX
                 ? INT32_MAX : (v6_camera_y_fp < 0 ? 0 : (int32_t)v6_camera_y_fp);
-            /* Shoulder buttons are reserved for saved groups in V8.
-             * Camera speed is independent of group selection. */
-            const int32_t v6_camera_speed_fp = 4 * 65536;
-            stronghold_gamepad_update_masked(
+            /* Separate sensitivity and precision mode are persistent profile
+             * settings. L3 slows only the cursor; it never pauses camera motion. */
+            int32_t v6_cursor_speed_fp =
+                stronghold_gamepad_config_cursor_speed(
+                    &v6_gamepad_config, 8 * 65536);
+            if ((v6_sample.buttons & STRONGHOLD_PAD_L3) != 0u) {
+                v6_cursor_speed_fp = (int32_t)(
+                    (int64_t)v6_cursor_speed_fp *
+                    v6_gamepad_config.precision_cursor_percent / 100);
+            }
+            const int32_t v6_camera_speed_fp =
+                stronghold_gamepad_config_camera_speed(
+                    &v6_gamepad_config, 4 * 65536);
+            stronghold_gamepad_update_tuned(
                 &v6_gamepad, &v6_sample, width, height,
-                8 * 65536, v6_camera_speed_fp,
+                v6_cursor_speed_fp, v6_camera_speed_fp,
                 v6_camera_max_x_fp, v6_camera_max_y_fp,
+                v6_gamepad_config.left_deadzone_percent,
+                v6_gamepad_config.right_deadzone_percent,
+                /* config_apply already inverted the normalized axes once. */
+                false, false,
                 v6_zoom_owns_right_y);
 
             stronghold_pad_commands_update(
@@ -3916,7 +3950,8 @@ int main(void)
                 StrongholdWin32HleContext *const guest =
                     &runtime_full_closure_bootstrap.runtime.context;
                 if (stronghold_gamepad_win32_apply(
-                        guest, &v6_sample, &v6_gamepad, &v6_output))
+                        &v6_win32_adapter, guest,
+                        &v6_sample, &v6_gamepad, &v6_output))
                     guest_host_input_active = true;
             }
 #endif
@@ -4130,6 +4165,7 @@ int main(void)
         else if (guest_host_input_active &&
                  runtime_full_closure_bootstrap_ready) {
             stronghold_gamepad_win32_release(
+                &v6_win32_adapter,
                 &runtime_full_closure_bootstrap.runtime.context);
             guest_host_input_active = false;
             xsdk_log_write(

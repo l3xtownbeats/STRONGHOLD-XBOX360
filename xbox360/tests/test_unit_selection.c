@@ -48,10 +48,11 @@ static void test_control_group_round_trip(void)
     };
     uint32_t selection_storage[4] = { 0u };
     StrongholdUnitSelection selection = { selection_storage, 4u, 0u };
-    uint32_t group_storage[16] = { 0u };
+    uint32_t group_storage[STRONGHOLD_CONTROL_GROUP_COUNT * 4u] = { 0u };
     StrongholdControlGroups groups = { 0 };
 
-    assert(stronghold_control_groups_init(&groups, group_storage, 16u, 4u));
+    assert(stronghold_control_groups_init(&groups, group_storage,
+        sizeof(group_storage) / sizeof(group_storage[0]), 4u));
     assert(stronghold_unit_selection_rectangle(
         &selection, &roster, 1u, 0u, 0u, 3u, 3u));
     assert(selection.count == 2u);

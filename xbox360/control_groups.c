@@ -61,7 +61,7 @@ bool stronghold_control_groups_assign(
     if (unit_count != 0u)
         memmove(destination, unit_ids, unit_count * sizeof(*destination));
     groups->counts[slot] = (uint16_t)unit_count;
-    groups->assigned_mask |= (uint8_t)(1u << slot);
+    groups->assigned_mask |= (uint16_t)(1u << slot);
     return true;
 }
 
@@ -79,7 +79,7 @@ bool stronghold_control_groups_get(
     if (!control_groups_valid(groups) ||
         slot >= STRONGHOLD_CONTROL_GROUP_COUNT ||
         unit_ids == NULL || unit_count == NULL ||
-        (groups->assigned_mask & (uint8_t)(1u << slot)) == 0u)
+        (groups->assigned_mask & (uint16_t)(1u << slot)) == 0u)
         return false;
 
     *unit_ids = groups->storage + (size_t)slot * groups->unit_capacity;
@@ -99,6 +99,6 @@ bool stronghold_control_groups_clear(
         groups->storage + (size_t)slot * groups->unit_capacity;
     memset(destination, 0, groups->unit_capacity * sizeof(*destination));
     groups->counts[slot] = 0u;
-    groups->assigned_mask &= (uint8_t)~(uint8_t)(1u << slot);
+    groups->assigned_mask &= (uint16_t)~(uint16_t)(1u << slot);
     return true;
 }

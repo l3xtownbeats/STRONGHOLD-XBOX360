@@ -15,6 +15,17 @@ void stronghold_pad_commands_init(StrongholdPadCommands *c, StrongholdPadContext
     memset(c, 0, sizeof(*c)); c->context = initial; c->return_context = initial;
     c->selected_group = 1u; c->zoom_level = 1u;
 }
+void stronghold_pad_commands_set_context(
+    StrongholdPadCommands *commands, StrongholdPadContext context)
+{
+    if (commands == NULL || context > STRONGHOLD_PAD_CONTEXT_MAP)
+        return;
+    if (commands->context != context) {
+        commands->context = context;
+        commands->zoom_accumulator_q1000 = 0;
+    }
+}
+
 static uint8_t group_from_direction(uint32_t direction)
 {
     if (direction == STRONGHOLD_PAD_DPAD_UP) return 1u;
@@ -36,7 +47,13 @@ static uint32_t menu_action_from_direction(uint32_t direction)
 static int32_t trigger_axis_q1000(const StrongholdGamepadSample *sample)
 {
     const int32_t deadzone = 18;
-    int32_t left = sample->left_trigger;
+    /* LT is also the natural Shift modifier for adding/removing selection.
+     * When a click/drag or LT+D-pad group assignment is active, do not zoom. */
+    const uint32_t modifier_actions = STRONGHOLD_PAD_A |
+        STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_DOWN |
+        STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_DPAD_RIGHT;
+    int32_t left = (sample->buttons & modifier_actions) != 0u
+        ? 0 : sample->left_trigger;
     int32_t right = sample->right_trigger;
     left = left <= deadzone ? 0 : ((left - deadzone) * 1000) / (255 - deadzone);
     right = right <= deadzone ? 0 : ((right - deadzone) * 1000) / (255 - deadzone);
@@ -55,13 +72,11 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
     const uint32_t dpad_mask = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_DPAD_DOWN |
         STRONGHOLD_PAD_DPAD_LEFT | STRONGHOLD_PAD_DPAD_RIGHT;
     const uint32_t dpad_events = events & dpad_mask;
-    const uint32_t dpad_held = pad->held & dpad_mask;
+    (void)frame;
     (void)selected_units;
 
     /* B is always a single, predictable cancel/back action. No double-tap reset. */
     if ((events & STRONGHOLD_PAD_B) != 0u) {
-        c->pending_group_direction = 0u;
-        c->group_hold_fired = false;
         c->zoom_accumulator_q1000 = 0;
         if (c->context == STRONGHOLD_PAD_CONTEXT_PAUSE) {
             out->actions = STRONGHOLD_ACTION_RESUME;
@@ -80,8 +95,6 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
 
     /* Start is pause; a second Start resumes. */
     if ((events & STRONGHOLD_PAD_START) != 0u) {
-        c->pending_group_direction = 0u;
-        c->group_hold_fired = false;
         c->zoom_accumulator_q1000 = 0;
         if (c->context == STRONGHOLD_PAD_CONTEXT_PAUSE) {
             out->actions = STRONGHOLD_ACTION_RESUME;
@@ -97,8 +110,6 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
 
     /* Back opens the mission/map overview; Back again closes it. */
     if ((events & STRONGHOLD_PAD_BACK) != 0u) {
-        c->pending_group_direction = 0u;
-        c->group_hold_fired = false;
         c->zoom_accumulator_q1000 = 0;
         if (c->context == STRONGHOLD_PAD_CONTEXT_MAP) {
             out->actions = STRONGHOLD_ACTION_MENU_BACK;
@@ -126,6 +137,12 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
         c->zoom_accumulator_q1000 = 0;
         if (single_bit(dpad_events))
             out->actions |= menu_action_from_direction(dpad_events);
+        const uint32_t menu_shoulders =
+            events & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB);
+        if (single_bit(menu_shoulders))
+            out->actions |= (menu_shoulders & STRONGHOLD_PAD_RB) != 0u
+                ? STRONGHOLD_ACTION_MENU_RIGHT
+                : STRONGHOLD_ACTION_MENU_LEFT;
         if ((events & STRONGHOLD_PAD_A) != 0u && dpad_events == 0u)
             out->actions |= STRONGHOLD_ACTION_CONFIRM;
         fill_output(c, out);
@@ -136,16 +153,38 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
     if ((events & STRONGHOLD_PAD_Y) != 0u)
         out->actions |= STRONGHOLD_ACTION_STOP;
 
-    /* Shoulder buttons step through saved groups; they never accelerate the camera. */
+    /* Shoulders keep one simple meaning: previous/next item in the
+     * currently visible panel. In battle that is a saved army group; while
+     * building it is a building category; in menus it is a tab. */
     const uint32_t shoulders = events & (STRONGHOLD_PAD_LB | STRONGHOLD_PAD_RB);
     if (single_bit(shoulders)) {
-        if ((shoulders & STRONGHOLD_PAD_LB) != 0u) {
-            c->selected_group = c->selected_group == 1u ? 4u :
+        const bool next = (shoulders & STRONGHOLD_PAD_RB) != 0u;
+        if (c->context == STRONGHOLD_PAD_CONTEXT_BUILD ||
+            c->context == STRONGHOLD_PAD_CONTEXT_TEMPLATE) {
+            if (next) {
+                c->category = c->category >= STRONGHOLD_BUILD_CATEGORY_SUPPORT
+                    ? STRONGHOLD_BUILD_CATEGORY_DEFENSE
+                    : (StrongholdBuildCategory)(c->category + 1);
+            } else {
+                c->category = c->category <= STRONGHOLD_BUILD_CATEGORY_DEFENSE
+                    ? STRONGHOLD_BUILD_CATEGORY_SUPPORT
+                    : (StrongholdBuildCategory)(c->category - 1);
+            }
+            out->actions |= STRONGHOLD_ACTION_CATEGORY;
+        } else if (c->context == STRONGHOLD_PAD_CONTEXT_MENU ||
+                   c->context == STRONGHOLD_PAD_CONTEXT_PAUSE ||
+                   c->context == STRONGHOLD_PAD_CONTEXT_SETTINGS ||
+                   c->context == STRONGHOLD_PAD_CONTEXT_MAP) {
+            out->actions |= next
+                ? STRONGHOLD_ACTION_MENU_RIGHT
+                : STRONGHOLD_ACTION_MENU_LEFT;
+        } else if (next) {
+            c->selected_group = (uint8_t)(c->selected_group % 10u + 1u);
+            out->actions |= STRONGHOLD_ACTION_GROUP_NEXT;
+        } else {
+            c->selected_group = c->selected_group == 1u ? 10u :
                 (uint8_t)(c->selected_group - 1u);
             out->actions |= STRONGHOLD_ACTION_GROUP_PREV;
-        } else {
-            c->selected_group = (uint8_t)(c->selected_group % 4u + 1u);
-            out->actions |= STRONGHOLD_ACTION_GROUP_NEXT;
         }
     }
 
@@ -153,41 +192,16 @@ void stronghold_pad_commands_update(StrongholdPadCommands *c, StrongholdGamepadS
     if ((events & STRONGHOLD_PAD_R3) != 0u)
         out->actions |= STRONGHOLD_ACTION_CENTER_CAMERA;
 
-    /* A D-pad tap recalls one of four groups; holding it for 18 frames assigns
-     * the current selection. Ambiguous diagonals/chords are rejected. */
-    if (dpad_events != 0u) {
-        if (single_bit(dpad_events) && c->pending_group_direction == 0u) {
-            c->pending_group_direction = (uint8_t)group_from_direction(dpad_events);
-            c->group_press_frame = frame;
-            c->group_hold_fired = false;
-        } else {
-            c->pending_group_direction = 0u;
-            c->group_hold_fired = false;
-        }
-    }
-    if (c->pending_group_direction != 0u) {
-        const uint32_t pending_mask =
-            c->pending_group_direction == 1u ? STRONGHOLD_PAD_DPAD_UP :
-            c->pending_group_direction == 2u ? STRONGHOLD_PAD_DPAD_RIGHT :
-            c->pending_group_direction == 3u ? STRONGHOLD_PAD_DPAD_DOWN :
-            STRONGHOLD_PAD_DPAD_LEFT;
-        if (!single_bit(dpad_held) && dpad_held != 0u) {
-            c->pending_group_direction = 0u;
-            c->group_hold_fired = false;
-        } else if ((dpad_held & pending_mask) != 0u) {
-            if (!c->group_hold_fired &&
-                (uint32_t)(frame - c->group_press_frame) >= 18u) {
-                c->selected_group = c->pending_group_direction;
-                out->actions |= STRONGHOLD_ACTION_GROUP_ASSIGN;
-                c->group_hold_fired = true;
-            }
-        } else if ((pad->released & pending_mask) != 0u || dpad_held == 0u) {
-            if (!c->group_hold_fired) {
-                c->selected_group = c->pending_group_direction;
-                out->actions |= STRONGHOLD_ACTION_GROUP_SELECT;
-            }
-            c->pending_group_direction = 0u;
-            c->group_hold_fired = false;
+    /* A D-pad tap recalls a quick group. Holding LT while tapping the same
+     * direction assigns the current selection to that group. This is immediate,
+     * discoverable and has no long-press timing ambiguity. */
+    if (single_bit(dpad_events)) {
+        const uint8_t group = group_from_direction(dpad_events);
+        if (group != 0u) {
+            c->selected_group = group;
+            out->actions |= (pad->held & STRONGHOLD_PAD_LT) != 0u
+                ? STRONGHOLD_ACTION_GROUP_ASSIGN
+                : STRONGHOLD_ACTION_GROUP_SELECT;
         }
     }
 

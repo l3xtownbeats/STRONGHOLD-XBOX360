@@ -48,42 +48,49 @@ int main(void)
     assert(out.actions & STRONGHOLD_ACTION_STOP);
     assert((out.actions & STRONGHOLD_ACTION_TOGGLE_MODE) == 0u);
 
-    /* LB/RB step backwards/forwards through four saved groups. */
+    /* LB/RB step backwards/forwards through all ten saved groups. */
     p.pressed = STRONGHOLD_PAD_LB;
     p.held = p.pressed;
     p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 5u, &out);
-    assert((out.actions & STRONGHOLD_ACTION_GROUP_PREV) && out.selected_group == 4u);
+    assert((out.actions & STRONGHOLD_ACTION_GROUP_PREV) && out.selected_group == 10u);
     p.pressed = STRONGHOLD_PAD_RB;
     p.held = p.pressed;
     p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 6u, &out);
     assert((out.actions & STRONGHOLD_ACTION_GROUP_NEXT) && out.selected_group == 1u);
 
-    /* D-pad tap recalls a group. */
+    /* Category navigation uses the same shoulders while the build panel is active. */
+    stronghold_pad_commands_set_context(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_RB;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 7u, &out);
+    assert((out.actions & STRONGHOLD_ACTION_CATEGORY) != 0u);
+    assert(out.category == STRONGHOLD_BUILD_CATEGORY_DEFENSE);
+    p.pressed = STRONGHOLD_PAD_RB;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 8u, &out);
+    assert(out.category == STRONGHOLD_BUILD_CATEGORY_FOOD);
+    stronghold_pad_commands_set_context(&c, STRONGHOLD_PAD_CONTEXT_IDLE);
+
+    /* D-pad tap recalls one of the four quick groups immediately. */
     p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_DPAD_RIGHT;
     p.held = STRONGHOLD_PAD_DPAD_RIGHT;
     p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 10u, &out);
-    assert((out.actions & STRONGHOLD_ACTION_GROUP_SELECT) == 0u);
-    p.held = 0u;
-    p.released = STRONGHOLD_PAD_DPAD_RIGHT;
-    step(&c, &p, &s, 11u, &out);
     assert((out.actions & STRONGHOLD_ACTION_GROUP_SELECT) && out.selected_group == 2u);
 
-    /* Holding a D-pad direction for 18 frames assigns the current selection. */
+    /* LT + D-pad assigns without a hidden long-press timer. */
     p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_DPAD_DOWN;
-    p.held = STRONGHOLD_PAD_DPAD_DOWN;
+    p.held = STRONGHOLD_PAD_DPAD_DOWN | STRONGHOLD_PAD_LT;
     p.buffered_pressed = p.pressed;
     step(&c, &p, &s, 20u, &out);
-    p.held = STRONGHOLD_PAD_DPAD_DOWN;
-    step(&c, &p, &s, 38u, &out);
     assert((out.actions & STRONGHOLD_ACTION_GROUP_ASSIGN) && out.selected_group == 3u);
-    p.held = 0u;
-    p.released = STRONGHOLD_PAD_DPAD_DOWN;
-    step(&c, &p, &s, 39u, &out);
     assert((out.actions & STRONGHOLD_ACTION_GROUP_SELECT) == 0u);
 
     /* R3 recentres the camera. */
@@ -155,6 +162,12 @@ int main(void)
     step(&c, &p, &s, 70u, &out);
     assert(out.actions & STRONGHOLD_ACTION_MENU_DOWN);
     assert((out.actions & STRONGHOLD_ACTION_CONFIRM) == 0u);
+    p = (StrongholdGamepadState){0};
+    p.pressed = STRONGHOLD_PAD_RB;
+    p.held = p.pressed;
+    p.buffered_pressed = p.pressed;
+    step(&c, &p, &s, 70u, &out);
+    assert(out.actions & STRONGHOLD_ACTION_MENU_RIGHT);
     p = (StrongholdGamepadState){0};
     p.pressed = STRONGHOLD_PAD_A;
     p.held = p.pressed;

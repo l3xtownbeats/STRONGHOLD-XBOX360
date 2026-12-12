@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -861,6 +861,87 @@ runtime_dispatch_root_specs = {
             "pointer_load_bytes": "ffd6",
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "esi",
+        },
+    },
+    0x00551660: {
+        "instructions": [
+            (0x00551660, "b918cf2901", "mov"),
+            (0x00551665, "e936aef0ff", "jmp"),
+        ],
+        "bytes": "b918cf2901e936aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551660,
+            "site_va": 0x00551665,
+            "bytes": "e936aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Full Closure Xenia run 48866709341: after the already lifted shared helper
+    # 0x0045C4A0, the runtime dispatch reached 0x00551650 and failed closed.
+    # The original PE32 and its rebuilt CFG catalog independently confirm a
+    # separate 10-byte function start (not an interior address): MOV ECX,imm32
+    # followed by an unconditional JMP to the same already lifted helper.
+    # Preserve the observed target as a dedicated seed; do not infer neighbours.
+    0x00551650: {
+        "instructions": [
+            (0x00551650, "b9d8b3da00", "mov"),
+            (0x00551655, "e946aef0ff", "jmp"),
+        ],
+        "bytes": "b9d8b3da00e946aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551650,
+            "site_va": 0x00551655,
+            "bytes": "e946aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Full Closure Xenia run 48869628903: after 0x00551650 was registered,
+    # runtime dispatch advanced through that adjustor/helper and then faulted
+    # at 0x00551640. Original PE32 bytes and CFG prove a distinct 10-byte start
+    # (not padding or an interior branch): MOV ECX,0x0141F6D0; JMP 0x0045C4A0.
+    0x00551640: {
+        "instructions": [
+            (0x00551640, "b9d0f64101", "mov"),
+            (0x00551645, "e956aef0ff", "jmp"),
+        ],
+        "bytes": "b9d0f64101e956aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551640,
+            "site_va": 0x00551645,
+            "bytes": "e956aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+    },
+    # Full Closure Xenia run 48871560226: after 0x00551640 was registered,
+    # runtime dispatch reached a further CRT callback at 0x00551630 and failed
+    # closed. Exact PE32 bytes and CFG prove one distinct 10-byte function start.
+    # This is observed callback coverage only; no static caller is inferred.
+    0x00551630: {
+        "instructions": [
+            (0x00551630, "b9b80c8d00", "mov"),
+            (0x00551635, "e966aef0ff", "jmp"),
+        ],
+        "bytes": "b9b80c8d00e966aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551630,
+            "site_va": 0x00551635,
+            "bytes": "e966aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
         },
     },
 }
