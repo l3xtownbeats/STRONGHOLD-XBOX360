@@ -160,8 +160,15 @@ assert "github.event.repository.private == true" in jtag_workflow
 assert "StrongholdHD-Direct-Call-Closure-Lift-${{ github.event.workflow_run.head_sha }}" in jtag_workflow
 assert 'expected="StrongholdHD-Direct-Call-Closure-Lift-$head_sha"' in jtag_workflow
 assert 'echo "artifact_name=$expected" >> "$GITHUB_OUTPUT"' in jtag_workflow
-assert "GameData/Stronghold.exe.bin" in jtag_workflow
-assert "find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete" in jtag_workflow
+gamedata_stager = Path("tools/release/stage_hd_gamedata.py").read_text(encoding="utf-8")
+assert "tools/release/stage_hd_gamedata.py" in jtag_workflow
+assert 'exe_target = destination / "Stronghold.exe.bin"' in gamedata_stager
+assert "PC_BINARY_SUFFIXES" in gamedata_stager
+assert "executable_path: Path | None = None" in gamedata_stager
+assert '"--executable", type=Path' in gamedata_stager
+assert "Stronghold.exe.bin" in gamedata_stager
+assert "HD_GAMEDATA_MANIFEST.json" in gamedata_stager
+assert "python3 tools/release/verify_hd_gamedata_manifest.py" in jtag_workflow
 assert "ARHIVE_LOCK.json" in jtag_workflow
 assert "tools/research/audit_hd_source_media.py" in jtag_workflow
 assert "tools/release/stage_hd_owner_media.py" in jtag_workflow

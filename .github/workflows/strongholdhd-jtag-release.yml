@@ -45,6 +45,8 @@ jobs:
             README.md
             tools/release/inspect_xex2.py
             tools/release/verify_split_release.py
+            tools/release/stage_hd_gamedata.py
+            tools/release/verify_hd_gamedata_manifest.py
             tools/release/stage_hd_owner_media.py
             tools/release/verify_hd_media_manifest.py
             tools/research/audit_hd_source_media.py
@@ -142,7 +144,7 @@ jobs:
           python3 tools/release/inspect_xex2.py stage/StrongholdHD/StrongholdHD.xex > stage/xex2-inspection.json
           sha256sum stage/StrongholdHD/StrongholdHD.xex | tee stage/StrongholdHD.xex.sha256
 
-      - name: Verify all 23 HD source volumes and extract App_Executables
+      - name: Verify all 23 HD source volumes and stage the original data tree
         shell: bash
         run: |
           set -euo pipefail
@@ -151,25 +153,22 @@ jobs:
           test "${#parts[@]}" -eq 23
           7z t "${parts[0]}" -y -bb0
           7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
-          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
-          test "${#app_dirs[@]}" -ge 1
-          app="${app_dirs[0]}"
-          # Preserve the exact owner-authorized PE32 image as data for the
-          # experimental recompiler bootstrap. It is not a second XEX/EXE:
-          # the sole executable in the JTAG folder remains StrongholdHD.xex.
-          mapfile -t guest_pe < <(find "${app}" -type f -iname 'Stronghold.exe' -print)
+          mapfile -t guest_pe < <(find hd-extract -type f -iname 'Stronghold.exe' -print)
           test "${#guest_pe[@]}" -eq 1
-          test "$(stat -c %s "${guest_pe[0]}")" = "2787616"
-          test "$(sha256sum "${guest_pe[0]}" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
-          mkdir -p stage/StrongholdHD/GameData
-          cp -a "${app}/." stage/StrongholdHD/GameData/
-          install -m 0644 "${guest_pe[0]}" stage/StrongholdHD/GameData/Stronghold.exe.bin
-          find stage/StrongholdHD/GameData -type f -name 'Stronghold*.xex' -delete
-          find stage/StrongholdHD/GameData -type f -iname '*.exe' -delete
-          # Original Windows DLL payloads are not console modules. The PE32
-          # loader binds the game's imports to the in-title HLE registry
-          # (KERNEL32/USER32/DDRAW/MSS/Bink/etc.); never ship native PC DLLs.
-          find stage/StrongholdHD/GameData -type f -iname '*.dll' -delete
+          guest_exe="${guest_pe[0]}"
+          mapfile -t tex_tables < <(find hd-extract -type f -iname 'sh.tex' -print)
+          test "${#tex_tables[@]}" -eq 1
+          hd_data="${tex_tables[0]%/*}"
+          printf 'HD_RESOURCE_ROOT=%s\\n' "$hd_data"
+          # Preserve the exact owner-authorized PE32 image as data for the
+          # experimental recompiler bootstrap. The release still contains
+          # exactly one executable module: StrongholdHD.xex.
+          test "$(stat -c %s "$guest_exe")" = "2787616"
+          test "$(sha256sum "$guest_exe" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          python3 tools/release/stage_hd_gamedata.py \
+            --source "$hd_data" \
+            --executable "$guest_exe" \
+            --destination stage/StrongholdHD/GameData
 
       - name: Audit and stage exact HD-owned WAV/RAW/BIK source media
         shell: bash
@@ -189,6 +188,7 @@ jobs:
           python3 tools/release/verify_hd_media_manifest.py \
             stage/StrongholdHD/GameData \
             stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
+          python3 tools/release/verify_hd_gamedata_manifest.py stage/StrongholdHD/GameData
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256SUMS.txt
 
       - name: Assert GameData contains the real original HD runtime content
@@ -196,11 +196,7 @@ jobs:
         run: |
           set -euo pipefail
           test -d stage/StrongholdHD/GameData
-          test -s stage/StrongholdHD/GameData/stronghold.mlb || true
-          test -s stage/StrongholdHD/GameData/sh.tex || true
-          test -d stage/StrongholdHD/GameData/gm || true
-          test -d stage/StrongholdHD/GameData/gfx || true
-          test -d stage/StrongholdHD/GameData/maps || true
+          python3 tools/release/verify_hd_gamedata_manifest.py stage/StrongholdHD/GameData
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256.json
           test -s stage/StrongholdHD/GameData/HD_MEDIA_SHA256SUMS.txt
           files="$(find stage/StrongholdHD/GameData -type f | wc -l)"
@@ -208,6 +204,39 @@ jobs:
           test "$files" -gt 100
           test "$bytes" -gt 1000000
           echo "GAMEDATA_STAGE_PASS files=$files bytes=$bytes original_hd_media=1933_WAV+41_RAW+95_BIK"
+
+      - name: Require the complete original HD resource corpus before final release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(
+              Path("stage/StrongholdHD/GameData/HD_GAMEDATA_MANIFEST.json").read_text(encoding="utf-8")
+          )
+          counts = manifest.get("source_extension_counts", {})
+          expected = {"map": 179, "gm1": 180, "tgx": 534}
+          actual = {key: counts.get(key, 0) for key in expected}
+          if actual != expected:
+              raise SystemExit(
+                  "JTAG_RELEASE_BLOCKED_INCOMPLETE_HD_CORPUS: "
+                  f"expected={expected} actual={actual}; "
+                  "the repository 23-volume archive is a partial source subset. "
+                  "Stage the separately verified full HD Library corpus before release."
+              )
+          staged = manifest.get("staged_extension_counts", {})
+          for key, count in expected.items():
+              if staged.get(key, 0) != count:
+                  raise SystemExit(
+                      "JTAG_RELEASE_BLOCKED_STAGED_RESOURCE_MISMATCH: "
+                      f"{key} source={count} staged={staged.get(key, 0)}"
+                  )
+          print(
+              "JTAG_FULL_HD_CORPUS_GATE_PASS "
+              f"maps={actual['map']} gm1={actual['gm1']} tgx={actual['tgx']}"
+          )
+          PY
 
       - name: Generate release manifest and enforce one-XEX boundary
         shell: bash

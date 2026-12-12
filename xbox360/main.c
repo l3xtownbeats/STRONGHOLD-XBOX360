@@ -1855,11 +1855,7 @@ static void build_overlay(
     append_overlay_text(buffer, buffer_size, runtime_ru_menu_line);
     append_overlay_text(buffer, buffer_size, "\n");
     append_overlay_text(buffer, buffer_size, runtime_ru_mission_line);
-#if defined(STRONGHOLD_MISSION1_BOOT)
-    append_overlay_text(buffer, buffer_size, "\n");
-    append_overlay_text(buffer, buffer_size, runtime_ru_mission_hint_line);
-    append_overlay_text(buffer, buffer_size, "\nМИССИЯ 1 BOOT: MAP WORLD + NATIVE LOOP");
-#endif
+append_overlay_text(buffer, buffer_size, "\nHD MAP CATALOG: FIRST VALID ORIGINAL MAP");
 }
 
 static bool upload_rgba_image(
@@ -2475,7 +2471,6 @@ static bool load_map_preview(
     return uploaded;
 }
 
-#if !defined(STRONGHOLD_MISSION1_BOOT)
 static bool try_map_preview_path(const char *path, void *context)
 {
     StrongholdMapPreviewLoadContext *load =
@@ -2485,7 +2480,6 @@ static bool try_map_preview_path(const char *path, void *context)
     return load_map_preview(
         path, load->image, load->world, load->world_storage);
 }
-#endif
 
 
 static bool load_first_map_preview(
@@ -2495,30 +2489,12 @@ static bool load_first_map_preview(
 {
     if (image == NULL)
         return false;
-#if defined(STRONGHOLD_MISSION1_BOOT)
-    StrongholdMapPreviewLoadContext load = {
-        .image = image,
-        .world = world,
-        .world_storage = world_storage
-    };
-    if (load_map_preview(
-            "game:/GameData/maps/mission1.map",
-            load.image, load.world, load.world_storage)) {
-        xsdk_log_write(
-            "MISSION1_MAP_BOOT=READY path=game:/GameData/maps/mission1.map");
-        return true;
-    }
-    xsdk_log_write(
-        "MISSION1_MAP_BOOT=FAIL path=game:/GameData/maps/mission1.map");
-    return false;
-#else
     StrongholdMapPreviewLoadContext load = {
         .image = image,
         .world = world,
         .world_storage = world_storage
     };
     return stronghold_platform_visit_maps(try_map_preview_path, &load);
-#endif
 }
 
 static uint64_t runtime_time_us(void)
@@ -3535,9 +3511,8 @@ int main(void)
             fixture_ready ? "READY" : "FAILED");
     }
 #else
-#if defined(STRONGHOLD_MISSION1_BOOT)
-    /* Mission 1 is the primary boot target. Startup artwork is retained only
-     * as a fallback if the mission MAP is unavailable. */
+    /* Enumerate the original HD map directory and load the first valid MAP.
+     * Startup artwork is only a fallback when no original map can be decoded. */
     (void)audit_runtime_gm1_registry();
     (void)load_first_map_preview_profiled(
         &map_preview_image, &runtime_map_world,
@@ -3545,15 +3520,6 @@ int main(void)
     if (!map_preview_image.loaded)
         load_startup_image(&image);
     (void)load_baked_tile_atlas(&baked_atlas_image);
-#else
-    load_startup_image(&image);
-    /* Populate the metadata catalog before MAP section 1002 is inspected. */
-    (void)audit_runtime_gm1_registry();
-    (void)load_first_map_preview_profiled(
-        &map_preview_image, &runtime_map_world,
-        &runtime_map_world_storage);
-    (void)load_baked_tile_atlas(&baked_atlas_image);
-#endif
 #endif
     uint32_t baked_atlas_page_count = 1u;
     if (baked_atlas_image.loaded) {
@@ -3627,13 +3593,10 @@ int main(void)
     }
 
     (void)load_russian_text_runtime();
-#if defined(STRONGHOLD_MISSION1_BOOT)
     xsdk_log_write(
-        "MISSION1_BOOT: campaign=MILITARY mission=1 map=mission1.map");
-    xsdk_log_write(
-        "MISSION1_BOOT: map_world=%s",
+        "HD_MAP_BOOT: first_valid_map=%s map_world=%s",
+        map_preview_image.loaded ? map_preview_image.path : "(none)",
         runtime_map_world.loaded ? "READY" : "UNAVAILABLE");
-#endif
 
 #if !defined(STRONGHOLD_K2_DEMO_ONLY) && defined(STRONGHOLD_ENABLE_EXPERIMENTAL_MAP_DIAMOND_PREVIEW)
     if (map_preview_image.loaded) {
@@ -3686,14 +3649,9 @@ int main(void)
     bool show_map_preview = map_preview_image.loaded;
     bool show_baked_atlas = false;
 #else
-#if defined(STRONGHOLD_MISSION1_BOOT)
     bool show_map_preview = map_preview_image.loaded;
-    bool show_baked_atlas = false;
-#else
-    bool show_map_preview = !image.loaded && map_preview_image.loaded;
     bool show_baked_atlas =
-        !image.loaded && !map_preview_image.loaded && baked_atlas_image.loaded;
-#endif
+        !map_preview_image.loaded && baked_atlas_image.loaded;
 #endif
     StrongholdCamera camera_state = { 0 };
     stronghold_camera_zoom_reset(&camera_state);
