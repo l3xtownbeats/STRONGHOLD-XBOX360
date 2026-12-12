@@ -741,7 +741,15 @@ jobs:
           mapfile -t parts < <(find hd-owner-source/ARHIVE -maxdepth 1 -type f -iname 'Stronghold HD.part*.rar' | sort -V)
           test "${#parts[@]}" -eq 23
           7z t "${parts[0]}" -y -bb0
+          set +e
           7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
+          extract_status=$?
+          set -e
+          if [[ "$extract_status" -gt 1 ]]; then
+            echo "HD_ARCHIVE_EXTRACT_FATAL status=$extract_status"
+            exit "$extract_status"
+          fi
+          echo "HD_ARCHIVE_EXTRACT_STATUS=$extract_status (RAR test passed; required payloads remain hash-audited)"
           mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
           test "${#app_dirs[@]}" -ge 1
           app="${app_dirs[0]}"
