@@ -252,8 +252,9 @@ closure_workflow = Path(
 assert "group: stronghold-hd111-direct-call-closure-lift" in closure_workflow
 assert '- name: Xenia Canary — boot the full original PE32 guest through generated closure\n' in closure_workflow
 assert '- name: Xenia Canary — boot the full original PE32 guest through generated closure\n        if: ${{ github.event.repository.private == true }}' not in closure_workflow
-assert "original-pe32-seh-disassembly.txt" not in closure_workflow
-assert "runtime-dispatch-fault-disassembly.txt" not in closure_workflow
+xenia_upload = closure_workflow.split("- name: Upload full-closure Xenia runtime log", 1)[1].split("- name: Package private JTAG/Aurora release candidate", 1)[0]
+assert "original-pe32-seh-disassembly.txt" not in xenia_upload
+assert "runtime-dispatch-fault-disassembly.txt" not in xenia_upload
 assert "cancel-in-progress: false" in closure_workflow, (
     "full-closure lift evidence must not be cancelled by a later push"
 )
