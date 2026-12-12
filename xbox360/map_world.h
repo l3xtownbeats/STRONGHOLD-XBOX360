@@ -15,6 +15,8 @@ enum {
     STRONGHOLD_MAP_WORLD_SECTION_1036_BYTES = STRONGHOLD_MAP_SERIALIZED_TILE_COUNT * 2,
     STRONGHOLD_MAP_WORLD_SECTION_1037_BYTES = STRONGHOLD_MAP_SERIALIZED_TILE_COUNT,
     STRONGHOLD_MAP_WORLD_SECTION_1045_BYTES = STRONGHOLD_MAP_SERIALIZED_TILE_COUNT,
+    STRONGHOLD_MAP_WORLD_BUILDING_AVAILABILITY_COUNT = 100u,
+    STRONGHOLD_MAP_WORLD_SECTION_1073_BYTES = STRONGHOLD_MAP_WORLD_BUILDING_AVAILABILITY_COUNT * 2u,
     STRONGHOLD_MAP_WORLD_STORAGE_BYTES =
         STRONGHOLD_MAP_WORLD_SECTION_1001_BYTES +
         STRONGHOLD_MAP_WORLD_SECTION_1002_BYTES +
@@ -36,7 +38,7 @@ typedef enum {
     STRONGHOLD_MAP_WORLD_STORAGE_TOO_SMALL,
     STRONGHOLD_MAP_WORLD_SECTION_DECODE_FAILED
 } StrongholdMapWorldStatus;
-/* Typed raw values: numeric section IDs are retained until game semantics are proven. */
+/* Tile-layer values remain raw; section 1073 has a separately verified schema. */
 typedef struct {
     uint32_t serialized_index;
     uint16_t section_1001, section_1002;
@@ -50,6 +52,9 @@ typedef struct {
     bool loaded;
     uint32_t map_version_tag, section_count;
     size_t directory_offset, storage_bytes;
+    /* Preserve section 1073 u16 values and Sourcehold's nonzero -> true view. */
+    uint16_t building_availability_values[STRONGHOLD_MAP_WORLD_BUILDING_AVAILABILITY_COUNT];
+    uint8_t building_available[STRONGHOLD_MAP_WORLD_BUILDING_AVAILABILITY_COUNT];
     StrongholdMapTileLayer section_1001, section_1002, section_1003;
     StrongholdMapTileLayer section_1004, section_1005, section_1006;
     StrongholdMapTileLayer section_1008, section_1036, section_1037, section_1045;
@@ -58,6 +63,10 @@ size_t stronghold_map_world_required_storage(void);
 StrongholdMapWorldStatus stronghold_map_world_load(
     const uint8_t *file_data, size_t file_size,
     uint8_t *storage, size_t storage_capacity, StrongholdMapWorld *world);
+/* Returns false for an unloaded world, invalid entry index or null outputs. */
+bool stronghold_map_world_get_building_availability(
+    const StrongholdMapWorld *world, uint32_t entry_index,
+    uint16_t *raw_value, bool *enabled);
 bool stronghold_map_world_get_tile_by_index(
     const StrongholdMapWorld *world, uint32_t serialized_index,
     StrongholdMapWorldTile *tile);

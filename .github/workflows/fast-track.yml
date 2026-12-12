@@ -25,6 +25,9 @@ on:
       - "xbox360/map_tiles.c"
       - "xbox360/tests/test_map_projection_camera.c"
       - "xbox360/map_directory.h"
+      - "xbox360/map_world.c"
+      - "xbox360/map_world.h"
+      - "xbox360/tests/test_map_world.c"
       - "xbox360/third_party/zlib_blast/**"
       - "game/**"
       - "xbox360/CMakeLists.txt"
@@ -408,6 +411,10 @@ jobs:
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/tests/test_map_tiles.c -o build/test_map_tiles
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/map_directory.c xbox360/map_tiles.c xbox360/map_world.c \
+              xbox360/third_party/zlib_blast/blast.c xbox360/tests/test_map_world.c \
+              -o build/test_map_world
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/gm1_decode.c xbox360/tgx_decode.c \
               xbox360/tests/test_gm1_collections.c -o build/test_gm1_collections
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
@@ -417,6 +424,7 @@ jobs:
             (cd build/asset-probe-fixture && ../test_asset_probe)
             ./build/test_map_directory
             ./build/test_map_tiles
+            ./build/test_map_world
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_render.c \
               xbox360/map_mesh.c xbox360/terrain_mesh.c xbox360/terrain_xenos.c xbox360/tests/test_map_render_terrain.c \
@@ -535,6 +543,11 @@ jobs:
             xbox360/map_tiles.c xbox360/map_graph_builder.c xbox360/graph_pathfinder.c \
             xbox360/tests/test_map_graph_builder.c -o build/test_map_graph_builder_analyzer
           ./build/test_map_graph_builder_analyzer
+          gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
+            xbox360/map_directory.c xbox360/map_tiles.c xbox360/map_world.c \
+            xbox360/third_party/zlib_blast/blast.c xbox360/tests/test_map_world.c \
+            -o build/test_map_world_analyzer
+          ./build/test_map_world_analyzer
           gcc -std=c17 -O2 -Wall -Wextra -Werror -fanalyzer -Ixbox360 \
             xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_mesh.c \
             xbox360/tests/test_map_mesh.c -o build/test_map_mesh_analyzer

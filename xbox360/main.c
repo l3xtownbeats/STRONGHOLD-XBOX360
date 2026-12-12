@@ -2446,12 +2446,17 @@ static bool load_map_preview(
     if (uploaded && candidate_world_storage != NULL &&
         world != NULL && world_storage != NULL) {
         StrongholdMapWorldTile sample = { 0 };
-        if (stronghold_map_world_get_tile_by_index(
-                &candidate_world, 39999u, &sample)) {
+        uint16_t building_availability_0 = 0u;
+        bool building_0_enabled = false;
+        const bool tile_sample_ok = stronghold_map_world_get_tile_by_index(
+            &candidate_world, 39999u, &sample);
+        const bool building_sample_ok = stronghold_map_world_get_building_availability(
+            &candidate_world, 0u, &building_availability_0, &building_0_enabled);
+        if (tile_sample_ok && building_sample_ok) {
             *world = candidate_world;
             *world_storage = candidate_world_storage;
             xsdk_log_write(
-                "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=OK s1001=%u s1002=%u s1003=%u s1004=%u s1005=%u s1006=%u s1008=%u s1036=%u s1037=%u s1045=%u",
+                "MAP_WORLD_RUNTIME=READY version=%u sections=%u bytes=%u sample=OK s1001=%u s1002=%u s1003=%u s1004=%u s1005=%u s1006=%u s1008=%u s1036=%u s1037=%u s1045=%u building1073[0]=%u enabled=%u",
                 (unsigned)world->map_version_tag,
                 (unsigned)world->section_count,
                 (unsigned)world->storage_bytes,
@@ -2464,7 +2469,9 @@ static bool load_map_preview(
                 (unsigned)sample.section_1008,
                 (unsigned)sample.section_1036,
                 (unsigned)sample.section_1037,
-                (unsigned)sample.section_1045);
+                (unsigned)sample.section_1045,
+                (unsigned)building_availability_0,
+                (unsigned)building_0_enabled);
             candidate_world_storage = NULL;
         } else {
             xsdk_log_write(

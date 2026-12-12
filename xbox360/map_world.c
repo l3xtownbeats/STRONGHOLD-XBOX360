@@ -15,6 +15,10 @@ static const MapWorldLayerSpec layers[MAP_WORLD_LAYER_COUNT] = {
     {1037u,1u,STRONGHOLD_MAP_WORLD_SECTION_1037_BYTES},
     {1045u,1u,STRONGHOLD_MAP_WORLD_SECTION_1045_BYTES}
 };
+static uint16_t read_le16(const uint8_t *p)
+{
+    return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
+}
 static const StrongholdMapSectionInfo *find_section(
     const StrongholdMapDirectory *directory, uint32_t id)
 {
@@ -46,6 +50,23 @@ StrongholdMapWorldStatus stronghold_map_world_load(
         if(entries[i]->uncompressed_size!=layers[i].bytes)
             return STRONGHOLD_MAP_WORLD_SECTION_SIZE_MISMATCH;
     }
+    const StrongholdMapSectionInfo *availability_entry = find_section(&container.directory,1073u);
+    if (availability_entry == NULL)
+        return STRONGHOLD_MAP_WORLD_MISSING_SECTION;
+    if (availability_entry->uncompressed_size != STRONGHOLD_MAP_WORLD_SECTION_1073_BYTES)
+        return STRONGHOLD_MAP_WORLD_SECTION_SIZE_MISMATCH;
+
+    /* Fixed 200-byte payload stays off the persistent tile-layer arena. */
+    uint8_t availability_payload[STRONGHOLD_MAP_WORLD_SECTION_1073_BYTES];
+    size_t availability_decoded=0u;
+    bool availability_crc=false;
+    if (!stronghold_map_directory_decode_section(
+            file,file_size,container.directory_offset,&container.directory,
+            1073u,availability_payload,sizeof(availability_payload),
+            &availability_decoded,&availability_crc) ||
+        availability_decoded!=sizeof(availability_payload) || !availability_crc)
+        return STRONGHOLD_MAP_WORLD_SECTION_DECODE_FAILED;
+
     size_t offset=0u;
     for(size_t i=0u;i<MAP_WORLD_LAYER_COUNT;++i){
         size_t decoded=0u; bool crc=false;
@@ -59,6 +80,11 @@ StrongholdMapWorldStatus stronghold_map_world_load(
     if(offset!=stronghold_map_world_required_storage())
         return STRONGHOLD_MAP_WORLD_SECTION_SIZE_MISMATCH;
     StrongholdMapWorld candidate={0};
+    for (uint32_t i=0u;i<STRONGHOLD_MAP_WORLD_BUILDING_AVAILABILITY_COUNT;++i) {
+        const uint16_t value=read_le16(availability_payload+(size_t)i*2u);
+        candidate.building_availability_values[i]=value;
+        candidate.building_available[i]=(uint8_t)(value!=0u);
+    }
     StrongholdMapTileLayer *views[MAP_WORLD_LAYER_COUNT]={
         &candidate.section_1001,&candidate.section_1002,&candidate.section_1003,
         &candidate.section_1004,&candidate.section_1005,&candidate.section_1006,
@@ -79,6 +105,18 @@ StrongholdMapWorldStatus stronghold_map_world_load(
     candidate.storage_bytes=offset;
     *world=candidate;
     return STRONGHOLD_MAP_WORLD_OK;
+}
+bool stronghold_map_world_get_building_availability(
+    const StrongholdMapWorld *world,uint32_t entry_index,
+    uint16_t *raw_value,bool *enabled)
+{
+    if(raw_value!=NULL) *raw_value=0u;
+    if(enabled!=NULL) *enabled=false;
+    if(world==NULL || raw_value==NULL || enabled==NULL || !world->loaded ||
+       entry_index>=STRONGHOLD_MAP_WORLD_BUILDING_AVAILABILITY_COUNT) return false;
+    *raw_value=world->building_availability_values[entry_index];
+    *enabled=world->building_available[entry_index]!=0u;
+    return true;
 }
 bool stronghold_map_world_get_tile_by_index(
     const StrongholdMapWorld *world,uint32_t index,StrongholdMapWorldTile *tile)
