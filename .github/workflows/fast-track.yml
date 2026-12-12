@@ -740,13 +740,17 @@ jobs:
           test "${#parts[@]}" -eq 23
           7z t "${parts[0]}" -y -bb0
           7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
-          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
-          test "${#app_dirs[@]}" -eq 1
-          app="${app_dirs[0]}"
-          mapfile -t guest_pe < <(find "${app}" -type f -iname 'Stronghold.exe' -print)
+          mapfile -t guest_candidates < <(find hd-extract -type f -iname 'Stronghold.exe' -print)
+          guest_pe=()
+          for candidate in "${guest_candidates[@]}"; do
+            if [[ "$(stat -c %s "$candidate")" = "2787616" ]] &&
+               [[ "$(sha256sum "$candidate" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0" ]]; then
+              guest_pe+=("$candidate")
+            fi
+          done
           test "${#guest_pe[@]}" -eq 1
-          test "$(stat -c %s "${guest_pe[0]}")" = "2787616"
-          test "$(sha256sum "${guest_pe[0]}" | cut -d' ' -f1)" = "90436b1cb5eaf69729cf1db61b1f413f7931f9217515b8617a71b188542be9a0"
+          app="$(dirname "${guest_pe[0]}")"
+          echo "HD_EXECUTABLE_SOURCE_DIR=$app"
           cp -a "${app}/." build-xbox360/GameData/
           install -m 0644 "${guest_pe[0]}" build-xbox360/GameData/Stronghold.exe.bin
           find build-xbox360/GameData -type f -iname '*.exe' -delete
