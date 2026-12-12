@@ -1007,52 +1007,56 @@ jobs:
           retention-days: 30
 
   spot-check:
-    if: ${{ vars.STRONGHOLD_PRIVATE_ASSETS_READY == 'true' }}
-    needs: [smoke]
-    name: "GATE-B SPOT-CHECK — private real MAP + full GM1 table"
+    needs: [smoke, source-policy]
+    name: "GATE-B — owner-authorized HD archive: real MAP + complete GM1 table"
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - name: Checkout parser sources
+      - name: Checkout pinned HD source volumes and parser sources
         uses: actions/checkout@v4
         with:
           filter: blob:none
           sparse-checkout: |
-            SOURCE_LOCK.json
-            tools/release/verify_source_lock.py
+            ARHIVE/Stronghold HD.part*.rar
+            ARHIVE_LOCK.json
+            tools/research/verify_archive_lock.py
             xbox360
           sparse-checkout-cone-mode: false
-      - name: Checkout private, commit-pinned asset source
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.STRONGHOLD_PRIVATE_ASSET_REPOSITORY }}
-          ref: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          token: ${{ secrets.STRONGHOLD_ASSET_READ_TOKEN }}
-          path: private-assets
-      - name: Verify private source commit and SHA-256 manifest
-        shell: bash
-        env:
-          EXPECTED_COMMIT: ${{ vars.STRONGHOLD_PRIVATE_ASSET_COMMIT }}
-          EXPECTED_MANIFEST_SHA256: ${{ vars.STRONGHOLD_PRIVATE_ASSET_MANIFEST_SHA256 }}
-        run: |
-          set -euo pipefail
-          test -n "$EXPECTED_COMMIT" && test -n "$EXPECTED_MANIFEST_SHA256"
-          test "$(git -C private-assets rev-parse HEAD)" = "$EXPECTED_COMMIT"
-          test "$(sha256sum private-assets/SHA256SUMS.txt | cut -d' ' -f1)" = "$EXPECTED_MANIFEST_SHA256"
-          (cd private-assets && sha256sum -c SHA256SUMS.txt)
-          test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["status"])')" = "verified"
-          test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["commit"])')" = "$EXPECTED_COMMIT"
-          test "$(python3 -c 'import json; print(json.load(open("SOURCE_LOCK.json"))["private_asset_source"]["manifest_sha256"])')" = "$EXPECTED_MANIFEST_SHA256"
-          test -s private-assets/data/gm/tile_land8.gm1
-          test -s private-assets/data/maps/spot-check.map
-          mkdir -p format-inputs
-          cp private-assets/data/gm/tile_land8.gm1 format-inputs/tile_land8.gm1
-          cp private-assets/data/maps/spot-check.map format-inputs/spot-check.map
-      - name: Compile and run single format spot-check
+      - name: Verify source-volume identities and RAR integrity
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p report
+          python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
+          if ! command -v 7z >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y p7zip-full
+          fi
+          7z t "ARHIVE/Stronghold HD.part01.rar" -y -bb1 2>&1 | tee "$RUNNER_TEMP/stronghold-hd-rar-test.log"
+      - name: Extract only original GM1 and MAP inputs to ephemeral storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stronghold-hd" format-inputs report
+          7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/stronghold-hd" -y -bb1 -r "*.gm1" 2>&1 | tee "$RUNNER_TEMP/stronghold-hd-gm1-extract.log"
+          7z x "ARHIVE/Stronghold HD.part01.rar" "-o$RUNNER_TEMP/stronghold-hd" -y -bb1 -r "*.map" 2>&1 | tee "$RUNNER_TEMP/stronghold-hd-map-extract.log"
+          gm_count="$(find "$RUNNER_TEMP/stronghold-hd" -type f -iname '*.gm1' | wc -l)"
+          map_count="$(find "$RUNNER_TEMP/stronghold-hd" -type f -iname '*.map' | wc -l)"
+          test "$gm_count" -eq 180
+          test "$map_count" -eq 115
+          gm1_source="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/data/gm/tile_land8.gm1' -print -quit)"
+          map_source="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/data/maps/mission0.map' -print -quit)"
+          test -n "$gm1_source" && test -s "$gm1_source"
+          test -n "$map_source" && test -s "$map_source"
+          cp "$gm1_source" format-inputs/tile_land8.gm1
+          cp "$map_source" format-inputs/mission0.map
+          {
+            printf 'HD_GM1_FILES=%s\nHD_MAP_FILES=%s\n' "$gm_count" "$map_count"
+            sha256sum format-inputs/tile_land8.gm1 format-inputs/mission0.map
+          } > report/source-inputs.sha256
+      - name: Compile and run real-source GM1 and MAP acceptance checks
+        shell: bash
+        run: |
+          set -euo pipefail
           gcc -std=c17 -O2 -Wall -Wextra -Werror -Ixbox360 \
             xbox360/gm1_decode.c xbox360/tgx_decode.c \
             xbox360/tools/inspect_gm1.c -o /tmp/inspect_gm1
@@ -1063,10 +1067,9 @@ jobs:
             xbox360/tools/inspect_stronghold_maps.c -o /tmp/inspect_maps
           /tmp/inspect_gm1 format-inputs/tile_land8.gm1 > report/gm1.csv
           /tmp/inspect_maps --tileset format-inputs/tile_land8.gm1 \
-            format-inputs/spot-check.map > report/map.txt
+            format-inputs/mission0.map > report/map.txt
           python3 - <<'PY'
           from pathlib import Path
-          import re
           gm = Path("report/gm1.csv").read_text().splitlines()
           mp = Path("report/map.txt").read_text().splitlines()
           def fields(line):
@@ -1092,16 +1095,19 @@ jobs:
           assert any(x.startswith("  candidate section 1036: PASS 80400 entries,") and "unpacked=160800 width=2" in x for x in mp)
           assert any(x.startswith("  candidate section 1037: PASS 80400 entries,") and "unpacked=80400 width=1" in x for x in mp)
           assert any(x.startswith("MAP_GEOMETRY_AUDIT_V1,tiles=80400,") for x in mp)
-          print("PASS: single original MAP (7 typed layers; 1036/1037 sizes; 80,400 tile geometry)")
-          print("PASS: original GM1 (512 TYPE_TILE records; exact 366,384-byte layout; 512/512 overlay RLE decode)")
+          print("PASS: original HD mission0.map (7 typed layers; 1036/1037 sizes; 80,400 tile geometry)")
+          print("PASS: original HD tile_land8.gm1 (512 TYPE_TILE records; 512/512 overlay RLE decode)")
           PY
-
-      - name: Upload spot-check logs
+      - name: Upload metadata-only real-source audit (no game assets)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: StrongholdHD-spot-check-${{ github.sha }}
-          path: report/
+          name: StrongholdHD-real-source-spot-check-${{ github.sha }}
+          path: |
+            report/
+            ${{ runner.temp }}/stronghold-hd-rar-test.log
+            ${{ runner.temp }}/stronghold-hd-gm1-extract.log
+            ${{ runner.temp }}/stronghold-hd-map-extract.log
           if-no-files-found: warn
           retention-days: 7
 
