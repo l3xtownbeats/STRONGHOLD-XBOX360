@@ -167,3 +167,10 @@ cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
 
 # Controller contract suite: legacy RTS axes and guest adapter arbitration.
 # Controller regression gate also covers radial deadzone and Y-axis polarity.
+
+# The native gameplay boundary must account for every command bit, including
+# control-group recall/assignment; keep this dispatch contract in mandatory Gate-A.
+cc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+  xbox360/native_gameplay_bridge.c xbox360/tests/test_native_gameplay_bridge.c \
+  -o /tmp/test_native_gameplay_bridge_offline
+/tmp/test_native_gameplay_bridge_offline
