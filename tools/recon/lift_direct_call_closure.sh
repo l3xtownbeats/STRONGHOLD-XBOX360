@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0, 0x00551580,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0, 0x00551580, 0x0045B560,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1399,6 +1399,34 @@ runtime_dispatch_root_specs = {
             "dispatch_guest_va": 0x0053EDFE,
             "dispatch_trace_ordinal": 283847,
             "dispatch_eip_after": 0x00551580,
+            "dispatch_exception": 0xE0000003,
+        },
+    },
+
+    # Full Closure run 48984144669: the 0x00551580 adjustor thunk tail-jumped
+    # here and Xenia faulted at this exact independent PE32 function start.
+    # CFG: 8-byte span, 1 block, 2 instructions; two incoming branch sources.
+    # Leaf body: MOV dword ptr [ECX+8],2; RET.
+    0x0045B560: {
+        "instructions": [
+            (0x0045B560, "c7410802000000", "mov"),
+            (0x0045B567, "c3", "ret"),
+        ],
+        "bytes": "c7410802000000c3",
+        "tailcall_evidence": {
+            "host_va": 0x00551580,
+            "site_va": 0x00551585,
+            "bytes": "e9d69ff0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045B560,
+        },
+        "dynamic_trace_evidence": {
+            "source_root_va": 0x00551580,
+            "source_tailcall_site_va": 0x00551585,
+            "source_tailcall_target_va": 0x0045B560,
+            "dispatch_guest_va": 0x00551580,
+            "dispatch_trace_ordinal": 283871,
+            "dispatch_eip_after": 0x0045B560,
             "dispatch_exception": 0xE0000003,
         },
     },
