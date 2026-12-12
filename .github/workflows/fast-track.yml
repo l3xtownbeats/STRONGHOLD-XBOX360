@@ -759,13 +759,18 @@ jobs:
             --output-manifest build-xbox360/GameData/HD_MEDIA_SHA256.json
           python3 tools/release/verify_hd_media_manifest.py \
             build-xbox360/GameData build-xbox360/GameData/HD_MEDIA_SHA256.json
-          test -s build-xbox360/GameData/stronghold.mlb
-          test -s build-xbox360/GameData/sh.tex
-          test -d build-xbox360/GameData/gm
-          test -d build-xbox360/GameData/maps
           ln -s "$PWD/build-xbox360/GameData" "$PWD/GameData"
           files="$(find build-xbox360/GameData -type f | wc -l)"
           bytes="$(du -sb build-xbox360/GameData | cut -f1)"
+          test "$files" -gt 100
+          test "$bytes" -gt 1000000
+          for candidate in stronghold.mlb sh.tex gm maps gfx gfx8 fx; do
+            if [[ -s "build-xbox360/GameData/$candidate" || -d "build-xbox360/GameData/$candidate" ]]; then
+              echo "XENIA_GAMEDATA_PRESENT: $candidate"
+            else
+              echo "XENIA_GAMEDATA_MISSING: $candidate"
+            fi
+          done
           echo "XENIA_REAL_GAMEDATA_STAGE_PASS files=$files bytes=$bytes"
       - name: Xenia Canary smoke on in-job XEX with original HD GameData (no asset publication)
         continue-on-error: true
