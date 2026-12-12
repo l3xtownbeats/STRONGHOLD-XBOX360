@@ -1020,39 +1020,6 @@ runtime_dispatch_root_specs = {
         },
     },
 
-    # Xenia full-closure run 48779439007 reached this exact next TLS callback
-    # thunk after the 32 previously verified runtime-dispatch roots. The pinned
-    # Stronghold HD 1.11 PE32 disassembly confirms the ten-byte function entry,
-    # and the regenerated CFG catalog confirms entry_kind=start. Its JMP target
-    # is the already seeded shared implementation at 0x0045C4A0.
-    0x005515E0: {
-        "instructions": [
-            (0x005515E0, "b9f80c8d00", "mov"),
-            (0x005515E5, "e9b6aef0ff", "jmp"),
-        ],
-        "bytes": "b9f80c8d00e9b6aef0ff",
-        "tailcall_evidence": {
-            "host_va": 0x005515E0,
-            "site_va": 0x005515E5,
-            "bytes": "e9b6aef0ff",
-            "mnemonic": "jmp",
-            "target_va": 0x0045C4A0,
-        },
-        "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
-            "bytes": "ffd0",
-            "mnemonic": "call",
-            "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
-            "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
-        },
-    },
-
-
-
     # Xenia full-closure run 48792384913 reached this next callback thunk after
     # the 34 previously verified roots. The exact Stronghold HD 1.11 PE32 bytes
     # show a 10-byte function start; its JMP target is separately rooted below.
@@ -1118,6 +1085,39 @@ runtime_dispatch_root_specs = {
         ],
         "bytes": "568bf18b467885c0740950e8e4470f0083c4048b868000000085c0740950e8d1470f0083c4048b868800000085c0740950e8be470f0083c4048bb69000000085f6740956e8ab470f0083c4045ec3",
     },
+
+    # Xenia full-closure run 48779439007 reached this exact next TLS callback
+    # thunk after the 32 previously verified runtime-dispatch roots. The pinned
+    # Stronghold HD 1.11 PE32 disassembly confirms the ten-byte function entry,
+    # and the regenerated CFG catalog confirms entry_kind=start. Its JMP target
+    # is the already seeded shared implementation at 0x0045C4A0.
+    0x005515E0: {
+        "instructions": [
+            (0x005515E0, "b9f80c8d00", "mov"),
+            (0x005515E5, "e9b6aef0ff", "jmp"),
+        ],
+        "bytes": "b9f80c8d00e9b6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515E0,
+            "site_va": 0x005515E5,
+            "bytes": "e9b6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053ED90,
+            "site_va": 0x0053EDB6,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_bytes": "ffd6",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "esi",
+        },
+    },
+
+
 
     # Xenia full-closure run #843 proved that callback thunk 0x00551610 tail-jumps
     # to this separate 15-byte function. CFG confirms an exact function start;
