@@ -256,18 +256,18 @@ callback_5515d0_spec = runtime_root_spec("0x005515D0")
 callback_5515c0_spec = runtime_root_spec("0x005515C0")
 callback_5515b0_spec = runtime_root_spec("0x005515B0")
 callback_5515a0_spec = runtime_root_spec("0x005515A0")
-    callback_551580_spec = runtime_root_spec("0x00551580")
-    assert "0x00551580:" in runtime_root_specs
-    assert '"bytes": "b990cf2901e9d69ff0ff"' in callback_551580_spec
-    assert '"target_va": 0x0045B560' in callback_551580_spec
-    assert '"resolver_guest_va": 0x0053EE07' in callback_551580_spec
-    assert '"resolver_trace_ordinal": 283840' in callback_551580_spec
-    assert '"resolver_eip_after": 0x00551580' in callback_551580_spec
-    assert '"resolver_eax_after": 0x00551580' in callback_551580_spec
-    assert '"dispatch_guest_va": 0x0053EDFE' in callback_551580_spec
-    assert '"dispatch_trace_ordinal": 283847' in callback_551580_spec
-    assert '"dispatch_eip_after": 0x00551580' in callback_551580_spec
-    assert '"dispatch_exception": 0xE0000003' in callback_551580_spec
+callback_551580_spec = runtime_root_spec("0x00551580")
+assert "0x00551580:" in runtime_root_specs
+assert '"bytes": "b990cf2901e9d69ff0ff"' in callback_551580_spec
+assert '"target_va": 0x0045B560' in callback_551580_spec
+assert '"resolver_guest_va": 0x0053EE07' in callback_551580_spec
+assert '"resolver_trace_ordinal": 283840' in callback_551580_spec
+assert '"resolver_eip_after": 0x00551580' in callback_551580_spec
+assert '"resolver_eax_after": 0x00551580' in callback_551580_spec
+assert '"dispatch_guest_va": 0x0053EDFE' in callback_551580_spec
+assert '"dispatch_trace_ordinal": 283847' in callback_551580_spec
+assert '"dispatch_eip_after": 0x00551580' in callback_551580_spec
+assert '"dispatch_exception": 0xE0000003' in callback_551580_spec
 callback_551590_spec = runtime_root_spec("0x00551590")
 assert '"host_va": 0x00538259' in callback_5515e0_spec
 assert '"site_va": 0x005382D7' in callback_5515e0_spec
