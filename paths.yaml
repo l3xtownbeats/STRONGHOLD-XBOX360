@@ -41,6 +41,7 @@
       "paths": [
         ".github",
         "paths.yaml",
+        "README.md",
         "ARHIVE_LOCK.json",
         "SOURCE_LOCK.json",
         "ARHIVE/README.md",
