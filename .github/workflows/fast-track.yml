@@ -775,7 +775,7 @@ jobs:
               "interpretation": "Non-black client viewport is diagnostic only; it is not proof of correct gameplay rendering."
           }
           Path("build-xenia-inline/xenia-capture-samples.json").write_text(
-              json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
           )
           print(f"XENIA_SCREENSHOT_PASS: 1280x720; selected_sample={best_index}; viewport_nonblack={best_ratio:.4%}")
           PY
