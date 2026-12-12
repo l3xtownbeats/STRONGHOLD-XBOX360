@@ -438,6 +438,10 @@ jobs:
               -o build/test_baked_atlas_pages
             ./build/test_baked_atlas_pages
             gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
+              xbox360/map_gm1_overlay_atlas.c xbox360/tests/test_map_gm1_overlay_atlas.c \
+              -o build/test_map_gm1_overlay_atlas
+            ./build/test_map_gm1_overlay_atlas
+            gcc -std=c17 -Wall -Wextra -Werror -Ixbox360 \
               xbox360/map_tiles.c xbox360/map_projection.c xbox360/map_mesh.c \
               xbox360/tests/test_map_mesh.c -o build/test_map_mesh
             ./build/test_map_mesh
