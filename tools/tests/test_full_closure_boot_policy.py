@@ -118,6 +118,7 @@ assert "all twenty-two verified shared-block entries must be zero-TODO lifted" i
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
 assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=36 zero_todo=36" in closure_workflow
 assert 'runtime_dispatch.get("seed_count") != 36' in closure_workflow
+assert '"0x00551610", "0x00551600", "0x0043FBC0", "0x005515E0"' in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
