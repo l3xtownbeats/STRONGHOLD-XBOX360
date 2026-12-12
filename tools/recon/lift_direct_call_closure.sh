@@ -862,7 +862,7 @@ runtime_dispatch_root_specs = {
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "esi",
         },
-    },,
+    },
     # Full Closure #905: CRT/FLS resolver 0x0053EE07 returned EAX=0x00551660;
     # caller 0x005382D7 invoked it through CALL EAX. PE32 bytes and CFG confirm
     # this exact 10-byte function start; its tail JMP reaches lifted 0x0045C4A0.
