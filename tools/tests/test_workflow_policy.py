@@ -228,11 +228,11 @@ xenia_inline = workflow.split(
 assert xenia_inline.index('kill -0 "$pid"') < xenia_inline.index(
     'printf "XENIA_PROCESS_ALIVE_AT_18S'
 )
-assert xenia_inline.index('printf "XENIA_PROCESS_ALIVE_AT_14S') < xenia_inline.index(
-    'if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"'
+assert xenia_inline.index('printf "XENIA_PROCESS_ALIVE_AT_18S') < xenia_inline.index(
+    'if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_18S"'
 )
 assert '137) echo "XENIA_TIMEOUT_FORCED_SHUTDOWN_AFTER_18S=EXPECTED' in xenia_inline
-assert xenia_inline.index('if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S"') < xenia_inline.index(
+assert xenia_inline.index('if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_18S"') < xenia_inline.index(
     'case "$status" in'
 )
 assert "unhandled exception|guest.*crash|assertion failed|fatal error" in xenia_inline
