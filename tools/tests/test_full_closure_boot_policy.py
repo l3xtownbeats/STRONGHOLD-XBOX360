@@ -147,7 +147,7 @@ assert "0x00551710," in closure_lift
 assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
 assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670," in closure_lift
-assert "0x00551650, 0x00551660," in closure_lift
+assert "0x00551640, 0x00551650, 0x00551660," in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -180,6 +180,9 @@ assert "0x00551690:" in runtime_root_specs
 assert "0x00551680:" in runtime_root_specs
 assert "0x00551670:" in runtime_root_specs
 assert "0x00551660:" in runtime_root_specs
+assert "0x00551640:" in runtime_root_specs
+assert '"bytes": "b9d0f64101e956aef0ff"' in runtime_root_specs
+assert '"site_va": 0x00551645' in runtime_root_specs
 assert "0x00551650:" in runtime_root_specs
 assert '"bytes": "b9d8b3da00e946aef0ff"' in runtime_root_specs
 assert '"site_va": 0x00551655' in runtime_root_specs
