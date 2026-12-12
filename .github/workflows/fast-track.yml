@@ -727,7 +727,7 @@ jobs:
           ref: ${{ github.sha }}
           path: hd-owner-source
           sparse-checkout: |
-            ARHIVE/Stronghold\\ HD.part*.rar
+            ARHIVE/Stronghold\ HD.part*.rar
           sparse-checkout-cone-mode: false
 
       - name: Stage verified original GameData for Xenia Mission 1 boot
