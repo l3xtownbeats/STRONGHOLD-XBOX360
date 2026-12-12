@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -753,7 +753,9 @@ runtime_dispatch_root_specs = {
     },
     # Run 48713356410: Xenia resolved the next TLS callback after 0x005516B0.
     # The exact HD 1.11 PE bytes are MOV ECX,0x00A1A938; JMP 0x0045C4A0.
-    # TlsGetValue at 0x0053EDB4 loads this pointer; CALL EAX is at 0x0053EDB6.
+    # Xenia trace: CRT callback resolver 0x0053EE07 returned EAX=0x005516A0;
+    # caller 0x00538259 invoked it through CALL EAX at 0x005382D7.
+    # Original PE32 thunk MOVs ECX=0x00A1A938 and tail-jumps to 0x0045C4A0.
     0x005516A0: {
         "instructions": [
             (0x005516A0, "b938a9a100", "mov"),
@@ -768,20 +770,22 @@ runtime_dispatch_root_specs = {
             "target_va": 0x0045C4A0,
         },
         "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
             "bytes": "ffd0",
             "mnemonic": "call",
             "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
             "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
+            "pointer_load_operand": "0x53ee07"
         },
     },
     # Run 48718855544: Xenia passed 0x005516A0 and resolved the next TLS callback.
     # Exact original HD 1.11 PE bytes: MOV ECX,0x00889BF0; JMP 0x0045C4A0.
-    # TLS pointer is returned at 0x0053EDB4 and invoked by CALL EAX at 0x0053EDB6.
+    # Xenia trace: CRT callback resolver 0x0053EE07 returned EAX=0x00551690;
+    # caller 0x00538259 invoked it through CALL EAX at 0x005382D7.
+    # Original PE32 thunk MOVs ECX=0x00889BF0 and tail-jumps to 0x0045C4A0.
     0x00551690: {
         "instructions": [
             (0x00551690, "b9f09b8800", "mov"),
@@ -796,20 +800,22 @@ runtime_dispatch_root_specs = {
             "target_va": 0x0045C4A0,
         },
         "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
             "bytes": "ffd0",
             "mnemonic": "call",
             "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
             "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
+            "pointer_load_operand": "0x53ee07"
         },
     },
     # Run 48720258810: Xenia executed 0x00551690, then resolved this next TLS callback.
     # Exact HD 1.11 PE bytes: MOV ECX,0x00E0CF90; JMP 0x0045C4A0.
-    # TlsGetValue return is loaded at 0x0053EDB4 and invoked at 0x0053EDB6.
+    # Xenia trace: CRT callback resolver 0x0053EE07 returned EAX=0x00551680;
+    # caller 0x00538259 invoked it through CALL EAX at 0x005382D7.
+    # Original PE32 thunk MOVs ECX=0x00E0CF90 and tail-jumps to 0x0045C4A0.
     0x00551680: {
         "instructions": [
             (0x00551680, "b990cfe000", "mov"),
@@ -824,20 +830,22 @@ runtime_dispatch_root_specs = {
             "target_va": 0x0045C4A0,
         },
         "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
             "bytes": "ffd0",
             "mnemonic": "call",
             "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
-            "pointer_load_bytes": "ffd6",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
             "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "esi",
+            "pointer_load_operand": "0x53ee07"
         },
     },
     # Run 48721491294: Xenia executed 0x00551680 and resolved the next TLS callback.
     # Exact HD 1.11 PE bytes: MOV ECX,0x01623060; JMP 0x0045C4A0.
-    # TlsGetValue pointer load is at 0x0053EDB4; indirect CALL EAX is at 0x0053EDB6.
+    # Xenia trace: CRT callback resolver 0x0053EE07 returned EAX=0x00551670;
+    # caller 0x00538259 invoked it through CALL EAX at 0x005382D7.
+    # Original PE32 thunk MOVs ECX=0x01623060 and tail-jumps to 0x0045C4A0.
     0x00551670: {
         "instructions": [
             (0x00551670, "b960306201", "mov"),
@@ -852,17 +860,518 @@ runtime_dispatch_root_specs = {
             "target_va": 0x0045C4A0,
         },
         "indirect_call_evidence": {
-            "host_va": 0x0053ED90,
-            "site_va": 0x0053EDB6,
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
             "bytes": "ffd0",
             "mnemonic": "call",
             "operand": "eax",
-            "pointer_load_site_va": 0x0053EDB4,
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07"
+        },
+    },
+    # Xenia run 48724509888: CRT callback resolver 0x0053EE07 returned
+    # EAX=0x00551660; caller 0x00538259 invoked it with CALL EAX at 0x005382D7.
+    # Original HD 1.11 bytes: MOV ECX,0x0129CF18; JMP 0x0045C4A0.
+    # CFG catalog confirms an independent 10-byte function start with no incoming direct branches.
+    0x00551660: {
+        "instructions": [
+            (0x00551660, "b918cf2901", "mov"),
+            (0x00551665, "e936aef0ff", "jmp"),
+        ],
+        "bytes": "b918cf2901e936aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551660,
+            "site_va": 0x00551665,
+            "bytes": "e936aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07"
+        },
+    },
+    # Xenia full-closure run 48794601635: CRT callback resolver 0x0053EE07
+    # returned EAX=0x00551650; caller 0x00538259 invoked it through CALL EAX
+    # at 0x005382D7. Original HD 1.11 PE32 bytes are MOV ECX,0x00DAB3D8;
+    # JMP 0x0045C4A0. The independent CFG gate must confirm entry_kind=start.
+    0x00551650: {
+        "instructions": [
+            (0x00551650, "b9d8b3da00", "mov"),
+            (0x00551655, "e946aef0ff", "jmp"),
+        ],
+        "bytes": "b9d8b3da00e946aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551650,
+            "site_va": 0x00551655,
+            "bytes": "e946aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+
+    # Xenia full-closure run 48846035238: the first guest dispatch from the
+    # startup seed 0x005394D4 selected 0x00551640 (dispatch step 1). The exact
+    # HD 1.11 PE32 CFG row is an independent 10-byte start with no direct
+    # incoming branches: MOV ECX,0x0141F6D0; JMP 0x0045C4A0.
+    0x00551640: {
+        "instructions": [
+            (0x00551640, "b9d0f64101", "mov"),
+            (0x00551645, "e956aef0ff", "jmp"),
+        ],
+        "bytes": "b9d0f64101e956aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551640,
+            "site_va": 0x00551645,
+            "bytes": "e956aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "runtime_dispatch_evidence": {
+            "host_va": 0x005394D4,
+            "pre_dispatch_eip": 0x005394D4,
+            "post_dispatch_eip": 0x00551640,
+            "observed_target": 0x00551640,
+            "dispatch_step": 1,
+        },
+    },
+
+    # Xenia full-closure run 48848158133: after the resolver returned
+    # 0x00551640, the next call through the same CRT callback path returned
+    # 0x00551630. The original HD 1.11 PE32 CFG row is a separate 10-byte
+    # function start with no incoming direct branches.
+    0x00551630: {
+        "instructions": [
+            (0x00551630, "b9b80c8d00", "mov"),
+            (0x00551635, "e966aef0ff", "jmp"),
+        ],
+        "bytes": "b9b80c8d00e966aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551630,
+            "site_va": 0x00551635,
+            "bytes": "e966aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+
+    # Xenia full-closure run 48849944281: after the resolver returned
+    # 0x00551620, the original caller invoked it with CALL EAX at 0x005382D7.
+    # Exact HD 1.11 PE32 CFG evidence: a standalone 10-byte start, no direct
+    # incoming branches; it sets ECX=0x008D150C then JMPs to 0x004548A0.
+    0x00551620: {
+        "instructions": [
+            (0x00551620, "b90c158d00", "mov"),
+            (0x00551625, "e97632f0ff", "jmp"),
+        ],
+        "bytes": "b90c158d00e97632f0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551620,
+            "site_va": 0x00551625,
+            "bytes": "e97632f0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x004548A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Xenia full-closure run 48852035623: TLS/FLS callback resolver
+    # 0x0053EE07 loads the per-thread function pointer at PTD+0x1FC.
+    # The original PE invokes the returned EAX with CALL EAX at 0x0053EE2D;
+    # the pointer load is CALL ESI at 0x0053EE2B. Exact PE32 bytes were
+    # checked in the original HD 1.11 disassembly and CFG: independent start,
+    # 10 bytes, no incoming direct branches.
+    0x00551610: {
+        "instructions": [
+            (0x00551610, "b9189d8c00", "mov"),
+            (0x00551615, "e986c8eeff", "jmp"),
+        ],
+        "bytes": "b9189d8c00e986c8eeff",
+        "tailcall_evidence": {
+            "host_va": 0x00551610,
+            "site_va": 0x00551615,
+            "bytes": "e986c8eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043DEA0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x0053EE07,
+            "site_va": 0x0053EE2D,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x0053EE2B,
             "pointer_load_bytes": "ffd6",
             "pointer_load_mnemonic": "call",
             "pointer_load_operand": "esi",
         },
     },
+    # Xenia full-closure run 48854156385: observed the exact JMP from
+    # 0x00551610 land at this independent 15-byte CFG function start.
+    # The catalog shows no other incoming direct branch. Keep this explicit
+    # because the direct-call lifter does not follow unconditional JMP edges.
+    0x0043DEA0: {
+        "instructions": [
+            (0x0043DEA0, "8b4108", "mov"),
+            (0x0043DEA3, "85c0", "test"),
+            (0x0043DEA5, "7407", "je"),
+            (0x0043DEA7, "50", "push"),
+            (0x0043DEA8, "e807650f00", "call"),
+            (0x0043DEAD, "59", "pop"),
+            (0x0043DEAE, "c3", "ret"),
+        ],
+        "bytes": "8b410885c0740750e807650f0059c3",
+    },
+    # Run 48856356098: CRT callback resolver returned 0x00551600; the
+    # caller invokes EAX at 0x005382D7 after querying 0x0053EE07.
+    # This standalone 10-byte adjustor thunk sets ECX=0x0129E1C0 and jumps
+    # to the independently recovered 78-byte cleanup function below.
+    0x00551600: {
+        "instructions": [
+            (0x00551600, "b9c0e12901", "mov"),
+            (0x00551605, "e9b6e5eeff", "jmp"),
+        ],
+        "bytes": "b9c0e12901e9b6e5eeff",
+        "tailcall_evidence": {
+            "host_va": 0x00551600,
+            "site_va": 0x00551605,
+            "bytes": "e9b6e5eeff",
+            "mnemonic": "jmp",
+            "target_va": 0x0043FBC0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Exact HD 1.11 cleanup function reached by the unconditional JMP at
+    # 0x00551605. It releases four object-owned pointers and returns.
+    0x0043FBC0: {
+        "instructions": [
+            (0x0043FBC0, "56", "push"),
+            (0x0043FBC1, "8bf1", "mov"),
+            (0x0043FBC3, "8b4678", "mov"),
+            (0x0043FBC6, "85c0", "test"),
+            (0x0043FBC8, "7409", "je"),
+            (0x0043FBCA, "50", "push"),
+            (0x0043FBCB, "e8e4470f00", "call"),
+            (0x0043FBD0, "83c404", "add"),
+            (0x0043FBD3, "8b8680000000", "mov"),
+            (0x0043FBD9, "85c0", "test"),
+            (0x0043FBDB, "7409", "je"),
+            (0x0043FBDD, "50", "push"),
+            (0x0043FBDE, "e8d1470f00", "call"),
+            (0x0043FBE3, "83c404", "add"),
+            (0x0043FBE6, "8b8688000000", "mov"),
+            (0x0043FBEC, "85c0", "test"),
+            (0x0043FBEE, "7409", "je"),
+            (0x0043FBF0, "50", "push"),
+            (0x0043FBF1, "e8be470f00", "call"),
+            (0x0043FBF6, "83c404", "add"),
+            (0x0043FBF9, "8bb690000000", "mov"),
+            (0x0043FBFF, "85f6", "test"),
+            (0x0043FC01, "7409", "je"),
+            (0x0043FC03, "56", "push"),
+            (0x0043FC04, "e8ab470f00", "call"),
+            (0x0043FC09, "83c404", "add"),
+            (0x0043FC0C, "5e", "pop"),
+            (0x0043FC0D, "c3", "ret"),
+        ],
+        "bytes": "568bf18b467885c0740950e8e4470f0083c4048b868000000085c0740950e8d1470f0083c4048b868800000085c0740950e8be470f0083c4048bb69000000085f6740956e8ab470f0083c4045ec3",
+    },
+    # Run 48858426267: Xenia's CRT/FLS resolver returned 0x005515F0 and
+    # the caller attempted it at 0x005382D7; the 36th root was still missing.
+    # Exact HD 1.11 PE32 body: MOV ECX,0x0092D7EC; JMP 0x0045C4A0.
+    # The CFG catalog confirms an independent 10-byte function start.
+    0x005515F0: {
+        "instructions": [
+            (0x005515F0, "b9ecd79200", "mov"),
+            (0x005515F5, "e9a6aef0ff", "jmp"),
+        ],
+        "bytes": "b9ecd79200e9a6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515F0,
+            "site_va": 0x005515F5,
+            "bytes": "e9a6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Full Closure run #927: after lifting 0x005515F0, Xenia's exact CRT/FLS
+    # callback resolver reached 0x005515E0 through the same guest callback
+    # enumeration call site. The original PE32/CFG catalog shows one
+    # independent 10-byte start, two blocks, three instructions and zero
+    # incoming direct branches. Exact body: MOV ECX,0x008D0CF8; JMP 0x0045C4A0.
+    0x005515E0: {
+        "instructions": [
+            (0x005515E0, "b9f80c8d00", "mov"),
+            (0x005515E5, "e9b6ae f0ff".replace(" ", ""), "jmp"),
+        ],
+        "bytes": "b9f80c8d00e9b6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515E0,
+            "site_va": 0x005515E5,
+            "bytes": "e9b6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Full Closure run #928: after dispatching the existing 0x005515E0
+    # callback, the same CRT/FLS resolver returned 0x005515D0 as the next
+    # callback target. The PE32 catalog confirms an independent 10-byte start,
+    # two CFG blocks, three catalog instructions and zero incoming direct
+    # branches. Exact body: MOV ECX,0x009E029C; JMP 0x0045C4A0.
+    0x005515D0: {
+        "instructions": [
+            (0x005515D0, "b99c029e00", "mov"),
+            (0x005515D5, "e9c6aef0ff", "jmp"),
+        ],
+        "bytes": "b99c029e00e9c6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515D0,
+            "site_va": 0x005515D5,
+            "bytes": "e9c6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+    },
+    # Full Closure run #931: after the resolver helper at 0x0053EE07
+    # returned EAX=0x005515C0, the runtime callback path attempted that exact
+    # target through the established 0x005382D7 indirect CALL EAX site.
+    # PE32 CFG: independent start, 10 bytes, 2 blocks, 3 instructions,
+    # zero incoming direct branches, not yet in zero-TODO closure.
+    # Exact body: MOV ECX,0x00C66268; JMP 0x0045C4A0.
+    0x005515C0: {
+        "instructions": [
+            (0x005515C0, "b96862c600", "mov"),
+            (0x005515C5, "e9d6aef0ff", "jmp"),
+        ],
+        "bytes": "b96862c600e9d6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515C0,
+            "site_va": 0x005515C5,
+            "bytes": "e9d6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+        "dynamic_trace_evidence": {
+            "resolver_guest_va": 0x0053EE07,
+            "resolver_trace_ordinal": 283814,
+            "resolver_eip_after": 0x005382D6,
+            "resolver_eax_after": 0x005515C0,
+            "dispatch_guest_va": 0x01808080,
+            "dispatch_eip_after": 0x005515C0,
+            "dispatch_exception": 0xE0000003,
+        },
+    },
+    # Full Closure run #935: CRT resolver 0x0053EE07 returned EAX=0x005515B0
+    # at trace ordinal 283827; dispatcher then attempted this exact target.
+    # PE32 CFG: independent start, 10 bytes, 2 blocks, 3 instructions,
+    # zero incoming direct branches, outside the prior zero-TODO closure.
+    # Body: MOV ECX,0x00889BD4; JMP 0x0045C4A0.
+    0x005515B0: {
+        "instructions": [
+            (0x005515B0, "b9d49b8800", "mov"),
+            (0x005515B5, "e9e6aef0ff", "jmp"),
+        ],
+        "bytes": "b9d49b8800e9e6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515B0,
+            "site_va": 0x005515B5,
+            "bytes": "e9e6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+        "dynamic_trace_evidence": {
+            "resolver_guest_va": 0x0053EE07,
+            "resolver_trace_ordinal": 283827,
+            "resolver_eip_after": 0x005382D6,
+            "resolver_eax_after": 0x005515B0,
+            "dispatch_guest_va": 0x01808080,
+            "dispatch_eip_after": 0x005515B0,
+            "dispatch_exception": 0xE0000003,
+        },
+    },
+    # Full Closure #942: callback chain advanced beyond 0x005515A0 and faulted
+    # at this independently catalogued PE32 function start.
+    # CFG: 10 bytes, 2 blocks, 3 instructions, zero incoming direct branches.
+    # Body: MOV ECX,0x00A0FB80; JMP 0x0045C4A0.
+    0x00551590: {
+        "instructions": [
+            (0x00551590, "b980fba000", "mov"),
+            (0x00551595, "e906aff0ff", "jmp"),
+        ],
+        "bytes": "b980fba000e906aff0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551590,
+            "site_va": 0x00551595,
+            "bytes": "e906aff0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+        "dynamic_trace_evidence": {
+            "resolver_guest_va": 0x0053EE07,
+            "resolver_trace_ordinal": 283853,
+            "resolver_eip_after": 0x005382D6,
+            "dispatch_guest_va": 0x01808080,
+            "dispatch_trace_ordinal": 283857,
+            "dispatch_eip_after": 0x00551590,
+            "dispatch_exception": 0xE0000003,
+        },
+    },
+    # Full Closure run #939: resolver 0x0053EE07 returned EAX=0x005515A0
+    # (trace ordinal 283840); dispatcher faulted at this exact callback.
+    # PE32 CFG: independent start, 10 bytes, 2 blocks, 3 instructions,
+    # zero incoming direct branches, outside previous zero-TODO closure.
+    # Body: MOV ECX,0x00A0F700; JMP 0x0045C4A0.
+    0x005515A0: {
+        "instructions": [
+            (0x005515A0, "b900f7a000", "mov"),
+            (0x005515A5, "e9f6aef0ff", "jmp"),
+        ],
+        "bytes": "b900f7a000e9f6aef0ff",
+        "tailcall_evidence": {
+            "host_va": 0x005515A0,
+            "site_va": 0x005515A5,
+            "bytes": "e9f6aef0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+        "dynamic_trace_evidence": {
+            "resolver_guest_va": 0x0053EE07,
+            "resolver_trace_ordinal": 283840,
+            "resolver_eip_after": 0x005382D6,
+            "resolver_eax_after": 0x005515A0,
+            "dispatch_guest_va": 0x01808080,
+            "dispatch_eip_after": 0x005515A0,
+            "dispatch_exception": 0xE0000003,
+        },
+    },
+
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
@@ -901,6 +1410,26 @@ for runtime_dispatch_root_va, expected in runtime_dispatch_root_specs.items():
         raise SystemExit(
             f"RUNTIME_DISPATCH_SEED_FAIL: PE bytes/instructions mismatch "
             f"at 0x{runtime_dispatch_root_va:08X}"
+        )
+    runtime_dispatch_trace = expected.get("runtime_dispatch_evidence")
+    if runtime_dispatch_trace:
+        runtime_dispatch_host_va = int(runtime_dispatch_trace["host_va"])
+        runtime_dispatch_host = by_va.get(runtime_dispatch_host_va)
+        if (runtime_dispatch_host_va not in startup_seeds or
+                runtime_dispatch_host is None or
+                runtime_dispatch_host.get("entry_kind") != "start" or
+                int(runtime_dispatch_trace["pre_dispatch_eip"]) != runtime_dispatch_host_va or
+                int(runtime_dispatch_trace["post_dispatch_eip"]) != runtime_dispatch_root_va or
+                int(runtime_dispatch_trace["observed_target"]) != runtime_dispatch_root_va or
+                int(runtime_dispatch_trace["dispatch_step"]) != 1):
+            raise SystemExit(
+                f"RUNTIME_DISPATCH_SEED_FAIL: startup dispatch provenance mismatch "
+                f"at 0x{runtime_dispatch_root_va:08X}"
+            )
+        print(
+            f"RUNTIME_DISPATCH_STARTUP_TRACE_AUDIT_PASS "
+            f"host=0x{runtime_dispatch_host_va:08X} "
+            f"target=0x{runtime_dispatch_root_va:08X} step=1"
         )
     tailcall = expected.get("tailcall_evidence")
     if tailcall:
