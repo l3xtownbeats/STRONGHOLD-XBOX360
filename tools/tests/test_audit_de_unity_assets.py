@@ -65,7 +65,7 @@ def test_mono_behaviour_reports_script_and_semantic_fields_only():
     }
     assert "unrelated" not in row["semantic_values"]
     assert row["serialized_field_names"] == [
-        "m_Name", "mapPath", "missionId", "missionBlob", "unrelated"
+        "m_Name", "mapPath", "missionBlob", "missionId", "unrelated"
     ]
 
 
