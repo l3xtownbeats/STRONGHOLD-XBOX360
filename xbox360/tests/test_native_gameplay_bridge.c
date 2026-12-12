@@ -83,7 +83,8 @@ static void test_missing_original_host_callbacks_are_explicit(void)
     StrongholdGamepadState pad; memset(&pad, 0, sizeof(pad));
     StrongholdPadCommandOutput out; memset(&out, 0, sizeof(out));
     out.context = STRONGHOLD_PAD_CONTEXT_SQUAD;
-    out.actions = STRONGHOLD_ACTION_ATTACK | STRONGHOLD_ACTION_STOP |\n        STRONGHOLD_ACTION_CONFIRM;
+    out.actions = STRONGHOLD_ACTION_ATTACK | STRONGHOLD_ACTION_STOP |
+        STRONGHOLD_ACTION_CONFIRM;
     StrongholdNativeGameplayHost h; memset(&h, 0, sizeof(h));
     StrongholdNativeGameplayDispatch d;
     assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
