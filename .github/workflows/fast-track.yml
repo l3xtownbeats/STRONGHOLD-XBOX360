@@ -720,15 +720,63 @@ jobs:
             --xex build-xbox360/StrongholdHD.xex | tee build/logs/r101-xex.log
           ccache --show-stats | tee build/logs/ccache-stats.log
 
-      - name: Xenia Canary smoke on in-job XEX (no artifact publication)
-        if: ${{ github.event.repository.private == true }}
-        continue-on-error: true
+      - name: Checkout owner-authorized HD data volumes (runtime-only)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+          path: hd-owner-source
+          sparse-checkout: |
+            ARHIVE/Stronghold HD.part*.rar
+          sparse-checkout-cone-mode: false
+
+      - name: Stage verified original GameData for Xenia Mission 1 boot
         shell: bash
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full ffmpeg
+          mkdir -p hd-extract build/asset-connected-xenia
+          mapfile -t parts < <(find hd-owner-source/ARHIVE -maxdepth 1 -type f -iname 'Stronghold HD.part*.rar' | sort -V)
+          test "${#parts[@]}" -eq 23
+          7z t "${parts[0]}" -y -bb0
+          7z x "${parts[0]}" -o"${PWD}/hd-extract" -y -bb0
+          mapfile -t app_dirs < <(find hd-extract -type d -iname 'App_Executables' -print)
+          test "${#app_dirs[@]}" -ge 1
+          app="${app_dirs[0]}"
+          title_root="${PWD}/build-xbox360/asset-connected"
+          mkdir -p "$title_root/GameData"
+          cp -a "${app}/." "$title_root/GameData/"
+          find "$title_root/GameData" -type f -iname '*.exe' -delete
+          find "$title_root/GameData" -type f -iname '*.dll' -delete
+          python3 tools/research/audit_hd_source_media.py \
+            --root hd-extract --lock ARHIVE_LOCK.json \
+            --output build/asset-connected-xenia/hd-source-media-audit.json \
+            --revision "$GITHUB_SHA" --rar-tested
+          python3 tools/release/stage_hd_owner_media.py \
+            --source-root hd-extract \
+            --audit-json build/asset-connected-xenia/hd-source-media-audit.json \
+            --data-root "$title_root/GameData" \
+            --output-manifest "$title_root/GameData/HD_MEDIA_SHA256.json"
+          python3 tools/release/verify_hd_media_manifest.py \
+            "$title_root/GameData" "$title_root/GameData/HD_MEDIA_SHA256.json"
+          install -m 0644 build-xbox360/StrongholdHD.xex "$title_root/StrongholdHD.xex"
+          test -s "$title_root/GameData/stronghold.mlb"
+          test -s "$title_root/GameData/sh.tex"
+          test -s "$title_root/GameData/maps/mission1.map"
+          test -s "$title_root/GameData/HD_MEDIA_SHA256SUMS.txt"
+          echo "ASSET_CONNECTED_STAGE_PASS files=$(find "$title_root/GameData" -type f | wc -l) bytes=$(du -sb "$title_root/GameData" | cut -f1)"
+          echo "ASSET_CONNECTED_TITLE_ROOT=$title_root"
+
+      - name: Xenia Canary asset-connected Mission 1 boot
+        shell: bash
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth curl python3-pil
-          mkdir -p emulator build-xenia-inline
+          mkdir -p emulator build/asset-connected-xenia
           XENIA_URL="https://github.com/xenia-canary/xenia-canary/releases/download/60622f4/xenia_canary_linux.AppImage"
           XENIA_SHA="77cb6d9d84cc3929c8c5ca531851c566c189f7cf35467bc6fc5a2603ce254c12"
           curl --fail --location --retry 3 --retry-all-errors "$XENIA_URL" -o emulator/xenia_canary_linux.AppImage
@@ -737,47 +785,87 @@ jobs:
           ICD="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -iname '*lvp*.json' -print -quit)"
           test -n "$ICD"
           export VK_ICD_FILENAMES="$ICD"
-          export HOME="$RUNNER_TEMP/xenia-inline-home"
-          export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-inline-config"
-          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
-          sha256sum build-xbox360/StrongholdHD.xex | tee build-xenia-inline/primary-xex.sha256
-          HOST_LOG="$RUNNER_TEMP/xenia-inline.log"
-          SURVIVAL_MARKER="$RUNNER_TEMP/xenia-inline-survival.marker"
-          rm -f "$SURVIVAL_MARKER"
+          export HOME="$RUNNER_TEMP/xenia-asset-home"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/xenia-asset-config"
+          TITLE_ROOT="$PWD/build-xbox360/asset-connected"
+          XENIA_BIN="$PWD/emulator/xenia_canary_linux.AppImage"
+          HOST_LOG="$PWD/build/asset-connected-xenia/xenia-host.log"
+          SURVIVAL_MARKER="$PWD/build/asset-connected-xenia/survival.marker"
+          SCREENSHOT="$PWD/build/asset-connected-xenia/mission1.png"
+          STORAGE_ROOT="$RUNNER_TEMP/xenia-asset-storage"
+          CACHE_ROOT="$RUNNER_TEMP/xenia-asset-cache"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$STORAGE_ROOT" "$CACHE_ROOT"
+          sha256sum "$TITLE_ROOT/StrongholdHD.xex" | tee build/asset-connected-xenia/primary-xex.sha256
           set +e
           xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
             set -euo pipefail
-            timeout --signal=INT --kill-after=10s 15s emulator/xenia_canary_linux.AppImage --appimage-extract-and-run --log_file=stdout --log_level=3 "$1" > "$2" 2>&1 &
+            cd "$1"
+            timeout --signal=INT --kill-after=10s 40s "$2" \
+              --appimage-extract-and-run \
+              --storage_root="$3" --cache_root="$4" \
+              --log_file=stdout --log_level=3 ./StrongholdHD.xex > "$5" 2>&1 &
             pid=$!
-            sleep 14
+            sleep 18
             kill -0 "$pid"
-            printf "XENIA_PROCESS_ALIVE_AT_14S\n" > "$3"
+            printf "XENIA_PROCESS_ALIVE_AT_18S\n" > "$6"
+            python3 - "$7" <<PY
+          from PIL import ImageStat, ImageGrab
+          import sys
+          frame = ImageGrab.grab()
+          if frame.size != (1280, 720):
+              raise SystemExit(f"unexpected Xvfb screenshot size: {frame.size}")
+          frame.save(sys.argv[1])
+          stat = ImageStat.Stat(frame.convert("RGB"))
+          if max(stat.stddev) < 3.0:
+              raise SystemExit(f"Xenia frame is effectively blank: stddev={stat.stddev}")
+          print(f"XENIA_SCREENSHOT_PASS size={frame.size} stddev={stat.stddev}")
+          PY
             set +e
             wait "$pid"
             child_status=$?
             set -e
-            printf "XENIA_TIMEOUT_CHILD_STATUS=%s\n" "$child_status" >> "$3"
+            printf "XENIA_TIMEOUT_CHILD_STATUS=%s\n" "$child_status" >> "$6"
             exit "$child_status"
-          ' bash build-xbox360/StrongholdHD.xex "$HOST_LOG" "$SURVIVAL_MARKER"
+          ' bash "$TITLE_ROOT" "$XENIA_BIN" "$STORAGE_ROOT" "$CACHE_ROOT" "$HOST_LOG" "$SURVIVAL_MARKER" "$SCREENSHOT"
           status=$?
           set -e
-          cp "$HOST_LOG" build-xenia-inline/xenia-host.log
-          if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_14S" "$SURVIVAL_MARKER"; then
-            tail -n 160 "$HOST_LOG"
-            echo "XENIA_INLINE_PROCESS_DID_NOT_SURVIVE_14S"
+          if ! grep -Fq "XENIA_PROCESS_ALIVE_AT_18S" "$SURVIVAL_MARKER"; then
+            tail -n 180 "$HOST_LOG"
+            echo "XENIA_ASSET_CONNECTED_PROCESS_DID_NOT_SURVIVE_18S"
             exit 1
           fi
           case "$status" in
             0|1|124) ;;
-            137) echo "XENIA_TIMEOUT_FORCED_SHUTDOWN_AFTER_14S=EXPECTED (survival marker verified)" ;;
-            *) tail -n 160 "$HOST_LOG"; echo "XENIA_INLINE_UNEXPECTED_EXIT_STATUS=$status"; exit 1 ;;
+            137) echo "XENIA_TIMEOUT_FORCED_SHUTDOWN_AFTER_18S=EXPECTED" ;;
+            *) tail -n 180 "$HOST_LOG"; echo "XENIA_ASSET_CONNECTED_UNEXPECTED_EXIT=$status"; exit 1 ;;
           esac
-          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error' "$HOST_LOG"; then
-            tail -n 160 "$HOST_LOG"
-            echo "XENIA_INLINE_FATAL_LOG_MATCH"
+          TITLE_LOG="$(find "$TITLE_ROOT" "$STORAGE_ROOT" "$CACHE_ROOT" "$RUNNER_TEMP" -type f -name "StrongholdHD.log" -print -quit 2>/dev/null || true)"
+          if test -z "$TITLE_LOG"; then
+            tail -n 180 "$HOST_LOG"
+            echo "XENIA_ASSET_CONNECTED_TITLE_LOG_MISSING"
             exit 1
           fi
-          echo "XENIA_INLINE_PRIMARY_BOOT_SURVIVAL_PASS: 14s (exit=$status)"
+          cp "$TITLE_LOG" build/asset-connected-xenia/StrongholdHD.log
+          grep -Fq "MISSION1_MAP_BOOT=READY" "$TITLE_LOG"
+          grep -Eq 'assets: data=found' "$TITLE_LOG"
+          grep -Eq 'assets: stronghold\.mlb=valid entries=[1-9][0-9]*' "$TITLE_LOG"
+          grep -Eq 'assets: sh\.tex=valid sections=249 strings=[1-9][0-9]*' "$TITLE_LOG"
+          if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error|Access violation' "$HOST_LOG" "$TITLE_LOG"; then
+            tail -n 180 "$HOST_LOG"
+            tail -n 180 "$TITLE_LOG"
+            echo "XENIA_ASSET_CONNECTED_FATAL_LOG_MATCH"
+            exit 1
+          fi
+          echo "XENIA_ASSET_CONNECTED_MISSION1_BOOT_PASS"
+      - name: Upload asset-connected Xenia logs and screenshot (no game assets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrongholdHD-Asset-Connected-Xenia-${{ github.sha }}
+          path: build/asset-connected-xenia/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Compile experimental four-function startup slice with Xenon XSDK (not a release build)
         shell: bash
         run: |
