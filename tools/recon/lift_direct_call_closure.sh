@@ -1294,6 +1294,44 @@ runtime_dispatch_root_specs = {
             "dispatch_exception": 0xE0000003,
         },
     },
+    # Full Closure #942: callback chain advanced beyond 0x005515A0 and faulted
+    # at this independently catalogued PE32 function start.
+    # CFG: 10 bytes, 2 blocks, 3 instructions, zero incoming direct branches.
+    # Body: MOV ECX,0x00A0FB80; JMP 0x0045C4A0.
+    0x00551590: {
+        "instructions": [
+            (0x00551590, "b980fba000", "mov"),
+            (0x00551595, "e906aff0ff", "jmp"),
+        ],
+        "bytes": "b980fba000e906aff0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551590,
+            "site_va": 0x00551595,
+            "bytes": "e906aff0ff",
+            "mnemonic": "jmp",
+            "target_va": 0x0045C4A0,
+        },
+        "indirect_call_evidence": {
+            "host_va": 0x00538259,
+            "site_va": 0x005382D7,
+            "bytes": "ffd0",
+            "mnemonic": "call",
+            "operand": "eax",
+            "pointer_load_site_va": 0x005382D1,
+            "pointer_load_bytes": "e8316b0000",
+            "pointer_load_mnemonic": "call",
+            "pointer_load_operand": "0x53ee07",
+        },
+        "dynamic_trace_evidence": {
+            "resolver_guest_va": 0x0053EE07,
+            "resolver_trace_ordinal": 283853,
+            "resolver_eip_after": 0x005382D6,
+            "dispatch_guest_va": 0x01808080,
+            "dispatch_trace_ordinal": 283857,
+            "dispatch_eip_after": 0x00551590,
+            "dispatch_exception": 0xE0000003,
+        },
+    },
     # Full Closure run #939: resolver 0x0053EE07 returned EAX=0x005515A0
     # (trace ordinal 283840); dispatcher faulted at this exact callback.
     # PE32 CFG: independent start, 10 bytes, 2 blocks, 3 instructions,
@@ -1333,44 +1371,7 @@ runtime_dispatch_root_specs = {
             "dispatch_exception": 0xE0000003,
         },
     },
-    # Full Closure #942: callback chain advanced beyond 0x005515A0 and faulted
-    # at this independently catalogued PE32 function start.
-    # CFG: 10 bytes, 2 blocks, 3 instructions, zero incoming direct branches.
-    # Body: MOV ECX,0x00A0FB80; JMP 0x0045C4A0.
-    0x00551590: {
-        "instructions": [
-            (0x00551590, "b980fba000", "mov"),
-            (0x00551595, "e906aff0ff", "jmp"),
-        ],
-        "bytes": "b980fba000e906aff0ff",
-        "tailcall_evidence": {
-            "host_va": 0x00551590,
-            "site_va": 0x00551595,
-            "bytes": "e906aff0ff",
-            "mnemonic": "jmp",
-            "target_va": 0x0045C4A0,
-        },
-        "indirect_call_evidence": {
-            "host_va": 0x00538259,
-            "site_va": 0x005382D7,
-            "bytes": "ffd0",
-            "mnemonic": "call",
-            "operand": "eax",
-            "pointer_load_site_va": 0x005382D1,
-            "pointer_load_bytes": "e8316b0000",
-            "pointer_load_mnemonic": "call",
-            "pointer_load_operand": "0x53ee07",
-        },
-        "dynamic_trace_evidence": {
-            "resolver_guest_va": 0x0053EE07,
-            "resolver_trace_ordinal": 283853,
-            "resolver_eip_after": 0x005382D6,
-            "dispatch_guest_va": 0x01808080,
-            "dispatch_trace_ordinal": 283857,
-            "dispatch_eip_after": 0x00551590,
-            "dispatch_exception": 0xE0000003,
-        },
-    },
+
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
