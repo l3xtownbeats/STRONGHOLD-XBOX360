@@ -236,6 +236,7 @@ jobs:
             tools/tests
             tools/gm1-reference
             tools/bake
+            tools/requirements-asset-bake.txt
             tools/release
             tools/research
             tools/recon
