@@ -414,7 +414,8 @@ typedef struct StrongholdWin32HleContext {
 } StrongholdWin32HleContext;
 
 #define STRONGHOLD_WIN32_STATUS_ACCESS_VIOLATION UINT32_C(0xC0000005)
-#define STRONGHOLD_WIN32_STATUS_PROCESS_EXIT UINT32_C(0xE0000001)
+/* Keep process termination distinct from the generic unsupported-opcode status. */
+#define STRONGHOLD_WIN32_STATUS_PROCESS_EXIT UINT32_C(0xE0000002)
 #define STRONGHOLD_WIN32_STATUS_CLOCK_UNAVAILABLE UINT32_C(0xE0000002)
 
 bool stronghold_win32_hle_context_init(
