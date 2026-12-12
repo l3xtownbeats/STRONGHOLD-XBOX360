@@ -728,7 +728,7 @@ jobs:
 
       - name: Stage owner-authorized HD GameData for Xenia smoke (ephemeral only)
         shell: bash
-        timeout-minutes: 12
+        timeout-minutes: 25
         run: |
           set -euo pipefail
           python3 tools/research/verify_archive_lock.py --lock ARHIVE_LOCK.json --ref HEAD
