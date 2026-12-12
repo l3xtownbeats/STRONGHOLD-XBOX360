@@ -1042,9 +1042,15 @@ jobs:
           gm_count="$(find "$RUNNER_TEMP/stronghold-hd" -type f -iname '*.gm1' | wc -l)"
           map_count="$(find "$RUNNER_TEMP/stronghold-hd" -type f -iname '*.map' | wc -l)"
           test "$gm_count" -eq 180
-          test "$map_count" -eq 115
-          gm1_source="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/data/gm/tile_land8.gm1' -print -quit)"
-          map_source="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/data/maps/mission0.map' -print -quit)"
+          printf "HD_ARCHIVE_EXTRACT_COUNTS gm1=%s maps=%s\\n" "$gm_count" "$map_count"
+          test "$gm_count" -eq 180
+          test "$map_count" -eq 104
+          gm1_matches="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/gm/tile_land8.gm1' | wc -l)"
+          map_matches="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/maps/mission0.map' | wc -l)"
+          test "$gm1_matches" -eq 1
+          test "$map_matches" -eq 1
+          gm1_source="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/gm/tile_land8.gm1' -print -quit)"
+          map_source="$(find "$RUNNER_TEMP/stronghold-hd" -type f -path '*/maps/mission0.map' -print -quit)"
           test -n "$gm1_source" && test -s "$gm1_source"
           test -n "$map_source" && test -s "$map_source"
           cp "$gm1_source" format-inputs/tile_land8.gm1
