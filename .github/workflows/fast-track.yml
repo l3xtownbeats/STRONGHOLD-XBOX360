@@ -848,8 +848,8 @@ jobs:
           cp "$TITLE_LOG" build/asset-connected-xenia/StrongholdHD.log
           grep -Fq "MISSION1_MAP_BOOT=READY" "$TITLE_LOG"
           grep -Eq 'assets: data=found' "$TITLE_LOG"
-          grep -Eq 'assets: stronghold\.mlb=valid entries=[1-9][0-9]*' "$TITLE_LOG"
-          grep -Eq 'assets: sh\.tex=valid sections=249 strings=[1-9][0-9]*' "$TITLE_LOG"
+          grep -Eq 'assets: stronghold\.mlb=VALID entries=[1-9][0-9]*' "$TITLE_LOG"
+          grep -Eq 'assets: sh\.tex=VALID sections=249 strings=[1-9][0-9]*' "$TITLE_LOG"
           if grep -Eiq 'unhandled exception|guest.*crash|assertion failed|fatal error|Access violation' "$HOST_LOG" "$TITLE_LOG"; then
             tail -n 180 "$HOST_LOG"
             tail -n 180 "$TITLE_LOG"
