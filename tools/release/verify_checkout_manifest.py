@@ -28,7 +28,7 @@ def read_checkouts(workflow: str) -> list[list[str]]:
                     if escaped:
                         escaped = False
                         continue
-                    if character == "\\\\":
+                    if character == "\\":
                         escaped = True
                         continue
                     if character.isspace():
