@@ -31,7 +31,7 @@ runtime_dispatch_seeds = (
     0x0054E201, 0x0054E226, 0x00550E66, 0x004D3FA0,
     0x00551784, 0x00458150, 0x00551770, 0x00551760, 0x004548A0, 0x00551750,
     0x00551740, 0x00408750, 0x004083A0, 0x00551730, 0x00551720, 0x00551710, 0x00551700, 0x005516F0,
-    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0,
+    0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x0043DEA0, 0x00551600, 0x0043FBC0, 0x005515F0, 0x005515E0, 0x005515D0, 0x005515C0, 0x005515B0, 0x00551590, 0x005515A0, 0x00551580,
 )
 # 0x0053F3E0 is the directly-installed CRT local SEH handler pushed at 0x0053F384.
 # It is not a CALL target, so direct-call closure alone cannot discover it.
@@ -1372,6 +1372,35 @@ runtime_dispatch_root_specs = {
         },
     },
 
+
+    # Full Closure run 48981132227: CRT callback-table dispatch returned this
+    # exact PE32 adjustor thunk. CFG: independent start, 10-byte span, 2 blocks,
+    # zero incoming branches. The callback was reached from 0x0053EE07 and
+    # 0x0053EDFE (trace ordinals 283840 and 283847).
+    # Body: MOV ECX,0x0129CF90; JMP 0x0045B560.
+    0x00551580: {
+        "instructions": [
+            (0x00551580, "b990cf2901", "mov"),
+            (0x00551585, "e9d69ff0ff", "jmp"),
+        ],
+        "bytes": "b990cf2901e9d69ff0ff",
+        "tailcall_evidence": {
+            "host_va": 0x00551580,
+            "site_va": 0x00551585,
+            "bytes": "e9d69ff0ff",
+            "target_va": 0x0045B560,
+        },
+        "dynamic_trace_evidence": {
+            "resolver_guest_va": 0x0053EE07,
+            "resolver_trace_ordinal": 283840,
+            "resolver_eip_after": 0x00551580,
+            "resolver_eax_after": 0x00551580,
+            "dispatch_guest_va": 0x0053EDFE,
+            "dispatch_trace_ordinal": 283847,
+            "dispatch_eip_after": 0x00551580,
+            "dispatch_exception": 0xE0000003,
+        },
+    },
 }
 if tuple(runtime_dispatch_root_specs) != runtime_dispatch_seeds:
     raise SystemExit("RUNTIME_DISPATCH_SEED_FAIL: observed-root set/order mismatch")
