@@ -838,7 +838,6 @@ jobs:
 
       # Heap/TLS telemetry in main.c records the CRT private-heap failure at PE startup.
       - name: Xenia Canary — boot the full original PE32 guest through generated closure
-        if: ${{ github.event.repository.private == true }}
         id: xenia_full_closure
         shell: bash
         timeout-minutes: 15
@@ -1117,8 +1116,6 @@ jobs:
             build/closure-xenia-logs/full-closure-xex.sha256
             build/closure-xenia-logs/xenia-full-closure.log
             build/closure-xenia-logs/StrongholdHD.log
-            build/closure-xenia-logs/original-pe32-seh-disassembly.txt
-            build/closure-xenia-logs/runtime-dispatch-fault-disassembly.txt
             build/closure-xenia-logs/original-pe32.sha256
           if-no-files-found: warn
           retention-days: 14
@@ -1188,7 +1185,6 @@ jobs:
             build/closure/closure-xex-symbols.txt
             build/closure/closure-xex-crash-addr2line.txt
             build/closure/closure-xex-symbol-table.txt
-            build/closure/closure-xex-crash-disasm.txt
           if-no-files-found: warn
           retention-days: 14
 
