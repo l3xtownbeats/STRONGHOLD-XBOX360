@@ -134,6 +134,7 @@ static void test_confirm_is_routed_by_active_context(void)
     assert(f.menu_calls == 0u && f.build_calls == 0u);
 
     out.context = STRONGHOLD_PAD_CONTEXT_MENU;
+    out.actions = STRONGHOLD_ACTION_CONFIRM;
     assert(stronghold_native_gameplay_dispatch(&pad, &out, &h, &d) ==
         STRONGHOLD_NATIVE_BRIDGE_OK);
     assert(f.menu_calls == 1u && f.last_menu == STRONGHOLD_ACTION_CONFIRM);
