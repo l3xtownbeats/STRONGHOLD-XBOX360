@@ -162,6 +162,36 @@ int main(void)
     step(&c, &p, &s, 71u, &out);
     assert(out.actions & STRONGHOLD_ACTION_CONFIRM);
 
-    puts("PASS: V8 mouse parity, stop/cancel, groups, analog zoom, map and pause");
+    /* Disconnect while a D-pad hold is pending must not recall/assign a group. */
+    stronghold_pad_commands_init(&c, STRONGHOLD_PAD_CONTEXT_BUILD);
+    c.return_context = STRONGHOLD_PAD_CONTEXT_MAP;
+    c.category = STRONGHOLD_BUILD_CATEGORY_MILITARY;
+    c.template_kind = STRONGHOLD_TEMPLATE_BARRACKS;
+    c.selected_group = 3u;
+    c.pending_group_direction = 1u;
+    c.group_hold_fired = true;
+    c.group_press_frame = 100u;
+    c.zoom_accumulator_q1000 = 90000;
+    c.lt_was_down = true;
+    c.lt_fine_used = true;
+    p = (StrongholdGamepadState){0};
+    p.held = STRONGHOLD_PAD_DPAD_UP | STRONGHOLD_PAD_LT;
+    p.pressed = STRONGHOLD_PAD_DPAD_UP;
+    p.buffered_pressed = p.pressed;
+    stronghold_gamepad_neutralize(&p);
+    stronghold_pad_commands_neutralize(&c);
+    s = (StrongholdGamepadSample){0};
+    stronghold_pad_commands_update(&c, &p, 101u, 0u, &s, &out);
+    assert(out.actions == 0u);
+    assert(c.pending_group_direction == 0u && !c.group_hold_fired);
+    assert(c.zoom_accumulator_q1000 == 0 && !c.lt_was_down && !c.lt_fine_used);
+    assert(c.context == STRONGHOLD_PAD_CONTEXT_BUILD);
+    assert(c.return_context == STRONGHOLD_PAD_CONTEXT_MAP);
+    assert(c.category == STRONGHOLD_BUILD_CATEGORY_MILITARY);
+    assert(c.template_kind == STRONGHOLD_TEMPLATE_BARRACKS);
+    assert(c.selected_group == 3u);
+    stronghold_pad_commands_neutralize(NULL);
+
+    puts("PASS: V8 mouse parity, stop/cancel, groups, analog zoom and disconnect neutralization");
     return 0;
 }

@@ -1560,6 +1560,26 @@ static uint32_t runtime_full_closure_guest_worker(void *user)
             return (uint32_t)STATUS_UNSUCCESSFUL;
         }
 
+        /* WinMM periodic callbacks are serialized onto this guest worker.
+         * The runtime clones the current x86 context for each registered
+         * callback, preserving the main guest CPU's EIP/ESP. */
+        size_t timer_callbacks_dispatched = 0u;
+        if (!stronghold_win32_hle_runtime_pump_timers(
+                &bootstrap->runtime, &timer_callbacks_dispatched)) {
+            __atomic_store_n(
+                &runtime_full_closure_faulted, 1u, __ATOMIC_RELEASE);
+            log_full_closure_guest_context(bootstrap, "TIMER_PUMP_FAULT");
+            xsdk_log_write(
+                "FULL_CLOSURE_WINMM=FAULT dispatches=%u eip=0x%08X",
+                (unsigned)dispatches, (unsigned)bootstrap->cpu.eip);
+            return (uint32_t)STATUS_UNSUCCESSFUL;
+        }
+        if (timer_callbacks_dispatched != 0u) {
+            xsdk_log_write(
+                "FULL_CLOSURE_WINMM=DISPATCHED callbacks=%u dispatches=%u",
+                (unsigned)timer_callbacks_dispatched, (unsigned)dispatches);
+        }
+
         if ((dispatches & UINT32_C(0x3FFF)) == 0u) {
             __atomic_store_n(
                 &runtime_full_closure_last_heartbeat,
@@ -4126,9 +4146,18 @@ int main(void)
                 }
             }
         }
+#if !defined(STRONGHOLD_K2_DEMO_ONLY) && !defined(STRONGHOLD_K3_MAP_ONLY)
+        if (!controller_sample_available) {
+            /* A disconnect or Guide transition is a release boundary, not a
+             * synthetic gameplay frame. Clear held/edge/gesture state while
+             * preserving the last cursor, camera, selected group and context. */
+            stronghold_gamepad_neutralize(&v6_gamepad);
+            stronghold_pad_commands_neutralize(&v6_commands);
+        }
+#endif
 #if defined(STRONGHOLD_HAS_GENERATED_FULL_CLOSURE)
-        else if (guest_host_input_active &&
-                 runtime_full_closure_bootstrap_ready) {
+        if (!controller_sample_available && guest_host_input_active &&
+            runtime_full_closure_bootstrap_ready) {
             stronghold_gamepad_win32_release(
                 &runtime_full_closure_bootstrap.runtime.context);
             guest_host_input_active = false;

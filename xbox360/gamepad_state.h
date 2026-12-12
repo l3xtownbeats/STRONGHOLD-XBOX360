@@ -25,6 +25,7 @@ typedef struct {
     uint32_t held, pressed, released, buffered_pressed;
     uint8_t buffered_age[STRONGHOLD_PAD_BUTTON_COUNT];
     uint64_t frame_number;
+    bool waiting_for_neutral_sample;
 } StrongholdGamepadState;
 /* Left stick = virtual mouse cursor (8% radial deadzone/linear response).
  * Push it into the outer 1/16 of the screen and keep pushing to scroll the
@@ -42,6 +43,8 @@ void stronghold_gamepad_update_masked(
     int32_t cursor_speed_fp, int32_t camera_speed_fp,
     int32_t camera_max_x_fp, int32_t camera_max_y_fp,
     bool consume_right_y_for_zoom);
+/* Clear physical-control state after disconnect/Guide without moving the cursor or camera. */
+void stronghold_gamepad_neutralize(StrongholdGamepadState *state);
 /* Button edges remain available for the current and following input frame. */
 uint32_t stronghold_gamepad_take_pressed(
     StrongholdGamepadState *state, uint32_t button_mask);
