@@ -116,7 +116,9 @@ assert closure_workflow.count('"0x00548EA2", "0x005485F8", "0x005485CA", "0x0054
 assert "expected exact twenty-two block aliases" in closure_workflow
 assert "all twenty-two verified shared-block entries must be zero-TODO lifted" in closure_workflow
 assert 'not set(expected_shared_block_vas).issubset(safe_vas)' in closure_workflow
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=26 zero_todo=26" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=36 zero_todo=36" in closure_workflow
+assert 'runtime_dispatch.get("seed_count") != 36' in closure_workflow
+assert '"0x00551610", "0x00551600", "0x0043FBC0", "0x005515E0"' in closure_workflow
 assert 'not set(expected_runtime_dispatch_vas).issubset(safe_vas)' in closure_workflow
 assert "CRT_CPP_INIT_TABLE_CLOSURE_GATE_PASS slots=259 roots=258 zero_todo=258" in closure_workflow
 closure_lift = Path("tools/recon/lift_direct_call_closure.sh").read_text(encoding="utf-8")
@@ -134,7 +136,7 @@ assert "0x00551720," in closure_lift
 assert "0x00551710," in closure_lift
 assert "0x00551700," in closure_lift
 assert "0x005516F0," in closure_lift
-assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670," in closure_lift
+assert "0x005516E0, 0x005516D0, 0x005516C0, 0x005516B0, 0x005516A0, 0x00551690, 0x00551680, 0x00551670, 0x00551660, 0x00551650, 0x00551640, 0x00551630, 0x00551620, 0x00551610, 0x00551600, 0x0043FBC0, 0x005515E0, 0x0043DEA0," in closure_lift
 root_spec_start = closure_lift.index("runtime_dispatch_root_specs = {")
 root_spec_end = closure_lift.index(chr(10) + "if tuple(runtime_dispatch_root_specs)", root_spec_start)
 runtime_root_specs = closure_lift[root_spec_start:root_spec_end]
@@ -149,6 +151,10 @@ assert "0x00458150:" in runtime_root_specs
 assert "0x00551770:" in runtime_root_specs
 assert "0x00551760:" in runtime_root_specs
 assert "0x004548A0:" in runtime_root_specs
+assert "0x00551600:" in runtime_root_specs
+assert "0x0043FBC0:" in runtime_root_specs
+assert '"bytes": "b9c0e12901e9b6e5eeff"' in runtime_root_specs
+assert '"bytes": "568bf18b467885c0740950e8e4470f0083c4048b868000000085c0740950e8d1470f0083c4048b868800000085c0740950e8be470f0083c4048bb69000000085f6740956e8ab470f0083c4045ec3"' in runtime_root_specs
 assert "0x00551750:" in runtime_root_specs
 assert "0x00551740:" in runtime_root_specs
 assert "0x00408750:" in runtime_root_specs
@@ -166,8 +172,41 @@ assert "0x005516A0:" in runtime_root_specs
 assert "0x00551690:" in runtime_root_specs
 assert "0x00551680:" in runtime_root_specs
 assert "0x00551670:" in runtime_root_specs
+assert "0x00551660:" in runtime_root_specs
+assert "0x00551650:" in runtime_root_specs
+assert "0x00551640:" in runtime_root_specs
+assert "0x00551630:" in runtime_root_specs
+assert "0x00551620:" in runtime_root_specs
+assert "0x00551610:" in runtime_root_specs
+assert "0x00551600:" in runtime_root_specs
+assert "0x0043FBC0:" in runtime_root_specs
+assert '"bytes": "b9c0e12901e9b6e5eeff"' in runtime_root_specs
+assert '"bytes": "568bf18b467885c0740950e8e4470f0083c4048b868000000085c0740950e8d1470f0083c4048b868800000085c0740950e8be470f0083c4048bb69000000085f6740956e8ab470f0083c4045ec3"' in runtime_root_specs
+assert "0x005515E0:" in runtime_root_specs
+assert "0x0043DEA0:" in runtime_root_specs
+assert '"bytes": "8b410885c0740750e807650f0059c3"' in runtime_root_specs
+assert '"target_va": 0x0043DEA0' in runtime_root_specs
+assert '"site_va": 0x00551615' in runtime_root_specs
+target_spec = runtime_root_specs.split("0x0043DEA0:", 1)[1]
+assert '"tailcall_evidence"' in target_spec
+assert '"host_va": 0x00551610' in target_spec
+assert '"indirect_call_evidence"' not in target_spec
+assert '"bytes": "b9f80c8d00e9b6aef0ff"' in runtime_root_specs
+assert '"site_va": 0x005515E5' in runtime_root_specs
 assert '"bytes": "b960306201e926aef0ff"' in runtime_root_specs
 assert '"site_va": 0x00551675' in runtime_root_specs
+assert '"bytes": "b918cf2901e936aef0ff"' in runtime_root_specs
+assert '"site_va": 0x00551665' in runtime_root_specs
+assert '"bytes": "b9d8b3da00e946aef0ff"' in runtime_root_specs
+assert '"site_va": 0x00551655' in runtime_root_specs
+assert '"bytes": "b9d0f64101e956aef0ff"' in runtime_root_specs
+assert '"bytes": "b9b80c8d00e966aef0ff"' in runtime_root_specs
+assert '"site_va": 0x00551635' in runtime_root_specs
+assert '"bytes": "b90c158d00e97632f0ff"' in runtime_root_specs
+assert '"site_va": 0x00551625' in runtime_root_specs
+assert '"bytes": "b9189d8c00e986c8eeff"' in runtime_root_specs
+assert '"site_va": 0x00551615' in runtime_root_specs
+assert '"site_va": 0x00551645' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EDB4' in runtime_root_specs
 assert '"site_va": 0x0053EDB6' in runtime_root_specs
 assert '"bytes": "b990cfe000e916aef0ff"' in runtime_root_specs
@@ -255,7 +294,7 @@ assert '"indirect_call_evidence": {' in runtime_root_specs
 assert '"pointer_load_site_va": 0x0053EE33' in runtime_root_specs
 assert "RUNTIME_DISPATCH_INDIRECT_CALLBACK_PE_AUDIT_PASS" in closure_lift
 assert "runtime_dispatch_entry_end = runtime_dispatch_root_va + expected_runtime_dispatch_size" in closure_lift
-assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=26 zero_todo=26" in closure_workflow
+assert "RUNTIME_DISPATCH_CLOSURE_GATE_PASS observed_targets=36 zero_todo=36" in closure_workflow
 
 assert '"crt_cpp_init_table_manifest"' in closure_lift
 assert 'bytes(section.Name).split(bytes([0]), 1)[0] == b".text"' in closure_lift
